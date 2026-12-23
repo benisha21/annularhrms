@@ -61,13 +61,13 @@
                   v-model="filters.fromDate"
                   :placeholder="$t('general.from')"
                   :rules="rules.fromDate"
-                  :label="$t('general.date_range')"
+                  :label="$t('general.from_date')"
                 />
               </oxd-grid-item>
               <oxd-grid-item>
                 <date-input
                   v-model="filters.toDate"
-                  label="&nbsp"
+                  :label="$t('general.to_date')"
                   :placeholder="$t('general.to')"
                   :rules="rules.toDate"
                 />

@@ -1,14 +1,11 @@
 <template>
-  <oxd-layout
-    :class="{
-      'orangehrm-upgrade-layout': showUpgrade,
-    }"
-    v-bind="$attrs"
-  >
+  <oxd-layout class="orangehrm-upgrade-layout" v-bind="$attrs">
     <template v-for="(_, name) in $slots" #[name]="slotData">
       <slot :name="name" v-bind="slotData" />
     </template>
-    <template v-if="showUpgrade" #topbar-header-right-area>
+    <template #topbar-header-right-area>
+      <admin-notification-bell v-if="isAdmin" />
+      <employee-notification-bell v-else />
       <upgrade-button v-if="showUpgrade" />
     </template>
     <template #user-actions>
@@ -59,12 +56,16 @@ import About from '@/core/pages/About.vue';
 import {OxdLayout} from '@ohrm/oxd';
 import {dateFormatKey} from '@/core/util/composable/useDateFormat';
 import UpgradeButton from '@/core/components/buttons/UpgradeButton.vue';
+import AdminNotificationBell from '@/core/components/buttons/AdminNotificationBell.vue';
+import EmployeeNotificationBell from '@/core/components/buttons/EmployeeNotificationBell.vue';
 
 export default {
   components: {
     about: About,
     'oxd-layout': OxdLayout,
     'upgrade-button': UpgradeButton,
+    'admin-notification-bell': AdminNotificationBell,
+    'employee-notification-bell': EmployeeNotificationBell,
   },
   inheritAttrs: false,
   props: {
@@ -93,6 +94,10 @@ export default {
       default: null,
     },
     showUpgrade: {
+      type: Boolean,
+      default: false,
+    },
+    isAdmin: {
       type: Boolean,
       default: false,
     },

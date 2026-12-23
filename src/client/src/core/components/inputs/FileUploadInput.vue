@@ -22,7 +22,13 @@
   <oxd-input-group v-if="fileSelected" :label="label">
     <div class="orangehrm-file-current">
       <div class="orangehrm-file-preview" @click="downloadFile">
-        <oxd-icon class="orangehrm-file-icon" name="file-earmark-text" />
+        <img
+          v-if="isImagePreview"
+          :src="previewUrl"
+          :alt="file.filename || label"
+          class="orangehrm-file-thumb"
+        />
+        <oxd-icon v-else class="orangehrm-file-icon" name="file-earmark-text" />
         <oxd-text class="orangehrm-file-name" tag="p" :title="file.filename">
           {{ file.filename }}
           <oxd-icon class="orangehrm-file-download" name="download" />
@@ -128,6 +134,23 @@ export default {
           })
         : this.label;
     },
+    isImagePreview() {
+      if (!this.file?.id) return false;
+      const type = String(this.file.fileType || '').toLowerCase();
+      const name = String(this.file.filename || '').toLowerCase();
+      return (
+        type.startsWith('image/') ||
+        /\.(png|jpe?g|gif|svg|webp)$/.test(name) ||
+        (typeof this.url === 'string' && this.url.includes('/image'))
+      );
+    },
+    previewUrl() {
+      if (typeof this.url === 'function') {
+        return this.url(this.$props);
+      }
+      if (!this.file?.id) return '';
+      return `${window.appGlobal.baseUrl}/${this.url}/${this.file.id}`;
+    },
   },
   methods: {
     downloadFile() {
@@ -154,6 +177,14 @@ export default {
     display: block;
     font-size: 3rem;
     margin-bottom: 0.5rem;
+  }
+  &-thumb {
+    display: block;
+    max-width: 140px;
+    max-height: 54px;
+    object-fit: contain;
+    margin-bottom: 0.45rem;
+    border-radius: 0.35rem;
   }
   &-download {
     font-size: 12px;

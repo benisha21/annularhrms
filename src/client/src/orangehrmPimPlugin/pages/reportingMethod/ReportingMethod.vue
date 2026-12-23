@@ -136,21 +136,7 @@ export default {
           title: this.$t('general.actions'),
           style: {'flex-shrink': 1},
           cellType: 'oxd-table-cell-actions',
-          cellConfig: {
-            delete: {
-              onClick: this.onClickDelete,
-              component: 'oxd-icon-button',
-              props: {
-                name: 'trash',
-              },
-            },
-            edit: {
-              onClick: this.onClickEdit,
-              props: {
-                name: 'pencil-fill',
-              },
-            },
-          },
+          cellRenderer: this.actionsCellRenderer,
         },
       ],
       checkedItems: [],
@@ -210,6 +196,32 @@ export default {
     async resetDataTable() {
       this.checkedItems = [];
       await this.execQuery();
+    },
+    actionsCellRenderer(...[, , , row]) {
+      const cellConfig = {
+        edit: {
+          onClick: this.onClickEdit,
+          props: {
+            name: 'pencil-fill',
+          },
+        },
+      };
+      if (row.isSelectable) {
+        cellConfig.delete = {
+          onClick: this.onClickDelete,
+          component: 'oxd-icon-button',
+          props: {
+            name: 'trash',
+          },
+        };
+      }
+      return {
+        props: {
+          header: {
+            cellConfig,
+          },
+        },
+      };
     },
   },
 };

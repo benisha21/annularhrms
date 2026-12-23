@@ -21,18 +21,20 @@
   <oxd-sheet :gutters="false" class="orangehrm-dashboard-widget">
     <div class="orangehrm-dashboard-widget-header">
       <div class="orangehrm-dashboard-widget-name">
-        <oxd-icon
-          :name="icon"
-          :type="iconType"
-          class="orangehrm-dashboard-widget-icon"
-        ></oxd-icon>
-        <oxd-text tag="p">
+        <span class="orangehrm-dashboard-widget-icon-wrap" :class="`--${tone}`">
+          <oxd-icon
+            :name="icon"
+            :type="iconType"
+            class="orangehrm-dashboard-widget-icon"
+          ></oxd-icon>
+        </span>
+        <oxd-text tag="p" class="orangehrm-dashboard-widget-title">
           {{ title }}
         </oxd-text>
       </div>
       <slot name="action"></slot>
     </div>
-    <oxd-divider />
+    <oxd-divider class="orangehrm-dashboard-widget-divider" />
     <oxd-loading-spinner
       v-if="loading"
       class="orangehrm-dashboard-widget-loader"
@@ -88,6 +90,10 @@ export default {
     iconType: {
       type: String,
       default: undefined,
+    },
+    tone: {
+      type: String,
+      default: 'default',
     },
   },
   setup() {

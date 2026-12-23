@@ -82,8 +82,9 @@ class LoginController extends AbstractVueController implements PublicControllerI
                 $this->getCsrfTokenManager()->getToken('login')->getValue()
             )
         );
+        $assetsVersion = Config::get(Config::VUE_BUILD_TIMESTAMP);
         $component->addProp(
-            new Prop('login-logo-src', Prop::TYPE_STRING, $request->getBasePath() . '/images/ohrm_logo.png')
+            new Prop('login-logo-src', Prop::TYPE_STRING, $request->getBasePath() . "/images/ohrm_logo.png?v=$assetsVersion")
         );
         $component->addProp(
             new Prop('login-banner-src', Prop::TYPE_STRING, $this->getThemeService()->getLoginBannerURL($request))

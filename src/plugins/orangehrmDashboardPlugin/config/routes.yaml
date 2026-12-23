@@ -50,6 +50,14 @@ apiv2_dashboard_employee_on_leave_today_configuration:
     _api: OrangeHRM\Dashboard\Api\EmployeeOnLeaveTodayConfigAPI
     id: 0
 
+apiv2_dashboard_admin_attendance_monitor:
+  path: /api/v2/dashboard/admin/attendance-monitor
+  controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
+  methods: [ GET ]
+  defaults:
+    _api: OrangeHRM\Dashboard\Api\AdminAttendanceMonitorAPI
+    id: 0
+
 ##########################
 #        Screens
 ##########################

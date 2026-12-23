@@ -12,7 +12,7 @@
 }
 
 .orangehrm-header-container {
-  padding: 25px;
+  padding: 1rem 1.25rem;
 }
 
 .orangehrm-dialog-header-container {
@@ -36,8 +36,10 @@
 
 .orangehrm-card-container {
   background-color: $oxd-white-color;
-  border-radius: 1.2rem;
-  padding: 25px;
+  border-radius: 0.75rem;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  padding: 1.25rem;
 
   @media screen and (max-width: 400px) {
     .oxd-form-actions {
@@ -48,26 +50,83 @@
 }
 
 .orangehrm-container {
-  background-color: $oxd-interface-gray-lighten-2-color;
-  /*border-radius: 1.2rem;*/
-  padding: 0.5rem;
+  background-color: #ffffff;
+  padding: 0;
+  border-top: 1px solid #e5e7eb;
+  border-bottom: 1px solid #e5e7eb;
+
+  & .oxd-table-header {
+    background-color: #f8fafc;
+    border-bottom: 1px solid #e5e7eb;
+    padding: 0.25rem 0.75rem;
+  }
 
   & .oxd-table-header-cell {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #475569;
+
     & .oxd-checkbox-input {
       border: $oxd-border $oxd-interface-gray-color;
     }
   }
 
-  & .oxd-table-card {
+  & .oxd-table-body {
+    gap: 0 !important;
+    padding: 0 !important;
+  }
+
+  & .oxd-table-card:not(.--mobile) {
+    border-radius: 0 !important;
+    margin: 0 !important;
+    padding: 0.15rem 0.75rem;
+    border: none !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    box-shadow: none !important;
+    background-color: #ffffff;
+    transition: background-color 0.12s ease;
+
+    &:last-child {
+      border-bottom: none !important;
+    }
+
+    &:hover {
+      background-color: #f8fafc !important;
+    }
+
     .card-header-slot-content .data {
-      font-size: 1rem;
+      font-size: 0.85rem;
+    }
+  }
+
+  & .oxd-table-card.--mobile {
+    border-radius: 0.65rem !important;
+    border: 1px solid #e5e7eb !important;
+    margin: 0.5rem 0.75rem !important;
+    box-shadow: none !important;
+  }
+
+  & .oxd-table-cell {
+    font-size: 0.82rem;
+    color: #0f172a;
+  }
+
+  & .oxd-table-cell-actions .oxd-icon-button {
+    border-radius: 0.45rem;
+    transition: background-color 0.12s ease;
+
+    &:hover {
+      background-color: #e2e8f0;
     }
   }
 }
 
 .orangehrm-paper-container {
   background-color: $oxd-white-color;
-  border-radius: 1.2rem;
+  border-radius: 0.75rem;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
 }
 
 .orangehrm-horizontal-padding {
@@ -108,8 +167,15 @@
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  padding: 25px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.85rem 1.25rem;
+  background-color: #f8fafc;
+}
+
+.orangehrm-bottom-container:empty,
+.orangehrm-bottom-container:not(:has(*)) {
+  padding: 0;
 }
 
 .orangehrm-background-container {
@@ -164,4 +230,116 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* Global UI/UX Polish Overrides */
+
+/* Issue 5 & 15: Mobile sidebar header close button spacing + full-height sidebar */
+.oxd-sidepanel {
+  height: 100dvh !important;
+  bottom: 0;
+}
+
+@media (max-width: 799px) {
+  .oxd-sidepanel-header {
+    position: relative;
+    padding-right: 48px !important;
+  }
+  .oxd-brand-banner {
+    max-width: calc(100% - 8px);
+    img {
+      max-width: 100%;
+      height: auto;
+    }
+  }
+  .oxd-sidepanel-header-close {
+    top: 50% !important;
+    right: 14px !important;
+    transform: translateY(-50%);
+  }
+}
+
+/* Issue 15: Darken user dropdown text for WCAG legibility */
+.oxd-userdropdown-link {
+  color: #334155 !important;
+  font-weight: 500;
+  &:hover {
+    color: #0f172a !important;
+    background-color: #f1f5f9 !important;
+  }
+}
+
+/* Issue 15: Collapse empty secondary topbar strip (e.g. Dashboard) */
+.oxd-layout:has(.oxd-topbar-body-nav > ul:empty) {
+  .oxd-topbar-body {
+    display: none !important;
+  }
+  .oxd-layout-container {
+    margin-top: 56px !important;
+  }
+}
+
+/* Issue 11: Visible contrast on OFF oxd-switch-input tracks */
+.oxd-switch-wrapper
+  label
+  input[type='checkbox']:not(:checked)
+  + .oxd-switch-input {
+  background-color: #cbd5e1 !important;
+  border: 1px solid #94a3b8 !important;
+}
+
+/* Issue 16: Hide empty table headers + select-all checkboxes when 0 rows exist */
+.orangehrm-container:not(:has(.oxd-table-card)):not(:has(.oxd-table-loader)) {
+  display: none;
+}
+
+/* Issue 10: Prevent wrapped labels from misaligning form inputs on tablet/laptop */
+.oxd-form-row .oxd-grid {
+  align-items: start;
+}
+
+.oxd-grid-item .oxd-input-group__label-wrapper {
+  min-height: 20px;
+}
+
+@media (max-width: 1120px) {
+  .oxd-date-input .oxd-input {
+    font-size: 0.78rem;
+  }
+}
+
+/* Global Filter Cards & Pagination Polish */
+.oxd-table-filter {
+  border-radius: 0.75rem !important;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.oxd-table-filter-header {
+  padding: 0.9rem 1.25rem !important;
+}
+
+.oxd-table-filter-title {
+  font-size: 0.92rem !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+}
+
+.oxd-table-filter-area {
+  padding: 0 1.25rem 1.1rem !important;
+}
+
+.oxd-pagination-page-item--page {
+  border-radius: 0.45rem !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+}
+
+.oxd-pagination-page-item--page-selected {
+  background-color: #0284c7 !important;
+  color: #ffffff !important;
+}
+
+.oxd-pagination-page-item--previous-next {
+  border-radius: 0.45rem !important;
 }

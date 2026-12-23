@@ -294,6 +294,26 @@ class MenuService
         return $menuItem;
     }
 
+    private const ADMIN_HIDDEN_LEAVE_SCREENS = [
+        'applyLeave',
+        'viewMyLeaveList',
+        'viewMyLeaveEntitlements',
+        'viewMyLeaveBalanceReport',
+    ];
+
+    /**
+     * @return bool
+     */
+    private function isAdminUser(): bool
+    {
+        foreach ($this->getUserRoleManager()->getUserRolesForAuthUser() as $userRole) {
+            if ($userRole->getName() === 'Admin') {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * @param DetailedMenuItem $detailedMenuItem
      * @param string $baseUrl
@@ -308,6 +328,13 @@ class MenuService
         ?ModuleScreen $currentModuleAndScreen = null,
         bool $leaf = false
     ): ?array {
+        if (
+            $this->isAdminUser() &&
+            $detailedMenuItem->getModule() === 'leave' &&
+            in_array($detailedMenuItem->getScreen(), self::ADMIN_HIDDEN_LEAVE_SCREENS, true)
+        ) {
+            return null;
+        }
         $active = $this->isActiveTopMenuItem($detailedMenuItem, $currentModuleAndScreen, $configuratorMenuItems);
         $menuItem = $this->normalizeMenuItem($detailedMenuItem, $baseUrl, $active);
         $leaf ?: $menuItem['children'] = [];

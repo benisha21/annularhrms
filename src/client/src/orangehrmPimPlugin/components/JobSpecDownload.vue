@@ -142,8 +142,12 @@ export default {
     margin-left: auto;
   }
   &.--disabled {
-    cursor: not-allowed;
+    cursor: default;
     text-decoration: none;
+    border-color: transparent;
+    background-color: transparent;
+    padding-left: 0;
+    color: $oxd-interface-gray-color;
   }
   ::v-deep(.oxd-loading-spinner) {
     width: 1rem;

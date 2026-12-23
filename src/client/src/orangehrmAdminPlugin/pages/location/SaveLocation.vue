@@ -28,7 +28,7 @@
 
       <oxd-form :loading="isLoading" @submit-valid="onSave">
         <oxd-form-row>
-          <oxd-grid :cols="2" class="orangehrm-full-width-grid">
+          <oxd-grid :cols="1" class="orangehrm-full-width-grid">
             <oxd-grid-item>
               <oxd-input-field
                 v-model="location.name"
@@ -72,12 +72,10 @@
               />
             </oxd-grid-item>
             <oxd-grid-item>
-              <oxd-input-field
+              <searchable-select
                 v-model="location.countryCode"
-                type="select"
                 :label="$t('general.country')"
                 :rules="rules.countryCode"
-                :clear="false"
                 :options="countries"
                 required
                 :disabled="!hasCreatePermissions"

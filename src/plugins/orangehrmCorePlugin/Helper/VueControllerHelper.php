@@ -67,6 +67,7 @@ class VueControllerHelper
     public const THEME_VARIABLES = 'themeVariables';
     public const HELP_URL = 'helpUrl';
     public const SHOW_UPGRADE = 'showUpgrade';
+    public const IS_ADMIN = 'isAdmin';
     public const IS_TRIAL_MODE = 'isTrialMode';
 
     /**
@@ -148,13 +149,14 @@ class VueControllerHelper
                 self::COPYRIGHT_YEAR => date('Y'),
                 self::PRODUCT_VERSION => Config::PRODUCT_VERSION,
                 self::PRODUCT_NAME => Config::PRODUCT_NAME,
-                self::BREADCRUMB => $this->getBreadcrumb(),
+                self::BREADCRUMB => $this->getBreadcrumb($sidePanelMenuItems),
                 self::DATE_FORMAT => $this->getLocalizationService()->getCurrentDateFormat(),
                 self::CLIENT_LOGO_URL => $clientLogoUrl,
                 self::CLIENT_BANNER_URL => $clientBannerUrl,
                 self::THEME_VARIABLES => $themeVariables,
                 self::HELP_URL => $this->getHelpUrl(),
-                self::SHOW_UPGRADE => $this->getAuthUser()->getUserRoleId() === 1,
+                self::SHOW_UPGRADE => false,
+                self::IS_ADMIN => $this->getAuthUser()->getUserRoleId() === 1,
                 self::IS_TRIAL_MODE => Config::PRODUCT_MODE === Config::MODE_TRIAL,
             ]
         );
@@ -261,21 +263,36 @@ class VueControllerHelper
     }
 
     /**
+     * @param array $sidePanelMenuItems
      * @return array
      */
-    public function getBreadcrumb(): array
+    public function getBreadcrumb(array $sidePanelMenuItems = []): array
     {
         $breadcrumb = [];
+        $activeSidePanelName = null;
+        foreach ($sidePanelMenuItems as $item) {
+            if (!empty($item['active'])) {
+                $activeSidePanelName = $item['name'] ?? null;
+                break;
+            }
+        }
+
+        $moduleName = $this->getCurrentModuleAndScreen()->getOverriddenModule()
+            ?? $this->getCurrentModuleAndScreen()->getModule();
         $module = $this->getMenuService()
             ->getMenuDao()
-            ->getModuleByName($this->getCurrentModuleAndScreen()->getModule());
+            ->getModuleByName($moduleName);
         if ($module instanceof Module) {
             $breadcrumb['moduleName'] = $this->getI18NHelper()->transBySource($module->getDisplayName());
+        }
+        if ($activeSidePanelName !== null) {
+            $breadcrumb['moduleName'] = $activeSidePanelName;
         }
 
         $menuItem = $this->getMenuService()->getMenuDao()->getMenuItemByModuleAndScreen(
             $this->getCurrentModuleAndScreen()->getModule(),
-            $this->getCurrentModuleAndScreen()->getScreen()
+            $this->getCurrentModuleAndScreen()->getOverriddenScreen()
+                ?? $this->getCurrentModuleAndScreen()->getScreen()
         );
         if ($menuItem instanceof MenuItem) {
             $breadcrumb['level'] = $menuItem->getLevel() == 3 ? $menuItem->getParent()->getMenuTitle() : null;

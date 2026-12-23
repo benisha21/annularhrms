@@ -24,6 +24,7 @@ import SaveJobCategory from './pages/jobCategory/SaveJobCategory.vue';
 import SystemUser from './pages/systemUser/SystemUser.vue';
 import SaveSystemUser from './pages/systemUser/SaveSystemUser.vue';
 import EditSystemUser from './pages/systemUser/EditSystemUser.vue';
+import UserRole from './pages/userRole/UserRole.vue';
 import OrgStructure from './pages/orgStructure/OrgStructure.vue';
 import EditEmploymentStatus from './pages/employmentStatus/EditEmploymentStatus.vue';
 import EmploymentStatus from './pages/employmentStatus/EmploymentStatus.vue';
@@ -85,6 +86,7 @@ export default {
   'system-user-list': SystemUser,
   'system-user-edit': EditSystemUser,
   'system-user-save': SaveSystemUser,
+  'user-role-list': UserRole,
   'organization-structure': OrgStructure,
   'employment-status-list': EmploymentStatus,
   'employment-status-save': SaveEmploymentStatus,

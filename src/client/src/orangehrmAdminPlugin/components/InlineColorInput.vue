@@ -126,6 +126,9 @@ export default {
   padding: 2px;
   flex-shrink: 0;
 }
+::v-deep(.oxd-color-input-preview) {
+  border: 1px solid #cbd5e1;
+}
 .oxd-input-field-bottom-space {
   margin-bottom: 1rem;
 }

@@ -20,11 +20,15 @@
 <template>
   <div class="orangehrm-background-container">
     <slot :generate-report="generateReport"></slot>
-    <div v-if="headers.length !== 0" class="orangehrm-paper-container">
+    <div
+      v-if="hasGenerated || headers.length !== 0"
+      class="orangehrm-paper-container"
+    >
       <oxd-report-table
+        ref="reportTableRef"
         :items="items"
         :headers="headers"
-        :loading="isLoading"
+        :loading="isLoading || isLoadingHeaders"
         :column-count="colCount"
         :can-focus="canFocus"
         :range="range"
@@ -50,7 +54,7 @@
 </template>
 
 <script>
-import {computed, onBeforeMount, ref, watch} from 'vue';
+import {computed, nextTick, onBeforeMount, ref, watch} from 'vue';
 import {APIService} from '@/core/util/services/api.service';
 import {navigate} from '@ohrm/core/util/helper/navigation';
 import usePaginate from '@ohrm/core/util/composable/usePaginate';
@@ -103,6 +107,9 @@ export default {
       `/api/v2/${props.module}/reports/data`,
     );
 
+    const reportTableRef = ref(null);
+    const hasGenerated = ref(props.prefetch);
+    const isLoadingHeaders = ref(false);
     const headers = ref([]);
     const colCount = ref(props.columnCount ? props.columnCount : 0);
     const serializedFilters = computed(() => {
@@ -156,50 +163,103 @@ export default {
     };
 
     const fetchTableHeaders = async () => {
-      isLoading.value = true;
-      http
-        .request({
+      isLoadingHeaders.value = true;
+      try {
+        const res = await http.request({
           method: 'GET',
           url: `/api/v2/${props.module}/reports`,
           params: {
             name: serializedFilters.value.name,
             reportId: serializedFilters.value?.reportId,
           },
-        })
-        .then((response) => {
-          const {data, meta} = response.data;
-          headers.value = data.headers.map((header) => {
-            if (header?.children && Array.isArray(header.children)) {
-              header.children = header.children.map((child) =>
-                setupTableHeaders(child),
+        });
+        const {data, meta} = res.data;
+        headers.value = data.headers.map((header) => {
+          if (header?.children && Array.isArray(header.children)) {
+            header.children = header.children.map((child) =>
+              setupTableHeaders(child),
+            );
+            return header;
+          } else {
+            return setupTableHeaders(header);
+          }
+        });
+        if (meta.headers?.columnCount) {
+          colCount.value = meta.headers.columnCount;
+        }
+      } finally {
+        isLoadingHeaders.value = false;
+      }
+    };
+
+    const syncReportViewport = () => {
+      nextTick(() => {
+        setTimeout(() => {
+          const tableEl = reportTableRef.value?.$el;
+          if (!tableEl) return;
+          const scrollEls = tableEl.querySelectorAll('revogr-viewport-scroll');
+          scrollEls.forEach((scrollEl) => {
+            const rect = scrollEl.getBoundingClientRect();
+            const headerWrapper = scrollEl.querySelector('.header-wrapper');
+            const footerWrapper = scrollEl.querySelector('.footer-wrapper');
+            const headerHeight = headerWrapper?.clientHeight || 0;
+            const footerHeight = footerWrapper?.clientHeight || 0;
+            const rowViewportHeight = Math.max(
+              0,
+              rect.height - headerHeight - footerHeight,
+            );
+            if (scrollEl.classList.contains('rgCol') && rect.width > 0) {
+              scrollEl.dispatchEvent(
+                new CustomEvent('resizeViewport', {
+                  bubbles: true,
+                  composed: true,
+                  detail: {dimension: 'rgCol', size: rect.width},
+                }),
               );
-              return header;
-            } else {
-              return setupTableHeaders(header);
+              if (rowViewportHeight > 0) {
+                scrollEl.dispatchEvent(
+                  new CustomEvent('resizeViewport', {
+                    bubbles: true,
+                    composed: true,
+                    detail: {dimension: 'rgRow', size: rowViewportHeight},
+                  }),
+                );
+              }
             }
           });
-          if (meta.headers?.columnCount) {
-            colCount.value = meta.headers.columnCount;
-          }
-          isLoading.value = false;
-        });
+          window.dispatchEvent(new Event('resize'));
+        }, 80);
+      });
     };
 
     const generateReport = async () => {
-      if (headers.value.length === 0) await fetchTableHeaders();
+      hasGenerated.value = true;
+      if (headers.value.length === 0) {
+        await fetchTableHeaders();
+      }
       await fetchTableData();
+      syncReportViewport();
     };
 
     watch(
       () => props.name,
       () => {
         headers.value = [];
+        hasGenerated.value = props.prefetch;
       },
     );
+
+    watch([() => isLoading.value, () => isLoadingHeaders.value], ([d, h]) => {
+      if (!d && !h && headers.value.length > 0) {
+        syncReportViewport();
+      }
+    });
 
     props.prefetch && onBeforeMount(() => generateReport());
 
     return {
+      reportTableRef,
+      hasGenerated,
       total,
       pages,
       items,
@@ -207,6 +267,7 @@ export default {
       colCount,
       response,
       isLoading,
+      isLoadingHeaders,
       currentPage,
       showPaginator,
       generateReport,

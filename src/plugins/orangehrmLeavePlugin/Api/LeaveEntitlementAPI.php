@@ -55,6 +55,7 @@ class LeaveEntitlementAPI extends Endpoint implements CrudEndpoint
     use LeaveEntitlementPermissionTrait;
 
     public const PARAMETER_BULK_ASSIGN = 'bulkAssign';
+    public const PARAMETER_EMP_NUMBERS = 'empNumbers';
     public const PARAMETER_ENTITLEMENT = 'entitlement';
     public const PARAMETER_LOCATION_ID = 'locationId';
     public const PARAMETER_SUBUNIT_ID = 'subunitId';
@@ -436,6 +437,15 @@ class LeaveEntitlementAPI extends Endpoint implements CrudEndpoint
      */
     private function getEmpNumbersForBulkAssign(): array
     {
+        $selectedEmpNumbers = $this->getRequestParams()->getArray(
+            RequestParams::PARAM_TYPE_BODY,
+            self::PARAMETER_EMP_NUMBERS,
+            []
+        );
+        if (!empty($selectedEmpNumbers)) {
+            return array_values(array_unique(array_map('intval', $selectedEmpNumbers)));
+        }
+
         $locationId = $this->getRequestParams()->getIntOrNull(
             RequestParams::PARAM_TYPE_BODY,
             self::PARAMETER_LOCATION_ID
@@ -480,6 +490,23 @@ class LeaveEntitlementAPI extends Endpoint implements CrudEndpoint
             $paramRules->addParamValidation(
                 $this->getValidationDecorator()->notRequiredParamRule(
                     new ParamRule(self::PARAMETER_SUBUNIT_ID, new Rule(Rules::POSITIVE))
+                )
+            );
+            $paramRules->addParamValidation(
+                $this->getValidationDecorator()->notRequiredParamRule(
+                    new ParamRule(
+                        self::PARAMETER_EMP_NUMBERS,
+                        new Rule(Rules::ARRAY_TYPE),
+                        new Rule(
+                            Rules::EACH,
+                            [
+                                new Rules\Composite\AllOf(
+                                    new Rule(Rules::POSITIVE),
+                                    new Rule(Rules::IN_ACCESSIBLE_EMP_NUMBERS)
+                                )
+                            ]
+                        )
+                    )
                 )
             );
         } else {

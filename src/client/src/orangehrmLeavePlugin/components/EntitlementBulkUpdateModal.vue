@@ -125,23 +125,29 @@ export default {
           toDate: this.data.leavePeriod?.endDate,
           entitlement: this.data.entitlement,
           locationId: this.data.location?.id,
-          subunitId: this.data.subunit?.id,
+          limit: 0,
         })
         .then((response) => {
           const {data} = response.data;
-          this.items = Array.isArray(data)
-            ? data.map((item) => {
-                return {
-                  employee: `${item.firstName} ${item.lastName}`,
-                  current: item.entitlement?.current
-                    ? parseFloat(item.entitlement.current).toFixed(2)
-                    : '0.00',
-                  updateAs: item.entitlement?.updateAs
-                    ? parseFloat(item.entitlement.updateAs).toFixed(2)
-                    : '0.00',
-                };
-              })
+          const selectedIds = Array.isArray(this.data.empNumbers)
+            ? this.data.empNumbers
+            : null;
+          const filteredRows = Array.isArray(data)
+            ? selectedIds
+              ? data.filter((item) => selectedIds.includes(item.empNumber))
+              : data
             : [];
+          this.items = filteredRows.map((item) => {
+            return {
+              employee: `${item.firstName} ${item.lastName}`,
+              current: item.entitlement?.current
+                ? parseFloat(item.entitlement.current).toFixed(2)
+                : '0.00',
+              updateAs: item.entitlement?.updateAs
+                ? parseFloat(item.entitlement.updateAs).toFixed(2)
+                : '0.00',
+            };
+          });
           return new Promise((resolve, reject) => {
             this.resolve = resolve;
             this.reject = reject;

@@ -138,17 +138,17 @@ export default {
           style: {'flex-shrink': 1},
           cellType: 'oxd-table-cell-actions',
           cellConfig: {
+            edit: {
+              onClick: this.onClickEdit,
+              props: {
+                name: 'pencil-fill',
+              },
+            },
             delete: {
               onClick: this.onClickDelete,
               component: 'oxd-icon-button',
               props: {
                 name: 'trash',
-              },
-            },
-            edit: {
-              onClick: this.onClickEdit,
-              props: {
-                name: 'pencil-fill',
               },
             },
           },

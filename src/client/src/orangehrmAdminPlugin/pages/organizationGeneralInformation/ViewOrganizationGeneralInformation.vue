@@ -155,10 +155,9 @@
               />
             </oxd-grid-item>
             <oxd-grid-item>
-              <oxd-input-field
+              <searchable-select
                 v-model="organization.country"
                 :label="$t('general.country')"
-                type="select"
                 :rules="rules.country"
                 :options="countryList"
                 :disabled="!editable"
@@ -167,8 +166,8 @@
           </oxd-grid>
         </oxd-form-row>
 
-        <oxd-grid :cols="2" class="orangehrm-full-width-grid">
-          <oxd-grid-item>
+        <oxd-grid :cols="3" class="orangehrm-full-width-grid">
+          <oxd-grid-item class="organization-name-container">
             <oxd-input-field
               v-model="organization.note"
               :label="$t('general.notes')"

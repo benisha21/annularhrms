@@ -18,15 +18,16 @@
 import {App} from 'vue';
 import SubmitButton from '@ohrm/components/buttons/SubmitButton.vue';
 import TableHeader from '@ohrm/components/table/TableHeader.vue';
+import PaginationBar from '@ohrm/components/table/PaginationBar.vue';
 import RequiredText from '@ohrm/components/labels/RequiredText.vue';
 import Layout from '@ohrm/components/layout/Layout.vue';
 import DateInput from '@ohrm/components/inputs/DateInput.vue';
 import TimeInput from '@ohrm/components/inputs/TimeInput.vue';
+import SearchableSelect from '@ohrm/components/inputs/SearchableSelect.vue';
 
 import {
   OxdCardTable,
   OxdButton,
-  OxdPagination,
   OxdDivider,
   OxdText,
   OxdIconButton,
@@ -45,7 +46,7 @@ export default {
     app.component('OxdLayout', Layout);
     app.component('OxdCardTable', OxdCardTable);
     app.component('OxdButton', OxdButton);
-    app.component('OxdPagination', OxdPagination);
+    app.component('OxdPagination', PaginationBar);
     app.component('OxdDivider', OxdDivider);
     app.component('OxdText', OxdText);
     app.component('OxdIconButton', OxdIconButton);
@@ -62,5 +63,6 @@ export default {
     app.component('RequiredText', RequiredText);
     app.component('DateInput', DateInput);
     app.component('TimeInput', TimeInput);
+    app.component('SearchableSelect', SearchableSelect);
   },
 };

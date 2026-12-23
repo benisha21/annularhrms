@@ -1,0 +1,89 @@
+apiv2_documents_documents:
+  path: /api/v2/documents/documents
+  controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
+  methods: [ GET, POST, DELETE ]
+  defaults:
+    _api: OrangeHRM\Documents\Api\DocumentAPI
+
+apiv2_documents_categories:
+  path: /api/v2/documents/categories
+  controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
+  methods: [ GET, POST, DELETE ]
+  defaults:
+    _api: OrangeHRM\Documents\Api\DocumentCategoryAPI
+
+apiv2_documents_category:
+  path: /api/v2/documents/categories/{id}
+  controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
+  methods: [ GET, PUT ]
+  defaults:
+    _api: OrangeHRM\Documents\Api\DocumentCategoryAPI
+  requirements:
+    id: '\d+'
+
+apiv2_documents_document:
+  path: /api/v2/documents/documents/{id}
+  controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
+  methods: [ GET, PUT ]
+  defaults:
+    _api: OrangeHRM\Documents\Api\DocumentAPI
+  requirements:
+    id: '\d+'
+
+apiv2_documents_approvals:
+  path: /api/v2/documents/documents/{documentId}/approvals
+  controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
+  methods: [ GET ]
+  defaults:
+    _api: OrangeHRM\Documents\Api\DocumentApprovalsAPI
+  requirements:
+    documentId: '\d+'
+
+apiv2_documents_my_documents:
+  path: /api/v2/documents/my-documents
+  controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
+  methods: [ GET ]
+  defaults:
+    _api: OrangeHRM\Documents\Api\MyDocumentAPI
+
+apiv2_documents_my_document:
+  path: /api/v2/documents/my-documents/{id}
+  controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
+  methods: [ GET, PUT ]
+  defaults:
+    _api: OrangeHRM\Documents\Api\MyDocumentAPI
+  requirements:
+    id: '\d+'
+
+##########################
+#        Screens
+##########################
+
+documents_module:
+  path: /documents/viewDocumentsModule
+  controller: OrangeHRM\Documents\Controller\DocumentsModuleController::handle
+  methods: [ GET ]
+
+documents_manage:
+  path: /documents/viewDocuments
+  controller: OrangeHRM\Documents\Controller\DocumentListController::handle
+  methods: [ GET ]
+
+documents_detail:
+  path: /documents/viewDocument/id/{id}
+  controller: OrangeHRM\Documents\Controller\DocumentDetailController::handle
+  methods: [ GET ]
+  requirements:
+    id: '\d+'
+
+documents_my:
+  path: /documents/myDocuments
+  controller: OrangeHRM\Documents\Controller\MyDocumentsController::handle
+  methods: [ GET ]
+
+documents_download:
+  path: /documents/download/{id}
+  controller: OrangeHRM\Documents\Controller\DocumentFileController::handle
+  methods: [ GET ]
+  requirements:
+    id: '\d+'

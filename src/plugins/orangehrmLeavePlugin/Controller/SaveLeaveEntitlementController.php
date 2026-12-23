@@ -31,12 +31,15 @@ use OrangeHRM\Core\Controller\AbstractVueController;
 use OrangeHRM\Core\Traits\UserRoleManagerTrait;
 use OrangeHRM\Leave\Traits\Service\LeaveEntitlementServiceTrait;
 use OrangeHRM\Leave\Traits\Service\LeavePeriodServiceTrait;
+use OrangeHRM\Pim\Dto\EmployeeSearchFilterParams;
+use OrangeHRM\Pim\Traits\Service\EmployeeServiceTrait;
 
 class SaveLeaveEntitlementController extends AbstractVueController
 {
     use LeavePeriodServiceTrait;
     use LeaveEntitlementServiceTrait;
     use UserRoleManagerTrait;
+    use EmployeeServiceTrait;
 
     protected ?CompanyStructureService $companyStructureService = null;
     protected ?LocationService $locationService = null;
@@ -90,6 +93,36 @@ class SaveLeaveEntitlementController extends AbstractVueController
 
         $locations = $this->getLocationService()->getAccessibleLocationsArray();
         $component->addProp(new Prop('locations', Prop::TYPE_ARRAY, $locations));
+
+        if (!$request->attributes->has('id')) {
+            $filterParams = new EmployeeSearchFilterParams();
+            $filterParams->setLimit(0);
+            $filterParams->setIncludeEmployees(EmployeeSearchFilterParams::INCLUDE_EMPLOYEES_ONLY_CURRENT);
+            $employees = [];
+            foreach ($this->getEmployeeService()->getEmployeeDao()->getEmployeeList($filterParams) as $employee) {
+                $locationIds = [];
+                $locationNames = [];
+                foreach ($employee->getLocations() as $location) {
+                    $locationIds[] = $location->getId();
+                    $locationNames[] = $location->getName();
+                }
+                $fullName = trim(
+                    preg_replace(
+                        '/\s+/',
+                        ' ',
+                        $employee->getFirstName() . ' ' . $employee->getMiddleName() . ' ' . $employee->getLastName()
+                    )
+                );
+                $employees[] = [
+                    'empNumber' => $employee->getEmpNumber(),
+                    'employeeId' => $employee->getEmployeeId() ?? '',
+                    'name' => $fullName,
+                    'locationIds' => $locationIds,
+                    'locationName' => implode(', ', $locationNames),
+                ];
+            }
+            $component->addProp(new Prop('employees', Prop::TYPE_ARRAY, $employees));
+        }
 
         $leavePeriod = $this->getLeavePeriodService()->getNormalizedCurrentLeavePeriod();
         $leavePeriod = [

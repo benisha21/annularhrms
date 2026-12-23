@@ -66,15 +66,6 @@
             </oxd-grid-item>
             <oxd-grid-item>
               <oxd-input-field
-                v-model="job.subunitId"
-                type="select"
-                :label="$t('general.sub_unit')"
-                :options="subunits"
-                :disabled="!hasUpdatePermissions"
-              />
-            </oxd-grid-item>
-            <oxd-grid-item>
-              <oxd-input-field
                 v-model="job.locationId"
                 type="select"
                 :label="$t('general.location')"

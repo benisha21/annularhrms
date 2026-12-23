@@ -27,6 +27,13 @@
   }
 }
 
+::v-deep(.oxd-report-table) {
+  revo-grid {
+    min-height: 220px;
+    width: 100%;
+  }
+}
+
 ::v-deep(revogr-data .rgCell) {
   &:empty:before {
     content: '--';

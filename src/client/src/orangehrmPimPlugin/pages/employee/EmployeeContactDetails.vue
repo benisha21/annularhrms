@@ -67,9 +67,8 @@
               />
             </oxd-grid-item>
             <oxd-grid-item>
-              <oxd-input-field
+              <searchable-select
                 v-model="contact.countryCode"
-                type="select"
                 :label="$t('general.country')"
                 :options="countries"
               />
@@ -112,7 +111,7 @@
         }}</oxd-text>
         <oxd-divider />
         <oxd-form-row>
-          <oxd-grid :cols="3" class="orangehrm-full-width-grid">
+          <oxd-grid :cols="2" class="orangehrm-full-width-grid">
             <oxd-grid-item>
               <oxd-input-field
                 v-model="contact.workEmail"
@@ -132,7 +131,6 @@
 
         <oxd-divider />
         <oxd-form-actions>
-          <required-text />
           <submit-button />
         </oxd-form-actions>
       </oxd-form>

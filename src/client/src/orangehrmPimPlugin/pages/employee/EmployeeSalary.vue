@@ -92,7 +92,7 @@ const salaryNormalizer = (data) => {
       amount: item.amount,
       currency: item.currencyType?.name,
       frequency: item.payPeriod?.name,
-      depositAmount: item.directDebit?.amount,
+      depositAmount: item.directDebit?.amount ?? '—',
     };
   });
 };
@@ -207,20 +207,20 @@ export default {
         cellType: 'oxd-table-cell-actions',
         cellConfig: {},
       };
+      if (this.$can.update(`salary_details`)) {
+        headerActions.cellConfig.edit = {
+          onClick: this.onClickEdit,
+          props: {
+            name: 'pencil-fill',
+          },
+        };
+      }
       if (this.$can.delete(`salary_details`)) {
         headerActions.cellConfig.delete = {
           onClick: this.onClickDelete,
           component: 'oxd-icon-button',
           props: {
             name: 'trash',
-          },
-        };
-      }
-      if (this.$can.update(`salary_details`)) {
-        headerActions.cellConfig.edit = {
-          onClick: this.onClickEdit,
-          props: {
-            name: 'pencil-fill',
           },
         };
       }

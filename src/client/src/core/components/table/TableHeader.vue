@@ -18,22 +18,22 @@
  -->
 
 <template>
-  <div v-if="!loading">
-    <oxd-divider v-if="showDivider" class="orangehrm-horizontal-margin" />
-    <div class="orangehrm-horizontal-padding orangehrm-vertical-padding">
-      <div v-if="selected > 0">
-        <oxd-text tag="span">
+  <div v-if="!loading" class="ohrm-table-subheader">
+    <oxd-divider v-if="showDivider" class="ohrm-table-subheader-divider" />
+    <div class="ohrm-table-subheader-inner">
+      <div v-if="selected > 0" class="ohrm-table-selected-bar">
+        <oxd-text tag="span" class="ohrm-table-count-text">
           {{ $t('general.n_records_selected', {count: selected}) }}
         </oxd-text>
         <oxd-button
           :label="$t('general.delete_selected')"
           icon-name="trash-fill"
           display-type="label-danger"
-          class="orangehrm-horizontal-margin"
+          class="orangehrm-left-space"
           @click="$emit('delete', $event)"
         />
       </div>
-      <oxd-text v-else tag="span">
+      <oxd-text v-else tag="span" class="ohrm-table-count-text">
         {{ $t(recordsFoundLangString, {count: total}) }}
       </oxd-text>
     </div>
@@ -74,8 +74,25 @@ export default {
 </script>
 
 <style scoped>
-.oxd-divider {
-  margin-top: 0;
-  margin-bottom: 0;
+.ohrm-table-subheader-divider {
+  margin: 0 1.25rem;
+  border-color: #f1f5f9;
+}
+.ohrm-table-subheader-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1.25rem;
+}
+.ohrm-table-selected-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ohrm-table-count-text {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
 }
 </style>

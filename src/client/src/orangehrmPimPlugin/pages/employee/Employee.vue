@@ -18,11 +18,70 @@
  -->
 
 <template>
-  <div class="orangehrm-background-container">
-    <oxd-table-filter :filter-title="$t('pim.employee_information')">
-      <oxd-form @submit-valid="filterItems" @reset="filterItems">
+  <div class="emp-page">
+    <!-- Top Header Bar -->
+    <div class="emp-page-header">
+      <div>
+        <h2 class="emp-page-title">Employee Directory</h2>
+        <p class="emp-page-sub">
+          Search, filter, and manage employee profiles and reporting lines
+        </p>
+      </div>
+
+      <div class="emp-header-actions">
+        <div class="emp-quick-search">
+          <oxd-icon name="search" class="emp-search-icon" />
+          <input
+            v-model="quickSearch"
+            type="text"
+            class="emp-search-input"
+            placeholder="Search name or ID..."
+            @keyup.enter="applyQuickSearch"
+          />
+          <button
+            v-if="quickSearch"
+            type="button"
+            class="emp-search-clear"
+            title="Clear search"
+            @click="clearQuickSearch"
+          >
+            &times;
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="emp-btn --outline"
+          :class="{'--active': showFilters || activeFilterCount > 0}"
+          @click="showFilters = !showFilters"
+        >
+          <span>Filters</span>
+          <span v-if="activeFilterCount > 0" class="emp-filter-badge">
+            {{ activeFilterCount }}
+          </span>
+          <oxd-icon
+            :name="showFilters ? 'chevron-up' : 'chevron-down'"
+            class="emp-chevron-icon"
+          />
+        </button>
+
+        <button
+          v-if="$can.create('employee_list')"
+          type="button"
+          class="emp-btn --primary"
+          @click="onClickAdd"
+        >
+          <oxd-icon name="plus" class="emp-plus-icon" />
+          <span>Add Employee</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Advanced Filters Card -->
+    <div v-show="showFilters" class="emp-filter-card">
+      <oxd-form @submit-valid="filterItems" @reset="onResetFilters">
         <oxd-form-row>
-          <oxd-grid :cols="4" class="orangehrm-full-width-grid">
+          <oxd-grid :cols="3" class="orangehrm-full-width-grid">
             <oxd-grid-item>
               <employee-autocomplete
                 v-model="filters.employee"
@@ -48,19 +107,16 @@
               <employee-autocomplete
                 v-model="filters.supervisor"
                 :rules="rules.supervisor"
-                :label="$t('pim.supervisor_name')"
+                label="Reporting Manager"
               />
             </oxd-grid-item>
             <oxd-grid-item>
               <jobtitle-dropdown v-model="filters.jobTitleId" />
             </oxd-grid-item>
-            <oxd-grid-item>
-              <subunit-dropdown v-model="filters.subunitId" />
-            </oxd-grid-item>
           </oxd-grid>
         </oxd-form-row>
 
-        <oxd-divider />
+        <oxd-divider class="emp-filter-divider" />
 
         <oxd-form-actions>
           <oxd-button
@@ -76,41 +132,219 @@
           />
         </oxd-form-actions>
       </oxd-form>
-    </oxd-table-filter>
-    <br />
-    <div class="orangehrm-paper-container">
-      <div
-        v-if="$can.create('employee_list')"
-        class="orangehrm-header-container"
-      >
-        <oxd-button
-          :label="$t('general.add')"
-          icon-name="plus"
-          display-type="secondary"
-          @click="onClickAdd"
-        />
+    </div>
+
+    <!-- Unified Employee Directory Table Card -->
+    <div class="emp-table-card">
+      <div class="emp-table-toolbar">
+        <div class="emp-toolbar-left">
+          <template v-if="checkedIds.length > 0">
+            <span class="emp-count-pill --selected">
+              {{ checkedIds.length }} Selected
+            </span>
+            <button
+              type="button"
+              class="emp-btn --danger"
+              @click="onClickDeleteSelected"
+            >
+              <oxd-icon name="trash" class="emp-btn-icon" />
+              <span>Delete Selected</span>
+            </button>
+          </template>
+          <template v-else>
+            <span class="emp-toolbar-title">All Employees</span>
+            <span class="emp-count-pill">{{ total }}</span>
+          </template>
+        </div>
+
+        <div class="emp-include-tabs">
+          <button
+            type="button"
+            class="emp-include-tab"
+            :class="{
+              '--active': filters.includeEmployees?.param === 'onlyCurrent',
+            }"
+            @click="setIncludeMode('onlyCurrent')"
+          >
+            Current
+          </button>
+          <button
+            type="button"
+            class="emp-include-tab"
+            :class="{
+              '--active': filters.includeEmployees?.param === 'currentAndPast',
+            }"
+            @click="setIncludeMode('currentAndPast')"
+          >
+            All
+          </button>
+          <button
+            type="button"
+            class="emp-include-tab"
+            :class="{
+              '--active': filters.includeEmployees?.param === 'onlyPast',
+            }"
+            @click="setIncludeMode('onlyPast')"
+          >
+            Past
+          </button>
+        </div>
       </div>
-      <table-header
-        :selected="checkedItems.length"
-        :total="total"
-        :loading="isLoading"
-        @delete="onClickDeleteSelected"
-      ></table-header>
-      <div class="orangehrm-container">
-        <oxd-card-table
-          ref="cardTable"
-          v-model:selected="checkedItems"
-          v-model:order="sortDefinition"
-          :headers="headers"
-          :items="items?.data"
-          :selectable="$can.delete('employee_list')"
-          :clickable="true"
-          :loading="isLoading"
-          class="orangehrm-employee-list"
-          row-decorator="oxd-table-decorator-card"
-          @click="onClickEdit"
-        />
+
+      <div v-if="isLoading" class="emp-loading-box">
+        <oxd-loading-spinner />
       </div>
+
+      <div v-else-if="rows.length === 0" class="emp-empty-box">
+        <p class="emp-empty-title">No employees found</p>
+        <p class="emp-empty-sub">
+          Try adjusting your search or filter criteria.
+        </p>
+        <button type="button" class="emp-btn --outline" @click="onResetFilters">
+          Reset Filters
+        </button>
+      </div>
+
+      <div v-else class="emp-table-scroll">
+        <table class="emp-table">
+          <thead>
+            <tr>
+              <th v-if="$can.delete('employee_list')" class="emp-th-check">
+                <input
+                  type="checkbox"
+                  class="emp-checkbox"
+                  :checked="allSelectableChecked"
+                  :disabled="selectableRowIds.length === 0"
+                  aria-label="Select all employees"
+                  @change="toggleSelectAll"
+                />
+              </th>
+              <th
+                class="emp-th-sort"
+                @click="toggleSort('employee.employeeId')"
+              >
+                <span>ID</span>
+                <span class="emp-sort-ind">
+                  {{ sortIndicator('employee.employeeId') }}
+                </span>
+              </th>
+              <th class="emp-th-sort" @click="toggleSort('employee.firstName')">
+                <span>Employee</span>
+                <span class="emp-sort-ind">
+                  {{ sortIndicator('employee.firstName') }}
+                </span>
+              </th>
+              <th
+                class="emp-th-sort"
+                @click="toggleSort('jobTitle.jobTitleName')"
+              >
+                <span>Job Title</span>
+                <span class="emp-sort-ind">
+                  {{ sortIndicator('jobTitle.jobTitleName') }}
+                </span>
+              </th>
+              <th class="emp-th-sort" @click="toggleSort('empStatus.name')">
+                <span>Status</span>
+                <span class="emp-sort-ind">
+                  {{ sortIndicator('empStatus.name') }}
+                </span>
+              </th>
+              <th
+                class="emp-th-sort"
+                @click="toggleSort('supervisor.firstName')"
+              >
+                <span>Reporting Manager</span>
+                <span class="emp-sort-ind">
+                  {{ sortIndicator('supervisor.firstName') }}
+                </span>
+              </th>
+              <th class="emp-th-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="row in rows"
+              :key="row.id"
+              class="emp-tr"
+              @click="onClickEdit(row)"
+            >
+              <td
+                v-if="$can.delete('employee_list')"
+                class="emp-td-check"
+                @click.stop
+              >
+                <input
+                  v-if="row.isSelectable"
+                  type="checkbox"
+                  class="emp-checkbox"
+                  :checked="checkedIds.includes(row.id)"
+                  :aria-label="`Select ${row.fullName}`"
+                  @change="toggleRowSelect(row.id)"
+                />
+              </td>
+              <td class="emp-td-id">
+                <span class="emp-id-badge">{{ row.employeeId || '—' }}</span>
+              </td>
+              <td class="emp-td-name">
+                <div class="emp-person-cell">
+                  <span class="emp-avatar">{{ row.initials }}</span>
+                  <div class="emp-person-info">
+                    <p class="emp-person-name">
+                      {{ row.fullName }}
+                      <span v-if="row.isPast" class="emp-past-tag">Past</span>
+                    </p>
+                  </div>
+                </div>
+              </td>
+              <td class="emp-td-job">
+                <span v-if="row.jobTitle" class="emp-cell-text">
+                  {{ row.jobTitle }}
+                </span>
+                <span v-else class="emp-cell-muted">&mdash;</span>
+              </td>
+              <td class="emp-td-status">
+                <span
+                  v-if="row.empStatus"
+                  class="emp-status-pill"
+                  :class="getStatusTone(row.empStatus)"
+                >
+                  <span class="emp-status-dot"></span>
+                  {{ row.empStatus }}
+                </span>
+                <span v-else class="emp-cell-muted">&mdash;</span>
+              </td>
+              <td class="emp-td-mgr">
+                <span v-if="row.supervisor" class="emp-mgr-text">
+                  {{ row.supervisor }}
+                </span>
+                <span v-else class="emp-cell-muted">&mdash;</span>
+              </td>
+              <td class="emp-td-actions" @click.stop>
+                <div class="emp-row-actions">
+                  <button
+                    type="button"
+                    class="emp-icon-act"
+                    title="View / Edit Profile"
+                    @click="onClickEdit(row)"
+                  >
+                    <oxd-icon name="pencil-fill" />
+                  </button>
+                  <button
+                    v-if="$can.delete('employee_list') && row.isSelectable"
+                    type="button"
+                    class="emp-icon-act --danger"
+                    title="Delete Employee"
+                    @click="onClickDelete(row, $event)"
+                  >
+                    <oxd-icon name="trash" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
       <div class="orangehrm-bottom-container">
         <oxd-pagination
           v-if="showPaginator"
@@ -119,19 +353,20 @@
         />
       </div>
     </div>
+
     <delete-confirmation ref="deleteDialog"></delete-confirmation>
   </div>
 </template>
 
 <script>
 import {computed, ref} from 'vue';
+import {OxdIcon, OxdSpinner} from '@ohrm/oxd';
 import DeleteConfirmationDialog from '@ohrm/components/dialogs/DeleteConfirmationDialog';
 import usePaginate from '@ohrm/core/util/composable/usePaginate';
 import {navigate} from '@ohrm/core/util/helper/navigation';
 import {APIService} from '@/core/util/services/api.service';
 import EmployeeAutocomplete from '@/core/components/inputs/EmployeeAutocomplete';
 import JobtitleDropdown from '@/orangehrmPimPlugin/components/JobtitleDropdown';
-import SubunitDropdown from '@/orangehrmPimPlugin/components/SubunitDropdown';
 import EmploymentStatusDropdown from '@/orangehrmPimPlugin/components/EmploymentStatusDropdown';
 import IncludeEmployeeDropdown from '@/core/components/dropdown/IncludeEmployeeDropdown';
 import useSort from '@ohrm/core/util/composable/useSort';
@@ -147,16 +382,16 @@ const defaultSortOrder = {
   'employee.lastName': 'DEFAULT',
   'jobTitle.jobTitleName': 'DEFAULT',
   'empStatus.name': 'DEFAULT',
-  'subunit.name': 'DEFAULT',
   'supervisor.firstName': 'DEFAULT',
 };
 
 export default {
   components: {
+    'oxd-icon': OxdIcon,
+    'oxd-loading-spinner': OxdSpinner,
     'delete-confirmation': DeleteConfirmationDialog,
     'employee-autocomplete': EmployeeAutocomplete,
     'jobtitle-dropdown': JobtitleDropdown,
-    'subunit-dropdown': SubunitDropdown,
     'employment-status-dropdown': EmploymentStatusDropdown,
     'include-employee-dropdown': IncludeEmployeeDropdown,
   },
@@ -170,30 +405,41 @@ export default {
 
   setup(props) {
     const {$t} = usei18n();
+    const showFilters = ref(false);
+    const quickSearch = ref('');
+    const checkedIds = ref([]);
+
+    const getInitials = (first, last) => {
+      const a = first ? String(first).trim()[0] || '' : '';
+      const b = last ? String(last).trim()[0] || '' : '';
+      return (a + b).toUpperCase() || '?';
+    };
+
     const dataNormalizer = (data) => {
       return data.map((item) => {
         const selectable = props.unselectableEmpNumbers.findIndex(
           (empNumber) => empNumber == item.empNumber,
         );
+        const firstMiddle = [item.firstName, item.middleName]
+          .filter((s) => s && String(s).trim() !== '')
+          .join(' ');
+        const fullName = [firstMiddle, item.lastName]
+          .filter((s) => s && String(s).trim() !== '')
+          .join(' ');
         return {
           id: item.empNumber,
           employeeId: item.employeeId,
-          firstAndMiddleName: `${item.firstName} ${item.middleName}`,
-          lastName:
-            item.lastName +
-            (item.terminationId ? ` ${$t('general.past_employee')}` : ''),
+          fullName,
+          initials: getInitials(item.firstName, item.lastName),
+          isPast: Boolean(item.terminationId),
           jobTitle: item.jobTitle?.isDeleted
             ? item.jobTitle.title + $t('general.deleted')
             : item.jobTitle?.title,
           empStatus: item.empStatus?.name,
-          subunit: item.subunit?.name,
           supervisor: item.supervisors
             ? item.supervisors
-                .map(
-                  (supervisor) =>
-                    `${supervisor.firstName} ${supervisor.lastName}`,
-                )
-                .join(',')
+                .map((s) => `${s.firstName} ${s.lastName}`)
+                .join(', ')
             : '',
           isSelectable: selectable === -1,
         };
@@ -206,23 +452,26 @@ export default {
       empStatusId: null,
       supervisor: null,
       jobTitleId: null,
-      subunitId: null,
       includeEmployees: {
         id: 1,
         param: 'onlyCurrent',
         label: $t('general.current_employees_only'),
       },
     });
+
     const {sortDefinition, sortField, sortOrder, onSort} = useSort({
       sortDefinition: defaultSortOrder,
     });
+
     const serializedFilters = computed(() => {
+      const quickTerm = quickSearch.value ? quickSearch.value.trim() : '';
+      const employeeFilterNameOrId =
+        typeof filters.value.employee === 'string'
+          ? filters.value.employee
+          : undefined;
       return {
         model: 'detailed',
-        nameOrId:
-          typeof filters.value.employee === 'string'
-            ? filters.value.employee
-            : undefined,
+        nameOrId: employeeFilterNameOrId || quickTerm || undefined,
         empNumber: filters.value.employee?.id,
         employeeId: filters.value.employeeId,
         empStatusId: filters.value.empStatusId?.id,
@@ -231,7 +480,6 @@ export default {
           ? [filters.value.supervisor.id]
           : undefined,
         jobTitleId: filters.value.jobTitleId?.id,
-        subunitId: filters.value.subunitId?.id,
         sortField: sortField.value,
         sortOrder: sortOrder.value,
       };
@@ -253,12 +501,43 @@ export default {
     } = usePaginate(http, {
       query: serializedFilters,
       normalizer: dataNormalizer,
+      toastNoRecords: false,
     });
 
     onSort(execQuery);
 
+    const rows = computed(() => response.value?.data || []);
+
+    const activeFilterCount = computed(() => {
+      let count = 0;
+      if (filters.value.employee) count += 1;
+      if (filters.value.employeeId) count += 1;
+      if (filters.value.empStatusId) count += 1;
+      if (filters.value.supervisor) count += 1;
+      if (filters.value.jobTitleId) count += 1;
+      if (filters.value.includeEmployees?.param !== 'onlyCurrent') count += 1;
+      return count;
+    });
+
+    const selectableRowIds = computed(() =>
+      rows.value.filter((r) => r.isSelectable).map((r) => r.id),
+    );
+
+    const allSelectableChecked = computed(
+      () =>
+        selectableRowIds.value.length > 0 &&
+        selectableRowIds.value.every((id) => checkedIds.value.includes(id)),
+    );
+
     return {
       http,
+      showFilters,
+      quickSearch,
+      checkedIds,
+      rows,
+      activeFilterCount,
+      selectableRowIds,
+      allSelectableChecked,
       showPaginator,
       currentPage,
       isLoading,
@@ -266,90 +545,96 @@ export default {
       pages,
       pageSize,
       execQuery,
-      items: response,
       filters,
       sortDefinition,
+      sortField,
+      sortOrder,
     };
   },
+
   data() {
     return {
-      checkedItems: [],
       rules: {
         employee: [shouldNotExceedCharLength(100)],
         supervisor: [shouldNotExceedCharLength(100), validSelection],
       },
     };
   },
-  computed: {
-    headers() {
-      return [
-        {
-          name: 'employeeId',
-          slot: 'title',
-          title: this.$t('general.id'),
-          sortField: 'employee.employeeId',
-          style: {flex: 1},
-        },
-        {
-          name: 'firstAndMiddleName',
-          title: this.$t('pim.first_middle_name'),
-          sortField: 'employee.firstName',
-          style: {flex: 1},
-        },
-        {
-          name: 'lastName',
-          title: this.$t('general.last_name'),
-          sortField: 'employee.lastName',
-          style: {flex: 1},
-        },
-        {
-          name: 'jobTitle',
-          title: this.$t('general.job_title'),
-          sortField: 'jobTitle.jobTitleName',
-          style: {flex: 1},
-        },
-        {
-          name: 'empStatus',
-          title: this.$t('general.employment_status'),
-          sortField: 'empStatus.name',
-          style: {flex: 1},
-        },
-        {
-          name: 'subunit',
-          title: this.$t('general.sub_unit'),
-          sortField: 'subunit.name',
-          style: {flex: 1},
-        },
-        {
-          name: 'supervisor',
-          title: this.$t('pim.supervisor'),
-          sortField: 'supervisor.firstName',
-          style: {flex: 1},
-        },
-        {
-          name: 'actions',
-          slot: 'action',
-          title: this.$t('general.actions'),
-          style: {flex: 1},
-          cellType: 'oxd-table-cell-actions',
-          cellRenderer: this.cellRenderer,
-        },
-      ];
-    },
-  },
 
   methods: {
+    getStatusTone(status) {
+      const s = String(status).toLowerCase();
+      if (s.includes('permanent') || s.includes('full')) return '--emerald';
+      if (s.includes('contract') || s.includes('intern')) return '--amber';
+      if (s.includes('part') || s.includes('probation')) return '--sky';
+      return '--slate';
+    },
+    toggleSort(field) {
+      const current = this.sortDefinition[field] || 'DEFAULT';
+      const next = current === 'ASC' ? 'DESC' : 'ASC';
+      Object.keys(this.sortDefinition).forEach((key) => {
+        this.sortDefinition[key] = key === field ? next : 'DEFAULT';
+      });
+    },
+    sortIndicator(field) {
+      const dir = this.sortDefinition[field];
+      if (dir === 'ASC') return '↑';
+      if (dir === 'DESC') return '↓';
+      return '↕';
+    },
+    toggleSelectAll(event) {
+      if (event.target.checked) {
+        this.checkedIds = [...this.selectableRowIds];
+      } else {
+        this.checkedIds = [];
+      }
+    },
+    toggleRowSelect(id) {
+      const idx = this.checkedIds.indexOf(id);
+      if (idx === -1) {
+        this.checkedIds.push(id);
+      } else {
+        this.checkedIds.splice(idx, 1);
+      }
+    },
+    setIncludeMode(param) {
+      const map = {
+        onlyCurrent: {
+          id: 1,
+          param: 'onlyCurrent',
+          label: this.$t('general.current_employees_only'),
+        },
+        currentAndPast: {
+          id: 2,
+          param: 'currentAndPast',
+          label: this.$t('general.current_and_past_employees'),
+        },
+        onlyPast: {
+          id: 3,
+          param: 'onlyPast',
+          label: this.$t('general.past_employees_only'),
+        },
+      };
+      this.filters.includeEmployees = map[param];
+      this.filterItems();
+    },
+    applyQuickSearch() {
+      this.currentPage = 1;
+      this.filterItems();
+    },
+    clearQuickSearch() {
+      this.quickSearch = '';
+      this.currentPage = 1;
+      this.filterItems();
+    },
     onClickAdd() {
       navigate('/pim/addEmployee');
     },
-    onClickEdit($event) {
-      const id = $event.id ? $event.id : $event.item?.id;
-      navigate('/pim/viewPersonalDetails/empNumber/{id}', {id});
+    onClickEdit(row) {
+      navigate('/pim/viewPersonalDetails/empNumber/{id}', {id: row.id});
     },
     onClickDeleteSelected() {
-      const ids = this.checkedItems.map((index) => {
-        return this.items?.data[index].id;
-      });
+      const ids = [...this.checkedIds];
       this.$refs.deleteDialog.showDialog().then((confirmation) => {
         if (confirmation === 'ok') {
           this.deleteItems(ids);
@@ -357,7 +642,7 @@ export default {
       });
     },
     onClickDelete(item, $event) {
-      $event.stopImmediatePropagation();
+      $event.stopPropagation();
       const isSelectable = this.unselectableEmpNumbers.findIndex(
         (empNumber) => empNumber == item.id,
       );
@@ -371,7 +656,7 @@ export default {
       });
     },
     deleteItems(items) {
-      if (items instanceof Array) {
+      if (Array.isArray(items) && items.length > 0) {
         this.isLoading = true;
         this.http
           .deleteAll({
@@ -387,45 +672,545 @@ export default {
       }
     },
     async resetDataTable() {
-      this.checkedItems = [];
+      this.checkedIds = [];
       await this.execQuery();
     },
     async filterItems() {
+      this.checkedIds = [];
       await this.execQuery();
     },
-    cellRenderer(...[, , , row]) {
-      const cellConfig = {
-        edit: {
-          onClick: this.onClickEdit,
-          props: {
-            name: 'pencil-fill',
-          },
+    async onResetFilters() {
+      this.quickSearch = '';
+      this.filters = {
+        employee: null,
+        employeeId: '',
+        empStatusId: null,
+        supervisor: null,
+        jobTitleId: null,
+        includeEmployees: {
+          id: 1,
+          param: 'onlyCurrent',
+          label: this.$t('general.current_employees_only'),
         },
       };
-
-      if (
-        this.$can.delete('employee_list') &&
-        !this.unselectableEmpNumbers.includes(row.id)
-      ) {
-        cellConfig.delete = {
-          onClick: this.onClickDelete,
-          component: 'oxd-icon-button',
-          props: {
-            name: 'trash',
-          },
-        };
-      }
-
-      return {
-        props: {
-          header: {
-            cellConfig,
-          },
-        },
-      };
+      this.currentPage = 1;
+      await this.filterItems();
     },
   },
 };
 </script>
 
-<style src="./employee.scss" lang="scss" scoped></style>
+<style lang="scss" scoped>
+.emp-page {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0.25rem 0 1.25rem;
+}
+
+.emp-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.emp-page-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+}
+
+.emp-page-sub {
+  margin: 0.15rem 0 0 0;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.emp-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.emp-quick-search {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 230px;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  padding: 0 0.65rem;
+  height: 36px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+
+  &:focus-within {
+    border-color: #0284c7;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.1);
+  }
+
+  @media (max-width: 640px) {
+    width: 100%;
+  }
+}
+
+.emp-search-icon {
+  font-size: 0.82rem;
+  color: #94a3b8;
+  margin-right: 0.4rem;
+  flex-shrink: 0;
+}
+
+.emp-search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 0.78rem;
+  color: #0f172a;
+
+  &::placeholder {
+    color: #94a3b8;
+  }
+}
+
+.emp-search-clear {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 0.15rem;
+
+  &:hover {
+    color: #475569;
+  }
+}
+
+.emp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 36px;
+  padding: 0 0.85rem;
+  border-radius: 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+
+  &.--outline {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    color: #334155;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+
+    &:hover,
+    &.--active {
+      border-color: #bae6fd;
+      background-color: #f0f9ff;
+      color: #0284c7;
+    }
+  }
+
+  &.--primary {
+    background-color: #0284c7;
+    border: 1px solid #0284c7;
+    color: #ffffff;
+
+    &:hover {
+      background-color: #0369a1;
+      border-color: #0369a1;
+    }
+  }
+
+  &.--danger {
+    height: 30px;
+    padding: 0 0.65rem;
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    font-size: 0.74rem;
+
+    &:hover {
+      background-color: #fee2e2;
+    }
+  }
+}
+
+::v-deep(.emp-btn.--primary .oxd-icon),
+::v-deep(.emp-plus-icon) {
+  color: #ffffff !important;
+  font-size: 0.85rem;
+}
+
+.emp-chevron-icon,
+.emp-btn-icon {
+  font-size: 0.75rem;
+}
+
+.emp-filter-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background-color: #0284c7;
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.emp-filter-card {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.75rem;
+  padding: 1.1rem 1.25rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.emp-filter-divider {
+  margin: 0.5rem 0 0.9rem;
+  border-color: #f1f5f9;
+}
+
+.emp-table-card {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
+}
+
+.emp-table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1.25rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.emp-toolbar-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.emp-toolbar-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.emp-count-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.14rem 0.55rem;
+  border-radius: 999px;
+  background-color: #f1f5f9;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+
+  &.--selected {
+    background-color: #e0f2fe;
+    color: #0369a1;
+  }
+}
+
+.emp-include-tabs {
+  display: inline-flex;
+  padding: 0.2rem;
+  border-radius: 0.5rem;
+  background-color: #f1f5f9;
+  gap: 0.2rem;
+}
+
+.emp-include-tab {
+  border: none;
+  background: transparent;
+  padding: 0.3rem 0.7rem;
+  border-radius: 0.4rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    color: #0f172a;
+  }
+
+  &.--active {
+    background-color: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  }
+}
+
+.emp-loading-box {
+  display: flex;
+  justify-content: center;
+  padding: 3rem 1rem;
+}
+
+.emp-empty-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3rem 1rem;
+  text-align: center;
+}
+
+.emp-empty-title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.emp-empty-sub {
+  margin: 0.25rem 0 0.9rem;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.emp-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.emp-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+
+  thead th {
+    padding: 0.7rem 1rem;
+    background-color: #f8fafc;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #64748b;
+    white-space: nowrap;
+  }
+
+  tbody td {
+    padding: 0.72rem 1rem;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 0.82rem;
+    color: #0f172a;
+    vertical-align: middle;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+}
+
+.emp-th-check,
+.emp-td-check {
+  width: 40px;
+  text-align: center;
+}
+
+.emp-th-sort {
+  cursor: pointer;
+  user-select: none;
+
+  &:hover {
+    color: #0f172a;
+  }
+}
+
+.emp-sort-ind {
+  margin-left: 0.25rem;
+  font-size: 0.7rem;
+  color: #94a3b8;
+}
+
+.emp-th-actions,
+.emp-td-actions {
+  width: 96px;
+  text-align: right;
+}
+
+.emp-tr {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+
+  &:hover {
+    background-color: #f8fafc;
+  }
+}
+
+.emp-checkbox {
+  width: 15px;
+  height: 15px;
+  accent-color: #0284c7;
+  cursor: pointer;
+}
+
+.emp-id-badge {
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #475569;
+  background-color: #f1f5f9;
+  padding: 0.16rem 0.45rem;
+  border-radius: 0.35rem;
+}
+
+.emp-person-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.emp-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: #eff6ff;
+  color: #0284c7;
+  font-size: 0.72rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.emp-person-info {
+  min-width: 0;
+}
+
+.emp-person-name {
+  margin: 0;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.emp-past-tag {
+  margin-left: 0.35rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  background-color: #f1f5f9;
+  color: #64748b;
+}
+
+.emp-cell-text {
+  color: #334155;
+  font-weight: 500;
+}
+
+.emp-cell-muted {
+  color: #94a3b8;
+}
+
+.emp-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  white-space: nowrap;
+
+  &.--emerald {
+    background-color: #ecfdf5;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+    .emp-status-dot {
+      background-color: #10b981;
+    }
+  }
+  &.--amber {
+    background-color: #fffbeb;
+    color: #b45309;
+    border: 1px solid #fde68a;
+    .emp-status-dot {
+      background-color: #f59e0b;
+    }
+  }
+  &.--sky {
+    background-color: #f0f9ff;
+    color: #0369a1;
+    border: 1px solid #bae6fd;
+    .emp-status-dot {
+      background-color: #0ea5e9;
+    }
+  }
+  &.--slate {
+    background-color: #f8fafc;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+    .emp-status-dot {
+      background-color: #64748b;
+    }
+  }
+}
+
+.emp-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.emp-mgr-text {
+  font-size: 0.8rem;
+  color: #475569;
+}
+
+.emp-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.emp-icon-act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 0.45rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.12s ease;
+
+  &:hover {
+    background-color: #eff6ff;
+    border-color: #bae6fd;
+    color: #0284c7;
+  }
+
+  &.--danger:hover {
+    background-color: #fef2f2;
+    border-color: #fecaca;
+    color: #dc2626;
+  }
+}
+</style>

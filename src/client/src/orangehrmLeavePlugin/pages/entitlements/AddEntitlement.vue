@@ -54,11 +54,10 @@
         <oxd-form-row v-if="leaveEntitlement.bulkAssign == 0">
           <oxd-grid :cols="3" class="orangehrm-full-width-grid">
             <oxd-grid-item>
-              <employee-autocomplete
+              <searchable-select
                 v-model="leaveEntitlement.employee"
-                :params="{
-                  includeEmployees: 'currentAndPast',
-                }"
+                :label="$t('general.employee_name')"
+                :options="employeeOptions"
                 :rules="rules.employee"
                 required
               />
@@ -76,24 +75,70 @@
                 :options="locations"
               />
             </oxd-grid-item>
-            <oxd-grid-item>
-              <oxd-input-field
-                v-model="leaveEntitlement.subunit"
-                type="select"
-                :label="$t('general.sub_unit')"
-                :options="subunits"
-              />
-            </oxd-grid-item>
             <oxd-grid-item class="orangehrm-leave-entitled">
               <oxd-text class="orangehrm-leave-entitled-text" type="subtitle-2">
-                {{
-                  $t('leave.matches_emp_count_employees', {
-                    empMatchCount: empMatchCount,
-                  })
-                }}
+                Selected {{ selectedEmpNumbers.length }} of
+                {{ filteredByLocationEmployees.length }} employee(s)
               </oxd-text>
             </oxd-grid-item>
           </oxd-grid>
+
+          <div class="bulk-emp-picker">
+            <div class="bulk-emp-picker-header">
+              <label class="bulk-emp-select-all">
+                <input
+                  type="checkbox"
+                  :checked="isAllFilteredSelected"
+                  @change="toggleSelectAll"
+                />
+                <span>
+                  Select All ({{ selectedVisibleCount }} /
+                  {{ visibleBulkEmployees.length }})
+                </span>
+              </label>
+              <input
+                v-model="employeeSearch"
+                type="text"
+                class="bulk-emp-search"
+                placeholder="Filter by employee name or ID..."
+              />
+            </div>
+
+            <div
+              v-if="visibleBulkEmployees.length > 0"
+              class="bulk-emp-picker-list"
+            >
+              <label
+                v-for="emp in visibleBulkEmployees"
+                :key="emp.empNumber"
+                class="bulk-emp-row"
+                :class="{
+                  '--selected': selectedEmpNumbers.includes(emp.empNumber),
+                }"
+              >
+                <input
+                  v-model="selectedEmpNumbers"
+                  type="checkbox"
+                  :value="emp.empNumber"
+                />
+                <div class="bulk-emp-info">
+                  <span class="bulk-emp-name">{{ emp.name }}</span>
+                  <div
+                    v-if="emp.employeeId || emp.locationName"
+                    class="bulk-emp-meta"
+                  >
+                    <span v-if="emp.employeeId" class="bulk-emp-id">
+                      ID: {{ emp.employeeId }}
+                    </span>
+                    <span v-if="emp.locationName" class="bulk-emp-loc">
+                      {{ emp.locationName }}
+                    </span>
+                  </div>
+                </div>
+              </label>
+            </div>
+            <p v-else class="bulk-emp-empty">No matching employees found.</p>
+          </div>
         </oxd-form-row>
 
         <oxd-form-row>
@@ -154,8 +199,7 @@
 <script>
 import {navigate} from '@ohrm/core/util/helper/navigation';
 import {APIService} from '@ohrm/core/util/services/api.service';
-import {required, max, validSelection} from '@/core/util/validation/rules';
-import EmployeeAutocomplete from '@/core/components/inputs/EmployeeAutocomplete';
+import {required, max} from '@/core/util/validation/rules';
 import LeaveTypeDropdown from '@/orangehrmLeavePlugin/components/LeaveTypeDropdown';
 import LeavePeriodDropdown from '@/orangehrmLeavePlugin/components/LeavePeriodDropdown';
 import EntitlementUpdateModal from '@/orangehrmLeavePlugin/components/EntitlementUpdateModal';
@@ -168,15 +212,14 @@ const leaveEntitlementModel = {
   leaveType: null,
   leavePeriod: null,
   entitlement: '',
-  subunit: null,
   location: null,
+  empNumbers: [],
 };
 
 export default {
   components: {
     'leave-type-dropdown': LeaveTypeDropdown,
     'leave-period-dropdown': LeavePeriodDropdown,
-    'employee-autocomplete': EmployeeAutocomplete,
     'entitlement-update-modal': EntitlementUpdateModal,
     'entitlement-bulk-update-modal': EntitlementBulkUpdateModal,
     'entitlement-no-match-modal': EntitlementNoMatchModal,
@@ -188,6 +231,10 @@ export default {
       default: () => [],
     },
     subunits: {
+      type: Array,
+      default: () => [],
+    },
+    employees: {
       type: Array,
       default: () => [],
     },
@@ -213,8 +260,10 @@ export default {
       isLoading: false,
       leaveEntitlement: {...leaveEntitlementModel},
       leavePeriodDefined: false,
+      employeeSearch: '',
+      selectedEmpNumbers: [],
       rules: {
-        employee: [required, validSelection],
+        employee: [required],
         leaveType: [required],
         leavePeriod: [required],
         entitlement: [
@@ -232,19 +281,81 @@ export default {
     };
   },
 
+  computed: {
+    employeeOptions() {
+      return this.employees.map((emp) => ({
+        id: emp.empNumber,
+        label: emp.name,
+      }));
+    },
+    filteredByLocationEmployees() {
+      const locId = this.leaveEntitlement.location?.id;
+      if (!locId) return this.employees;
+      return this.employees.filter(
+        (emp) =>
+          Array.isArray(emp.locationIds) && emp.locationIds.includes(locId),
+      );
+    },
+    visibleBulkEmployees() {
+      const q = this.employeeSearch.trim().toLowerCase();
+      if (!q) return this.filteredByLocationEmployees;
+      return this.filteredByLocationEmployees.filter(
+        (emp) =>
+          (emp.name || '').toLowerCase().includes(q) ||
+          (emp.employeeId || '').toLowerCase().includes(q),
+      );
+    },
+    selectedVisibleCount() {
+      return this.visibleBulkEmployees.filter((emp) =>
+        this.selectedEmpNumbers.includes(emp.empNumber),
+      ).length;
+    },
+    isAllFilteredSelected() {
+      if (this.visibleBulkEmployees.length === 0) return false;
+      return this.visibleBulkEmployees.every((emp) =>
+        this.selectedEmpNumbers.includes(emp.empNumber),
+      );
+    },
+  },
+
   watch: {
-    'leaveEntitlement.location': 'fetchEmployeeCount',
-    'leaveEntitlement.subunit': 'fetchEmployeeCount',
+    'leaveEntitlement.location': 'syncSelectedEmployees',
+    selectedEmpNumbers: {
+      handler(val) {
+        this.leaveEntitlement.empNumbers = val;
+        this.empMatchCount = val.length;
+      },
+      deep: true,
+    },
   },
 
   beforeMount() {
-    this.fetchEmployeeCount();
+    this.syncSelectedEmployees();
     if (this.leavePeriod) {
       this.leaveEntitlement.leavePeriod = this.leavePeriod;
     }
   },
 
   methods: {
+    syncSelectedEmployees() {
+      this.selectedEmpNumbers = this.filteredByLocationEmployees.map(
+        (emp) => emp.empNumber,
+      );
+      this.empMatchCount = this.selectedEmpNumbers.length;
+    },
+    toggleSelectAll(event) {
+      const visibleIds = this.visibleBulkEmployees.map((emp) => emp.empNumber);
+      if (event.target.checked) {
+        this.selectedEmpNumbers = Array.from(
+          new Set([...this.selectedEmpNumbers, ...visibleIds]),
+        );
+      } else {
+        const visibleSet = new Set(visibleIds);
+        this.selectedEmpNumbers = this.selectedEmpNumbers.filter(
+          (id) => !visibleSet.has(id),
+        );
+      }
+    },
     onCancel() {
       navigate('/leave/viewLeaveEntitlements');
     },
@@ -254,10 +365,11 @@ export default {
       const isBulkAssign = this.leaveEntitlement.bulkAssign == 1;
 
       if (isBulkAssign) {
-        if (this.empMatchCount === 0) {
+        if (this.selectedEmpNumbers.length === 0) {
           this.isLoading = false;
           return this.$refs.noMatchModal.showDialog();
         }
+        this.leaveEntitlement.empNumbers = [...this.selectedEmpNumbers];
         confirmation = await this.$refs.bulkUpdateModal.showDialog();
       } else {
         confirmation = await this.$refs.updateModal.showDialog();
@@ -272,7 +384,7 @@ export default {
         empNumber: undefined,
         bulkAssign: undefined,
         locationId: undefined,
-        subunitId: undefined,
+        empNumbers: undefined,
         leaveTypeId: this.leaveEntitlement.leaveType?.id,
         fromDate: this.leaveEntitlement.leavePeriod?.startDate,
         toDate: this.leaveEntitlement.leavePeriod?.endDate,
@@ -281,7 +393,7 @@ export default {
       if (isBulkAssign) {
         payload.bulkAssign = true;
         payload.locationId = this.leaveEntitlement.location?.id;
-        payload.subunitId = this.leaveEntitlement.subunit?.id;
+        payload.empNumbers = [...this.selectedEmpNumbers];
       } else {
         payload.empNumber = this.leaveEntitlement.employee?.id;
       }
@@ -319,21 +431,6 @@ export default {
           } else {
             navigate('/leave/viewLeaveEntitlements');
           }
-        });
-    },
-    async fetchEmployeeCount() {
-      this.http
-        .request({
-          method: 'GET',
-          url: '/api/v2/pim/employees/count',
-          params: {
-            locationId: this.leaveEntitlement.location?.id,
-            subunitId: this.leaveEntitlement.subunit?.id,
-          },
-        })
-        .then((response) => {
-          const {data} = response.data;
-          this.empMatchCount = parseInt(data.count);
         });
     },
   },

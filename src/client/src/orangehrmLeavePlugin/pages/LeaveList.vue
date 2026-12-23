@@ -141,6 +141,9 @@ export default {
   display: flex;
   align-items: center;
   white-space: nowrap;
+  @media (min-width: 800px) {
+    padding-top: 1.55rem;
+  }
   &-text {
     font-size: $oxd-input-control-font-size;
     margin-right: 1rem;

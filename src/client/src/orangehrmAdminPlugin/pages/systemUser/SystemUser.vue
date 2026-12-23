@@ -150,6 +150,10 @@ export default {
       type: Array,
       default: () => [],
     },
+    userRoles: {
+      type: Array,
+      default: () => [],
+    },
   },
 
   setup(props) {
@@ -166,7 +170,9 @@ export default {
           role:
             item.userRole?.displayName === 'Admin'
               ? $t('general.admin')
-              : $t('general.ess'),
+              : item.userRole?.displayName === 'ESS'
+              ? $t('general.ess')
+              : item.userRole?.displayName || item.userRole?.name || '',
           empName: $tEmpName(item.employee, {includeMiddle: false}),
           status: item.status ? $t('general.enabled') : $t('general.disabled'),
           isSelectable: selectable === -1,
@@ -258,26 +264,8 @@ export default {
           title: this.$t('general.actions'),
           style: {flex: 1},
           cellType: 'oxd-table-cell-actions',
-          cellConfig: {
-            delete: {
-              onClick: this.onClickDelete,
-              component: 'oxd-icon-button',
-              props: {
-                name: 'trash',
-              },
-            },
-            edit: {
-              onClick: this.onClickEdit,
-              props: {
-                name: 'pencil-fill',
-              },
-            },
-          },
+          cellRenderer: this.actionsCellRenderer,
         },
-      ],
-      userRoles: [
-        {id: 1, label: this.$t('general.admin')},
-        {id: 2, label: this.$t('general.ess')},
       ],
       userStatuses: [
         {id: 1, label: this.$t('general.enabled')},
@@ -346,6 +334,32 @@ export default {
     onClickReset() {
       this.filters = {...defaultFilters};
       this.filterItems();
+    },
+    actionsCellRenderer(...[, , , row]) {
+      const cellConfig = {
+        edit: {
+          onClick: this.onClickEdit,
+          props: {
+            name: 'pencil-fill',
+          },
+        },
+      };
+      if (row.isSelectable) {
+        cellConfig.delete = {
+          onClick: this.onClickDelete,
+          component: 'oxd-icon-button',
+          props: {
+            name: 'trash',
+          },
+        };
+      }
+      return {
+        props: {
+          header: {
+            cellConfig,
+          },
+        },
+      };
     },
   },
 };

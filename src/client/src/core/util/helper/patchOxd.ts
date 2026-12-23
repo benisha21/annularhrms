@@ -1,0 +1,344 @@
+/**
+ * OrangeHRM is a comprehensive Human Resource Management (HRM) System that captures
+ * all the essential functionalities required for any enterprise.
+ * Copyright (C) 2006 OrangeHRM Inc., http://www.orangehrm.com
+ *
+ * OrangeHRM is free software: you can redistribute it and/or modify it under the terms of
+ * the GNU General Public License as published by the Free Software Foundation, either
+ * version 3 of the License, or (at your option) any later version.
+ *
+ * OrangeHRM is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+ * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with OrangeHRM.
+ * If not, see <https://www.gnu.org/licenses/>.
+ */
+
+import {
+  ComponentPublicInstance,
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onBeforeUpdate,
+  onMounted,
+  ref,
+  watch,
+} from 'vue';
+import {OxdLayout} from '@ohrm/oxd';
+
+interface MenuItem {
+  id?: number;
+  name: string;
+  url: string;
+  active?: boolean;
+  children?: MenuItem[];
+}
+
+interface OverlaySelectionInstance {
+  selectionStoreService?: unknown;
+  autoFillService?: unknown;
+}
+
+let patched = false;
+
+function getElementWidth(el?: Element | null): number {
+  if (!el) return 0;
+  const style = window.getComputedStyle(el);
+  const marginRight = parseInt(style.marginRight || '0', 10) || 0;
+  return (el.clientWidth || 0) + marginRight;
+}
+
+type NavComponentSetup = (
+  props: {menuItems: MenuItem[]},
+  ctx: {slots: Record<string, (() => unknown) | undefined>},
+) => unknown;
+
+function patchTopbarNavigation(): void {
+  const layout = OxdLayout as {
+    components?: Record<
+      string,
+      {
+        components?: Record<string, {setup?: NavComponentSetup}>;
+      }
+    >;
+  };
+
+  const navComponent =
+    layout?.components?.['oxd-top-bar']?.components?.['oxd-navigation'];
+  if (!navComponent) return;
+
+  navComponent.setup = (
+    props: {menuItems: MenuItem[]},
+    {slots}: {slots: Record<string, (() => unknown) | undefined>},
+  ) => {
+    const lastOverflowWidth = ref(0);
+    const navbar = ref<HTMLElement | null>(null);
+    const visibleMenuItems = ref<MenuItem[]>([...(props.menuItems || [])]);
+    const hiddenMenuItems = ref<MenuItem[]>([]);
+    const menuItemsRefs = ref<ComponentPublicInstance[]>([]);
+    const width = ref(0);
+
+    const setMenuItem = (el: unknown) => {
+      if (el) {
+        menuItemsRefs.value.push(el as ComponentPublicInstance);
+      }
+    };
+
+    const menuClasses = computed(() =>
+      visibleMenuItems.value.map((item) => ({
+        'oxd-topbar-body-nav-tab': true,
+        '--parent': (item.children?.length || 0) > 0,
+        '--visited': Boolean(item.active),
+      })),
+    );
+
+    const updateWidth = () => {
+      if (navbar.value) {
+        width.value = navbar.value.clientWidth || 0;
+      }
+    };
+
+    const calcOverflow = () => {
+      if (!navbar.value || width.value <= 0) {
+        return;
+      }
+
+      const validRefs = menuItemsRefs.value.filter(
+        (item): item is ComponentPublicInstance => Boolean(item && item.$el),
+      );
+
+      let navWidth = hiddenMenuItems.value.length > 0 ? 80 : 0;
+      if (slots.default && slots.default()) {
+        navWidth += 35;
+      }
+
+      const totalWidth = validRefs.reduce(
+        (acc, item) => acc + getElementWidth(item.$el as Element),
+        navWidth,
+      );
+
+      if (
+        totalWidth > width.value &&
+        visibleMenuItems.value.length > 0 &&
+        validRefs.length > 0
+      ) {
+        const lastEl = validRefs[validRefs.length - 1].$el as Element;
+        lastOverflowWidth.value = getElementWidth(lastEl);
+        const popped = visibleMenuItems.value.pop();
+        if (popped) {
+          hiddenMenuItems.value.unshift(popped);
+        }
+        return;
+      }
+
+      if (
+        hiddenMenuItems.value.length > 0 &&
+        width.value > totalWidth + (lastOverflowWidth.value || 80)
+      ) {
+        const shifted = hiddenMenuItems.value.shift();
+        if (shifted) {
+          visibleMenuItems.value.push(shifted);
+        }
+      }
+    };
+
+    watch(
+      () => props.menuItems,
+      (items) => {
+        visibleMenuItems.value = [...(items || [])];
+        hiddenMenuItems.value = [];
+        lastOverflowWidth.value = 0;
+        nextTick(calcOverflow);
+      },
+    );
+
+    watch([width, () => visibleMenuItems.value.length], () => {
+      nextTick(calcOverflow);
+    });
+
+    let resizeObserver: ResizeObserver | null = null;
+
+    onMounted(async () => {
+      await nextTick();
+      updateWidth();
+      window.addEventListener('resize', updateWidth);
+      if (typeof ResizeObserver !== 'undefined' && navbar.value) {
+        resizeObserver = new ResizeObserver(() => {
+          updateWidth();
+        });
+        resizeObserver.observe(navbar.value);
+      }
+      await nextTick();
+      calcOverflow();
+    });
+
+    onBeforeUpdate(() => {
+      menuItemsRefs.value = [];
+    });
+
+    onBeforeUnmount(() => {
+      window.removeEventListener('resize', updateWidth);
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+        resizeObserver = null;
+      }
+    });
+
+    return {
+      width,
+      navbar,
+      setMenuItem,
+      menuClasses,
+      menuItemsRefs,
+      hiddenMenuItems,
+      visibleMenuItems,
+    };
+  };
+}
+
+type OverlaySelectionProto = {
+  __ohrmGuarded?: boolean;
+  onMouseMove?: (this: OverlaySelectionInstance, e: MouseEvent) => unknown;
+  onMouseOut?: (this: OverlaySelectionInstance) => unknown;
+  onMouseUp?: (this: OverlaySelectionInstance) => unknown;
+};
+
+function patchRevoGridOverlaySelection(): void {
+  if (typeof customElements === 'undefined') return;
+
+  const applyGuard = () => {
+    const OverlaySelection = customElements.get('revogr-overlay-selection') as
+      | {prototype: OverlaySelectionProto}
+      | undefined;
+    const proto = OverlaySelection?.prototype;
+    if (!proto || proto.__ohrmGuarded) return;
+
+    proto.__ohrmGuarded = true;
+
+    const origMouseMove = proto.onMouseMove;
+    if (typeof origMouseMove === 'function') {
+      proto.onMouseMove = function (
+        this: OverlaySelectionInstance,
+        e: MouseEvent,
+      ) {
+        if (!this.selectionStoreService || !this.autoFillService) return;
+        return origMouseMove.call(this, e);
+      };
+    }
+
+    const origMouseOut = proto.onMouseOut;
+    if (typeof origMouseOut === 'function') {
+      proto.onMouseOut = function (this: OverlaySelectionInstance) {
+        if (!this.autoFillService) return;
+        return origMouseOut.call(this);
+      };
+    }
+
+    const origMouseUp = proto.onMouseUp;
+    if (typeof origMouseUp === 'function') {
+      proto.onMouseUp = function (this: OverlaySelectionInstance) {
+        if (!this.autoFillService) return;
+        return origMouseUp.call(this);
+      };
+    }
+  };
+
+  applyGuard();
+  customElements.whenDefined('revogr-overlay-selection').then(applyGuard);
+}
+
+interface LayoutComponentInstance {
+  collapse?: boolean;
+  __ohrmResizeHandler?: () => void;
+}
+
+interface MainMenuItemInstance {
+  $el?: HTMLElement | null;
+  name?: string;
+}
+
+function patchSidepanelAndLayout(): void {
+  const layout = OxdLayout as {
+    mounted?: (this: LayoutComponentInstance) => void;
+    beforeUnmount?: (this: LayoutComponentInstance) => void;
+    components?: Record<
+      string,
+      {
+        components?: Record<
+          string,
+          {
+            components?: Record<
+              string,
+              {
+                mounted?: (this: MainMenuItemInstance) => void;
+                updated?: (this: MainMenuItemInstance) => void;
+              }
+            >;
+          }
+        >;
+      }
+    >;
+  };
+
+  const origLayoutMounted = layout.mounted;
+  const origLayoutUnmount = layout.beforeUnmount;
+
+  layout.mounted = function (this: LayoutComponentInstance) {
+    if (typeof origLayoutMounted === 'function') {
+      origLayoutMounted.call(this);
+    }
+    let wasMobile = window.innerWidth < 800;
+    const onResize = () => {
+      const isMobile = window.innerWidth < 800;
+      if (isMobile !== wasMobile) {
+        wasMobile = isMobile;
+        this.collapse = false;
+      }
+    };
+    this.__ohrmResizeHandler = onResize;
+    window.addEventListener('resize', onResize);
+  };
+
+  layout.beforeUnmount = function (this: LayoutComponentInstance) {
+    if (this.__ohrmResizeHandler) {
+      window.removeEventListener('resize', this.__ohrmResizeHandler);
+      delete this.__ohrmResizeHandler;
+    }
+    if (typeof origLayoutUnmount === 'function') {
+      origLayoutUnmount.call(this);
+    }
+  };
+
+  const menuItemComponent =
+    layout?.components?.['oxd-side-panel']?.components?.['oxd-main-menu']
+      ?.components?.['oxd-main-menu-item'];
+
+  if (menuItemComponent) {
+    const syncMenuItemA11y = (vm: MainMenuItemInstance) => {
+      const anchor = vm.$el?.querySelector('a.oxd-main-menu-item');
+      if (anchor && vm.name) {
+        anchor.setAttribute('aria-label', vm.name);
+        anchor.setAttribute('title', vm.name);
+      }
+    };
+    const origMounted = menuItemComponent.mounted;
+    const origUpdated = menuItemComponent.updated;
+    menuItemComponent.mounted = function (this: MainMenuItemInstance) {
+      if (typeof origMounted === 'function') origMounted.call(this);
+      syncMenuItemA11y(this);
+    };
+    menuItemComponent.updated = function (this: MainMenuItemInstance) {
+      if (typeof origUpdated === 'function') origUpdated.call(this);
+      syncMenuItemA11y(this);
+    };
+  }
+}
+
+export function patchOxdComponents(): void {
+  if (patched) return;
+  patched = true;
+  patchTopbarNavigation();
+  patchSidepanelAndLayout();
+  patchRevoGridOverlaySelection();
+}

@@ -21,12 +21,15 @@ import pages from './pages';
 import acl, {AclAPI} from './core/plugins/acl/acl';
 import toaster, {ToasterAPI} from './core/plugins/toaster/toaster';
 import createI18n, {TranslateAPI} from './core/plugins/i18n/translate';
+import {patchOxdComponents} from './core/util/helper/patchOxd';
 import '@ohrm/oxd/fonts.css';
 import '@ohrm/oxd/icons.css';
 import '@ohrm/oxd/style.css';
 import './core/styles/global.scss';
 import './core/plugins/toaster/toaster.scss';
 import './core/plugins/loader/loader.scss';
+
+patchOxdComponents();
 
 const app = createApp({
   name: 'App',

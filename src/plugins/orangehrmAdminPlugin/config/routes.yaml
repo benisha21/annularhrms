@@ -48,6 +48,22 @@ apiv2_admin_users:
   defaults:
     _api: OrangeHRM\Admin\Api\UserAPI
 
+apiv2_admin_user_roles:
+  path: /api/v2/admin/user-roles
+  controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
+  methods: [ GET, POST, DELETE ]
+  defaults:
+    _api: OrangeHRM\Admin\Api\UserRoleAPI
+
+apiv2_admin_user_role:
+  path: /api/v2/admin/user-roles/{id}
+  controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
+  methods: [ GET, PUT ]
+  defaults:
+    _api: OrangeHRM\Admin\Api\UserRoleAPI
+  requirements:
+    id: '\d+'
+
 apiv2_admin_subunit:
   path: /api/v2/admin/subunits/{id}
   controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
@@ -437,6 +453,11 @@ save_system_users:
 edit_system_users:
   path: /admin/saveSystemUser/{id}
   controller: OrangeHRM\Admin\Controller\SaveSystemUserController::handle
+  methods: [ GET ]
+
+view_user_roles:
+  path: /admin/viewUserRoles
+  controller: OrangeHRM\Admin\Controller\UserRoleController::handle
   methods: [ GET ]
 
 view_organization_structure:

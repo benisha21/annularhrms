@@ -20,12 +20,24 @@
 <template>
   <base-widget
     icon="clock-fill"
+    tone="punch"
     :loading="isLoading"
     :title="$t('dashboard.time_at_work')"
   >
     <div class="orangehrm-attendance-card">
+      <button
+        v-if="needsPunchIn"
+        type="button"
+        class="orangehrm-attendance-alert-banner"
+        @click="onClickPunchIn"
+      >
+        <span>Not Punched In Today — Click here to Punch In</span>
+      </button>
       <div class="orangehrm-attendance-card-profile">
-        <div class="orangehrm-attendance-card-profile-image">
+        <div
+          class="orangehrm-attendance-card-profile-image"
+          :class="{'--needs-punch': needsPunchIn}"
+        >
           <img
             alt="profile picture"
             class="employee-image"
@@ -33,7 +45,11 @@
           />
         </div>
         <div class="orangehrm-attendance-card-profile-record">
-          <oxd-text tag="p" class="orangehrm-attendance-card-state">
+          <oxd-text
+            tag="p"
+            class="orangehrm-attendance-card-state"
+            :class="{'--needs-punch': needsPunchIn}"
+          >
             {{ lastState }}
           </oxd-text>
           <oxd-text tag="p" class="orangehrm-attendance-card-details">
@@ -139,6 +155,21 @@ export default {
   },
 
   computed: {
+    needsPunchIn() {
+      if (this.isLoading) return false;
+      if (this.state === 'PUNCHED IN') return false;
+      const hasWorkedToday =
+        (this.dayTotal?.hours || 0) > 0 || (this.dayTotal?.minutes || 0) > 0;
+      if (hasWorkedToday) return false;
+      if (this.userDate) {
+        const parsedDate = parseDate(
+          `${this.userDate} 00:00`,
+          'yyyy-MM-dd HH:mm',
+        );
+        if (isToday(parsedDate)) return false;
+      }
+      return true;
+    },
     lastState() {
       switch (this.state) {
         case 'PUNCHED IN':

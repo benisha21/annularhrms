@@ -495,7 +495,7 @@ langStrings:
     value: 'Age Group'
     unitId: age_group
   -
-    value: 'Employee Termination / Activiation'
+    value: 'Employee Termination / Activation'
     unitId: employee_termination_activation
   -
     value: 'Terminated on'

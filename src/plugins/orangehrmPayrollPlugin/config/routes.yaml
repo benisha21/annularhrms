@@ -1,0 +1,88 @@
+apiv2_payroll_components:
+  path: /api/v2/payroll/components
+  controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
+  methods: [ GET, POST, DELETE ]
+  defaults:
+    _api: OrangeHRM\Payroll\Api\PayrollComponentAPI
+
+apiv2_payroll_component:
+  path: /api/v2/payroll/components/{id}
+  controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
+  methods: [ GET, PUT ]
+  defaults:
+    _api: OrangeHRM\Payroll\Api\PayrollComponentAPI
+  requirements:
+    id: '\d+'
+
+apiv2_payroll_runs:
+  path: /api/v2/payroll/runs
+  controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
+  methods: [ GET, POST, DELETE ]
+  defaults:
+    _api: OrangeHRM\Payroll\Api\PayrollRunAPI
+
+apiv2_payroll_run:
+  path: /api/v2/payroll/runs/{id}
+  controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
+  methods: [ GET, PUT ]
+  defaults:
+    _api: OrangeHRM\Payroll\Api\PayrollRunAPI
+  requirements:
+    id: '\d+'
+
+apiv2_payroll_run_payslips:
+  path: /api/v2/payroll/runs/{runId}/payslips
+  controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
+  methods: [ GET ]
+  defaults:
+    _api: OrangeHRM\Payroll\Api\PayrollRunPayslipAPI
+  requirements:
+    runId: '\d+'
+
+apiv2_payroll_run_payslip:
+  path: /api/v2/payroll/runs/{runId}/payslips/{id}
+  controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
+  methods: [ GET, PUT ]
+  defaults:
+    _api: OrangeHRM\Payroll\Api\PayrollRunPayslipAPI
+  requirements:
+    runId: '\d+'
+    id: '\d+'
+
+apiv2_payroll_my_payslips:
+  path: /api/v2/payroll/my-payslips
+  controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
+  methods: [ GET ]
+  defaults:
+    _api: OrangeHRM\Payroll\Api\MyPayslipAPI
+
+##########################
+#        Screens
+##########################
+
+payroll_module:
+  path: /payroll/viewPayrollModule
+  controller: OrangeHRM\Payroll\Controller\PayrollModuleController::handle
+  methods: [ GET ]
+
+payroll_runs:
+  path: /payroll/viewPayrollRuns
+  controller: OrangeHRM\Payroll\Controller\PayrollRunListController::handle
+  methods: [ GET ]
+
+payroll_run_detail:
+  path: /payroll/viewPayrollRun/id/{id}
+  controller: OrangeHRM\Payroll\Controller\PayrollRunDetailController::handle
+  methods: [ GET ]
+  requirements:
+    id: '\d+'
+
+payroll_components:
+  path: /payroll/viewComponents
+  controller: OrangeHRM\Payroll\Controller\PayrollComponentController::handle
+  methods: [ GET ]
+
+payroll_my_payslips:
+  path: /payroll/myPayslips
+  controller: OrangeHRM\Payroll\Controller\MyPayslipController::handle
+  methods: [ GET ]

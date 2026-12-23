@@ -142,6 +142,10 @@ export default {
       type: Boolean,
       default: true,
     },
+    userRoles: {
+      type: Array,
+      default: () => [],
+    },
   },
 
   setup() {
@@ -170,10 +174,6 @@ export default {
         employee: [required, validSelection],
         status: [required],
       },
-      userRoles: [
-        {id: 1, label: this.$t('general.admin')},
-        {id: 2, label: this.$t('general.ess')},
-      ],
       userStatuses: [
         {id: 1, label: this.$t('general.enabled')},
         {id: 2, label: this.$t('general.disabled')},
@@ -190,7 +190,10 @@ export default {
         this.user.username = data.userName;
         this.user.role = this.userRoles.find(
           (item) => item.id === data.userRole.id,
-        );
+        ) || {
+          id: data.userRole.id,
+          label: data.userRole.displayName,
+        };
         this.user.employee = {
           id: data.employee.empNumber,
           label: `${data.employee.firstName} ${data.employee.middleName} ${data.employee.lastName}`,

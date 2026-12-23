@@ -139,9 +139,19 @@ export default {
   }
 }
 .orangehrm-leave-balance-text {
-  padding: $oxd-input-control-vertical-padding 0rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 45px;
+  padding: 0.45rem 0.9rem;
+  border-radius: 0.65rem;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-weight: 700;
+  color: #334155;
   &.--error {
     color: $oxd-feedback-danger-color;
+    background-color: #fef2f2;
+    border-color: #fecaca;
   }
 }
 </style>

@@ -124,6 +124,10 @@ export default {
       type: Boolean,
       default: true,
     },
+    userRoles: {
+      type: Array,
+      default: () => [],
+    },
   },
 
   setup() {
@@ -152,10 +156,6 @@ export default {
         employee: [required, validSelection],
         status: [required],
       },
-      userRoles: [
-        {id: 1, label: this.$t('general.admin')},
-        {id: 2, label: this.$t('general.ess')},
-      ],
       userStatuses: [
         {id: 1, label: this.$t('general.enabled')},
         {id: 2, label: this.$t('general.disabled')},

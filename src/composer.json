@@ -82,6 +82,8 @@
             "OrangeHRM\\SystemCheck\\": "./plugins/orangehrmSystemCheckPlugin",
             "OrangeHRM\\Mobile\\": "./plugins/orangehrmMobilePlugin",
             "OrangeHRM\\Claim\\": "./plugins/orangehrmClaimPlugin",
+            "OrangeHRM\\Payroll\\": "./plugins/orangehrmPayrollPlugin",
+            "OrangeHRM\\Documents\\": "./plugins/orangehrmDocumentsPlugin",
             "OrangeHRM\\WorkspaceNotifications\\": "./plugins/orangehrmWorkspaceNotificationsPlugin",
             "OrangeHRM\\Installer\\": "../installer",
             "OrangeHRM\\Entity\\": [
@@ -100,6 +102,8 @@
                 "./plugins/orangehrmLDAPAuthenticationPlugin/entity",
                 "./plugins/orangehrmBuzzPlugin/entity",
                 "./plugins/orangehrmClaimPlugin/entity",
+                "./plugins/orangehrmPayrollPlugin/entity",
+                "./plugins/orangehrmDocumentsPlugin/entity",
                 "./plugins/orangehrmOpenidAuthenticationPlugin/entity",
                 "./plugins/orangehrmWorkspaceNotificationsPlugin/entity"
             ]

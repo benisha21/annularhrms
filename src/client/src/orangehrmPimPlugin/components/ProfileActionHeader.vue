@@ -33,8 +33,10 @@ export default {
     display: flex;
     overflow-wrap: break-word;
     align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
     button {
-      margin-left: 1rem;
+      margin-left: auto;
       white-space: nowrap;
     }
   }

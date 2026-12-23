@@ -80,9 +80,8 @@
             />
           </oxd-grid-item>
           <oxd-grid-item>
-            <oxd-input-field
+            <searchable-select
               v-model="immigration.countryCode"
-              type="select"
               :label="$t('pim.issued_by')"
               :options="countries"
             />

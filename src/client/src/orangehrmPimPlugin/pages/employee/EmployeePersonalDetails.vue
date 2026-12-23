@@ -53,7 +53,7 @@
 
         <oxd-divider />
         <oxd-form-row>
-          <oxd-grid :cols="3" class="orangehrm-full-width-grid">
+          <oxd-grid :cols="2" class="orangehrm-full-width-grid">
             <oxd-grid-item>
               <oxd-input-field
                 v-model="employee.employeeId"
@@ -70,7 +70,7 @@
               />
             </oxd-grid-item>
           </oxd-grid>
-          <oxd-grid :cols="3" class="orangehrm-full-width-grid">
+          <oxd-grid :cols="2" class="orangehrm-full-width-grid">
             <oxd-grid-item>
               <oxd-input-field
                 v-model="employee.drivingLicenseNo"
@@ -87,7 +87,7 @@
               />
             </oxd-grid-item>
           </oxd-grid>
-          <oxd-grid :cols="3" class="orangehrm-full-width-grid">
+          <oxd-grid :cols="2" class="orangehrm-full-width-grid">
             <oxd-grid-item v-if="showSsnField">
               <oxd-input-field
                 v-model="employee.ssnNumber"
@@ -109,7 +109,7 @@
 
         <oxd-divider />
         <oxd-form-row>
-          <oxd-grid :cols="3" class="orangehrm-full-width-grid">
+          <oxd-grid :cols="2" class="orangehrm-full-width-grid">
             <oxd-grid-item>
               <oxd-input-field
                 v-model="employee.nationality"
@@ -129,7 +129,7 @@
               />
             </oxd-grid-item>
           </oxd-grid>
-          <oxd-grid :cols="3" class="orangehrm-full-width-grid">
+          <oxd-grid :cols="2" class="orangehrm-full-width-grid">
             <oxd-grid-item>
               <date-input
                 v-model="employee.birthday"
@@ -162,7 +162,7 @@
 
         <oxd-divider v-if="showDeprecatedFields" />
         <oxd-form-row v-if="showDeprecatedFields">
-          <oxd-grid :cols="3" class="orangehrm-full-width-grid">
+          <oxd-grid :cols="2" class="orangehrm-full-width-grid">
             <oxd-grid-item>
               <oxd-input-field
                 v-model="employee.militaryService"

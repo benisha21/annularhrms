@@ -36,11 +36,9 @@
               />
             </oxd-grid-item>
             <oxd-grid-item>
-              <oxd-input-field
+              <searchable-select
                 v-model="filters.countryCode"
-                type="select"
                 :label="$t('general.country')"
-                :clear="false"
                 :options="countries"
               />
             </oxd-grid-item>
@@ -207,17 +205,17 @@ export default {
   },
   data() {
     const cellConfig = {
+      edit: {
+        onClick: this.onClickEdit,
+        props: {
+          name: 'pencil-fill',
+        },
+      },
       delete: {
         onClick: this.onClickDelete,
         component: 'oxd-icon-button',
         props: {
           name: 'trash',
-        },
-      },
-      edit: {
-        onClick: this.onClickEdit,
-        props: {
-          name: 'pencil-fill',
         },
       },
     };

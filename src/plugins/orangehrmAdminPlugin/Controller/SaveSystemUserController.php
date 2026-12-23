@@ -19,19 +19,29 @@
 
 namespace OrangeHRM\Admin\Controller;
 
+use OrangeHRM\Admin\Traits\Service\UserServiceTrait;
 use OrangeHRM\Core\Controller\AbstractVueController;
 use OrangeHRM\Core\Vue\Component;
 use OrangeHRM\Core\Vue\Prop;
+use OrangeHRM\Entity\UserRole;
 use OrangeHRM\Framework\Http\Request;
 use OrangeHRM\OpenidAuthentication\Traits\Service\SocialMediaAuthenticationServiceTrait;
 
 class SaveSystemUserController extends AbstractVueController
 {
     use SocialMediaAuthenticationServiceTrait;
+    use UserServiceTrait;
 
     public function preRender(Request $request): void
     {
         $isPasswordRequired = !$this->getSocialMediaAuthenticationService()->isSocialMediaAuthEnable();
+        $userRoles = array_map(
+            static fn (UserRole $role) => [
+                'id' => $role->getId(),
+                'label' => $role->getDisplayName(),
+            ],
+            $this->getUserService()->geUserDao()->getAssignableUserRoles()
+        );
 
         if ($request->attributes->has('id')) {
             $component = new Component('system-user-edit');
@@ -40,6 +50,7 @@ class SaveSystemUserController extends AbstractVueController
             $component = new Component('system-user-save');
         }
         $component->addProp(new Prop('is-password-required', Prop::TYPE_BOOLEAN, $isPasswordRequired));
+        $component->addProp(new Prop('user-roles', Prop::TYPE_ARRAY, $userRoles));
         $this->setComponent($component);
     }
 }

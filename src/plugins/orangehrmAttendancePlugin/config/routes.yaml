@@ -91,6 +91,13 @@ apiv2_attendance_employee_attendance_record:
   requirements:
     id: '\d+'
 
+apiv2_punch_report_daily:
+  path: /api/v2/attendance/daily-punch-report
+  controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
+  methods: [ GET ]
+  defaults:
+    _api: OrangeHRM\Attendance\Api\DailyPunchReportAPI
+
 ##########################
 #        Screens
 ##########################
@@ -138,4 +145,14 @@ attendance_employee_punch_in_out:
 attendance_employee_edit_attendance:
   path: /attendance/editEmployeeAttendanceRecord/{id}
   controller: OrangeHRM\Attendance\Controller\EditEmployeeAttendanceController::handle
+  methods: [ GET ]
+
+punch_report_module:
+  path: /punchReport/viewPunchReportModule
+  controller: OrangeHRM\Attendance\Controller\PunchReportModuleController::handle
+  methods: [ GET ]
+
+punch_report_daily:
+  path: /punchReport/viewDailyPunchReport
+  controller: OrangeHRM\Attendance\Controller\DailyPunchReportController::handle
   methods: [ GET ]

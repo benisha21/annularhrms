@@ -475,4 +475,22 @@ final class Services
      * @see \OrangeHRM\WorkspaceNotifications\Service\Webhook\WebhookProviderRegistry
      */
     public const WEBHOOK_PROVIDER_REGISTRY = 'workspace_notification.webhook_provider_registry';
+
+    ///////////////////////////////////////////////////////////////
+    /// Payroll plugin services
+    ///////////////////////////////////////////////////////////////
+
+    /**
+     * @see \OrangeHRM\Payroll\Service\PayrollService
+     */
+    public const PAYROLL_SERVICE = 'payroll.payroll_service';
+
+    ///////////////////////////////////////////////////////////////
+    /// Documents plugin services
+    ///////////////////////////////////////////////////////////////
+
+    /**
+     * @see \OrangeHRM\Documents\Service\DocumentsService
+     */
+    public const DOCUMENTS_SERVICE = 'documents.documents_service';
 }

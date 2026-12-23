@@ -41,6 +41,56 @@ import {
 import useDateFormat from '@/core/util/composable/useDateFormat';
 import useLocale from '@/core/util/composable/useLocale';
 
+let workweekPromise = null;
+const holidaysPromises = new Map();
+
+const responseValidator = (status) => {
+  return (status >= 200 && status < 300) || status === 403;
+};
+
+const getWorkweekCached = (http) => {
+  if (!workweekPromise) {
+    workweekPromise = http
+      .request({
+        method: 'GET',
+        url: '/api/v2/leave/workweek',
+        params: {
+          model: 'indexed',
+        },
+        validateStatus: responseValidator,
+      })
+      .then(({data}) => data?.data || null)
+      .catch(() => {
+        workweekPromise = null;
+        return null;
+      });
+  }
+  return workweekPromise;
+};
+
+const getHolidaysCached = (http, fromDate, toDate) => {
+  const key = `${fromDate}:${toDate}`;
+  if (!holidaysPromises.has(key)) {
+    const req = http
+      .request({
+        method: 'GET',
+        url: '/api/v2/leave/holidays',
+        params: {
+          fromDate,
+          toDate,
+        },
+        validateStatus: responseValidator,
+      })
+      .then(({data}) => (Array.isArray(data?.data) ? data.data : []))
+      .catch(() => {
+        holidaysPromises.delete(key);
+        return [];
+      });
+    holidaysPromises.set(key, req);
+  }
+  return holidaysPromises.get(key);
+};
+
 export default {
   name: 'DateInput',
   setup() {
@@ -52,59 +102,32 @@ export default {
     const {jsDateFormat, userDateFormat} = useDateFormat();
     const {locale} = useLocale();
 
-    const responseValidator = (status) => {
-      return (status >= 200 && status < 300) || status === 403;
-    };
-
     const fetchWorkWeek = async () => {
-      http
-        .request({
-          method: 'GET',
-          url: '/api/v2/leave/workweek',
-          params: {
-            model: 'indexed',
-          },
-          validateStatus: responseValidator,
-        })
-        .then(({data}) => {
-          if (data?.data) {
-            state.attributes = Object.keys(data.data).map((i) => {
-              return {
-                index: parseInt(i),
-                class:
-                  data.data[i] === 8
-                    ? '--non-working-day'
-                    : data.data[i] === 4
-                    ? '--working-day-half'
-                    : '',
-              };
-            });
-          }
+      const workweekData = await getWorkweekCached(http);
+      if (workweekData) {
+        state.attributes = Object.keys(workweekData).map((i) => {
+          return {
+            index: parseInt(i),
+            class:
+              workweekData[i] === 8
+                ? '--non-working-day'
+                : workweekData[i] === 4
+                ? '--working-day-half'
+                : '',
+          };
         });
+      }
     };
 
     const fetchEvents = async (fromDate, toDate) => {
-      http
-        .request({
-          method: 'GET',
-          url: '/api/v2/leave/holidays',
-          params: {
-            fromDate,
-            toDate,
-          },
-          validateStatus: responseValidator,
-        })
-        .then(({data}) => {
-          if (Array.isArray(data?.data)) {
-            state.events = data.data.map((event) => {
-              return {
-                date: parseDate(event.date, 'yyyy-MM-dd'),
-                type: event.name,
-                class: event.length === 0 ? '--holiday-full' : '--holiday-half',
-              };
-            });
-          }
-        });
+      const holidaysData = await getHolidaysCached(http, fromDate, toDate);
+      state.events = holidaysData.map((event) => {
+        return {
+          date: parseDate(event.date, 'yyyy-MM-dd'),
+          type: event.name,
+          class: event.length === 0 ? '--holiday-full' : '--holiday-half',
+        };
+      });
     };
 
     const onSelectYear = async ({year}) => {

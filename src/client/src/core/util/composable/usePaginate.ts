@@ -15,10 +15,38 @@
  * If not, see <https://www.gnu.org/licenses/>.
  */
 
-import {onBeforeMount, reactive, toRefs, watch, unref} from 'vue';
+import {onBeforeMount, reactive, ref, toRefs, watch, unref} from 'vue';
 import {APIService} from '@/core/util/services/api.service';
 import {AxiosResponse} from 'axios';
 import useToast from '@/core/util/composable/useToast';
+
+const PAGE_SIZE_STORAGE_KEY = 'ohrm_table_page_size';
+export const PAGE_SIZE_OPTIONS = [5, 10, 25, 50];
+
+function readInitialPageSize(): number {
+  try {
+    const raw = window.localStorage.getItem(PAGE_SIZE_STORAGE_KEY);
+    const parsed = raw ? parseInt(raw, 10) : NaN;
+    if (PAGE_SIZE_OPTIONS.includes(parsed)) {
+      return parsed;
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return 10;
+}
+
+export const globalPageSize = ref<number>(readInitialPageSize());
+
+export function setGlobalPageSize(size: number): void {
+  if (!PAGE_SIZE_OPTIONS.includes(size)) return;
+  globalPageSize.value = size;
+  try {
+    window.localStorage.setItem(PAGE_SIZE_STORAGE_KEY, String(size));
+  } catch {
+    // Ignore storage access errors
+  }
+}
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface ServerResponse {
@@ -98,9 +126,10 @@ export default function usePaginate(
     normalizer = defaultNormalizer,
     prefetch = true,
     toastNoRecords = true,
-    pageSize = 50,
+    pageSize,
   }: usePaginateArgs = {},
 ) {
+  const hasExplicitPageSize = typeof pageSize === 'number' && pageSize > 0;
   const state = reactive<State>({
     showPaginator: false,
     isLoading: false,
@@ -111,9 +140,13 @@ export default function usePaginate(
   });
   const {noRecordsFound} = useToast();
 
+  const getEffectivePageSize = () =>
+    hasExplicitPageSize ? (pageSize as number) : globalPageSize.value;
+
   const execQuery = async () => {
     state.isLoading = true;
-    const pageParams = getPageParams(pageSize, state.currentPage);
+    const effectiveSize = getEffectivePageSize();
+    const pageParams = getPageParams(effectiveSize, state.currentPage);
     const queryParams = getQueryParams(query);
     state.response = await fetchData(http, {...pageParams, ...queryParams});
     if (!state.response.error) {
@@ -123,9 +156,12 @@ export default function usePaginate(
     }
     if (state.response.meta) {
       state.total = state.response.meta.total;
-      if (state.total > pageSize) {
+      if (state.total > 0) {
         state.showPaginator = true;
-        state.pages = Math.ceil(state.total / pageSize);
+        state.pages = Math.max(1, Math.ceil(state.total / effectiveSize));
+        if (state.currentPage > state.pages) {
+          state.currentPage = 1;
+        }
       } else {
         state.currentPage = 1;
         state.pages = 1;
@@ -144,6 +180,16 @@ export default function usePaginate(
   }
 
   watch(() => state.currentPage, execQuery);
+
+  if (!hasExplicitPageSize) {
+    watch(globalPageSize, () => {
+      if (state.currentPage !== 1) {
+        state.currentPage = 1;
+      } else {
+        execQuery();
+      }
+    });
+  }
 
   return {
     ...toRefs(state),

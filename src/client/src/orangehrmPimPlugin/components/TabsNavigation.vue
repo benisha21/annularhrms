@@ -88,13 +88,29 @@ export default {
   }
   @include oxd-respond-to('xs') {
     flex-direction: row;
-    overflow: scroll hidden;
-    padding-bottom: 5px;
+    overflow: auto hidden;
+    padding-bottom: 6px;
+    padding-right: 1.5rem;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0%,
+      #000 calc(100% - 28px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 0%,
+      #000 calc(100% - 28px),
+      transparent 100%
+    );
   }
   @include oxd-respond-to('md') {
     flex-direction: column;
     overflow: visible;
     padding-bottom: unset;
+    padding-right: unset;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
   @include oxd-scrollbar();
 }

@@ -56,9 +56,9 @@
             :key="attendanceRecord.time"
             v-model="attendanceRecord.date"
             :label="$t('general.date')"
-            :rules="rules.date"
+            :rules="isEditable ? rules.date : []"
             :disabled="!isEditable"
-            required
+            :required="isEditable"
           />
         </oxd-grid-item>
 
@@ -68,13 +68,20 @@
             v-model="attendanceRecord.time"
             :label="$t('general.time')"
             :disabled="!isEditable"
-            :rules="rules.time"
+            :rules="isEditable ? rules.time : []"
             type="time"
             :placeholder="$t('attendance.hh_mm')"
-            required
+            :required="isEditable"
           />
         </oxd-grid-item>
       </oxd-grid>
+      <oxd-text
+        v-if="!isEditable"
+        tag="p"
+        class="orangehrm-input-hint punch-lock-hint"
+      >
+        Date and time are locked and auto-synced to server time.
+      </oxd-text>
     </oxd-form-row>
 
     <!-- select timezone -->
@@ -101,10 +108,12 @@
     </oxd-form-row>
     <oxd-divider />
     <oxd-form-actions>
-      <required-text />
+      <required-text v-if="isEditable" />
       <submit-button
         :label="
-          !attendanceRecordId ? $t('attendance.in') : $t('attendance.out')
+          !attendanceRecordId
+            ? $t('attendance.punch_in')
+            : $t('attendance.punch_out')
         "
       />
     </oxd-form-actions>

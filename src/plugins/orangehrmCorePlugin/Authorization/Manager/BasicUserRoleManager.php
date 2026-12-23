@@ -287,6 +287,11 @@ class BasicUserRoleManager extends AbstractUserRoleManager
 
             if ($roleClass) {
                 $ids = $roleClass->getAccessibleEntityIds($entityType, $operation, $returnType, $requiredPermissions);
+            } elseif (!$role->isPredefined() && $this->hasCustomRoleAccessForEntity($role, $entityType)) {
+                $adminClass = $this->getUserRoleClass('Admin');
+                if ($adminClass) {
+                    $ids = $adminClass->getAccessibleEntityIds($entityType, $operation, $returnType, $requiredPermissions);
+                }
             }
 
             if (count($ids) > 0) {
@@ -911,9 +916,66 @@ class BasicUserRoleManager extends AbstractUserRoleManager
             $fixedName = 'ESS User';
         } elseif ($roleName == 'HiringManager' && $workflow == WorkflowStateMachine::FLOW_RECRUITMENT) {
             $fixedName = 'HIRING MANAGER';
+        } elseif (!$this->getUserRoleClass($roleName)) {
+            $workflowModuleMap = [
+                WorkflowStateMachine::FLOW_LEAVE => 'leave',
+                WorkflowStateMachine::FLOW_TIME_TIMESHEET => 'time',
+                WorkflowStateMachine::FLOW_ATTENDANCE => 'attendance',
+                WorkflowStateMachine::FLOW_RECRUITMENT => 'recruitment',
+                WorkflowStateMachine::FLOW_EMPLOYEE => 'pim',
+                WorkflowStateMachine::FLOW_CLAIM => 'claim',
+            ];
+            $module = $workflowModuleMap[$workflow] ?? null;
+            if ($module !== null && $this->hasCustomRoleModuleAccess($roleName, $module)) {
+                $fixedName = 'Admin';
+            }
         }
 
         return $fixedName;
+    }
+
+    protected function hasCustomRoleModuleAccess(string $roleName, string $module): bool
+    {
+        foreach ($this->userRoles as $role) {
+            if ($role->getName() === $roleName && !$role->isPredefined()) {
+                $perm = $this->getScreenPermissionService()->getScreenPermissions($module, 'view' . ucfirst($module) . 'Module', [$role]);
+                if ($perm->canRead()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    protected function hasCustomRoleAccessForEntity(UserRole $role, string $entityType): bool
+    {
+        $moduleMap = [
+            Employee::class => ['pim', 'admin', 'leave', 'time', 'payroll', 'claim'],
+            \OrangeHRM\Entity\User::class => ['admin'],
+            UserRole::class => ['admin'],
+            \OrangeHRM\Entity\Location::class => ['admin', 'pim'],
+            \OrangeHRM\Entity\Project::class => ['time'],
+            \OrangeHRM\Entity\Customer::class => ['time'],
+            \OrangeHRM\Entity\Vacancy::class => ['recruitment'],
+            \OrangeHRM\Entity\Candidate::class => ['recruitment'],
+            \OrangeHRM\Entity\Interview::class => ['recruitment'],
+            \OrangeHRM\Entity\PerformanceTracker::class => ['performance'],
+            \OrangeHRM\Entity\PerformanceReview::class => ['performance'],
+        ];
+        $modules = $moduleMap[$entityType] ?? [];
+        foreach ($modules as $module) {
+            $perm = $this->getScreenPermissionService()->getScreenPermissions($module, 'view' . ucfirst($module) . 'Module', [$role]);
+            if ($perm->canRead()) {
+                return true;
+            }
+            if ($module === 'pim' && $this->getScreenPermissionService()->getScreenPermissions('pim', 'viewEmployeeList', [$role])->canRead()) {
+                return true;
+            }
+            if ($module === 'admin' && $this->getScreenPermissionService()->getScreenPermissions('admin', 'viewSystemUsers', [$role])->canRead()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

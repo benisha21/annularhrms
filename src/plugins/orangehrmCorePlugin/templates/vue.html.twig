@@ -17,7 +17,7 @@
 {% block body %}
   <noscript>
     <strong>
-      We're sorry but orangehrm doesn't work properly without JavaScript enabled. Please enable it to continue.
+      We're sorry but this application doesn't work properly without JavaScript enabled. Please enable it to continue.
     </strong>
   </noscript>
 
@@ -29,7 +29,7 @@
       ></trial-remaining-days>
     {% endif %}
     <oxd-layout
-        home-url="https://www.orangehrm.com/"
+        home-url="{{ baseUrl }}/dashboard/index"
         :sidepanel-menu-items="{{ sidePanelMenuItems | json_encode() }}"
         :topbar-menu-items="{{ topMenuItems | json_encode() }}"
         :user="{{ user | json_encode() }}"
@@ -42,7 +42,8 @@
         :breadcrumb="{{ breadcrumb | json_encode() }}"
         :date-format="{{ dateFormat | json_encode() }}"
         help-url="{{ helpUrl }}"
-        :show-upgrade="{{ showUpgrade }}"
+        :show-upgrade="{{ showUpgrade ? 'true' : 'false' }}"
+        :is-admin="{{ isAdmin ? 'true' : 'false' }}"
     >
       <{{ componentName }}
       {% for prop in componentProps %}
