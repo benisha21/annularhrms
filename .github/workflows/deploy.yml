@@ -1,0 +1,72 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Deploy to server via SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ] || [ -z "$DEPLOY_SSH_KEY" ]; then
+            echo "::error::Missing DEPLOY_HOST, DEPLOY_USER, or DEPLOY_SSH_KEY in repository Actions secrets."
+            exit 1
+          fi
+
+          PORT="${DEPLOY_PORT:-22}"
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+
+          ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes "${DEPLOY_USER}@${DEPLOY_HOST}" 'bash -se' << 'ENDSSH'
+          set -euo pipefail
+          cd /var/www/annularhrms
+
+          BEFORE="$(git rev-parse HEAD)"
+          git -c core.fileMode=false fetch origin main
+          git -c core.fileMode=false pull --ff-only origin main
+          AFTER="$(git rev-parse HEAD)"
+
+          if [ "$BEFORE" != "$AFTER" ]; then
+            CHANGED="$(git diff --name-only "$BEFORE" "$AFTER")"
+            if echo "$CHANGED" | grep -qE '^src/composer\.(json|lock)$'; then
+              composer install --no-dev --optimize-autoloader -d src
+            fi
+            if echo "$CHANGED" | grep -q '^src/client/'; then
+              (cd src/client && yarn install --frozen-lockfile && yarn build)
+            fi
+          fi
+
+          php -r '
+          require "lib/confs/Conf.php";
+          $c = new Conf();
+          $cmd = sprintf(
+              "mariadb -h%s -P%s -u%s %s < database/annular_setup.sql",
+              escapeshellarg($c->getDbHost()),
+              escapeshellarg($c->getDbPort()),
+              escapeshellarg($c->getDbUser()),
+              escapeshellarg($c->getDbName())
+          );
+          $env = array_merge(getenv(), ["MYSQL_PWD" => $c->getDbPass()]);
+          $p = proc_open($cmd, [0 => STDIN, 1 => STDOUT, 2 => STDERR], $pipes, null, $env);
+          exit(proc_close($p));
+          '
+
+          if sudo -n -u www-data php /var/www/annularhrms/bin/console cache:clear 2>/dev/null; then
+            echo "Cleared cache as www-data"
+          else
+            php /var/www/annularhrms/bin/console cache:clear
+          fi
+          ENDSSH
