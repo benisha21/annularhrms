@@ -20,12 +20,27 @@
 <template>
   <div class="orangehrm-background-container">
     <div class="orangehrm-card-container">
-      <oxd-text tag="h6" class="orangehrm-main-title">{{
-        $t('admin.add_user')
-      }}</oxd-text>
+      <div class="save-user-header">
+        <div>
+          <oxd-text tag="h6" class="orangehrm-main-title">
+            {{ $t('admin.add_user') }}
+          </oxd-text>
+          <p class="save-user-subtitle">
+            Assign an employee account, select their role, and set login
+            credentials.
+          </p>
+        </div>
+        <oxd-button
+          type="button"
+          display-type="ghost"
+          label="Back to Users"
+          @click="onCancel"
+        />
+      </div>
       <oxd-divider />
 
       <oxd-form :loading="isLoading" @submit-valid="onSave">
+        <p class="form-section-heading">Role & Employee Assignment</p>
         <oxd-form-row>
           <oxd-grid :cols="2" class="orangehrm-full-width-grid">
             <oxd-grid-item>
@@ -45,6 +60,27 @@
                 required
               />
             </oxd-grid-item>
+          </oxd-grid>
+        </oxd-form-row>
+
+        <role-access-preview
+          :role-id="user.role?.id"
+          :role-details="roleDetails"
+          :permission-tree="permissionTree"
+        />
+
+        <p class="form-section-heading">Account & Login Credentials</p>
+        <oxd-form-row>
+          <oxd-grid :cols="2" class="orangehrm-full-width-grid">
+            <oxd-grid-item>
+              <oxd-input-field
+                v-model="user.username"
+                :label="$t('general.username')"
+                :rules="rules.username"
+                required
+                autocomplete="off"
+              />
+            </oxd-grid-item>
 
             <oxd-grid-item>
               <oxd-input-field
@@ -54,16 +90,6 @@
                 :rules="rules.status"
                 :options="userStatuses"
                 required
-              />
-            </oxd-grid-item>
-
-            <oxd-grid-item>
-              <oxd-input-field
-                v-model="user.username"
-                :label="$t('general.username')"
-                :rules="rules.username"
-                required
-                autocomplete="off"
               />
             </oxd-grid-item>
           </oxd-grid>
@@ -96,6 +122,7 @@ import {APIService} from '@/core/util/services/api.service';
 import {navigate} from '@ohrm/core/util/helper/navigation';
 import EmployeeAutocomplete from '@/core/components/inputs/EmployeeAutocomplete';
 import PasswordInput from '@/core/components/inputs/PasswordInput';
+import RoleAccessPreview from '@/orangehrmAdminPlugin/components/RoleAccessPreview.vue';
 import {
   required,
   validSelection,
@@ -117,6 +144,7 @@ export default {
   components: {
     'employee-autocomplete': EmployeeAutocomplete,
     'password-input': PasswordInput,
+    'role-access-preview': RoleAccessPreview,
   },
 
   props: {
@@ -125,6 +153,14 @@ export default {
       default: true,
     },
     userRoles: {
+      type: Array,
+      default: () => [],
+    },
+    roleDetails: {
+      type: Array,
+      default: () => [],
+    },
+    permissionTree: {
       type: Array,
       default: () => [],
     },
@@ -144,7 +180,10 @@ export default {
   data() {
     return {
       isLoading: false,
-      user: {...userModel},
+      user: {
+        ...userModel,
+        status: {id: 1, label: this.$t('general.enabled')},
+      },
       rules: {
         username: [
           required,
@@ -181,8 +220,10 @@ export default {
           return this.$toast.saveSuccess();
         })
         .then(() => {
-          // go back
           this.onCancel();
+        })
+        .finally(() => {
+          this.isLoading = false;
         });
     },
     validateUserName(user) {
@@ -210,3 +251,26 @@ export default {
   },
 };
 </script>
+
+<style lang="scss" scoped>
+.save-user-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.save-user-subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+.form-section-heading {
+  margin: 0 0 0.65rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #475569;
+}
+</style>

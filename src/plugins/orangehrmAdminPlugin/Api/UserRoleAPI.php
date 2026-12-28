@@ -39,6 +39,7 @@ class UserRoleAPI extends Endpoint implements CrudEndpoint
 {
     public const PARAMETER_DISPLAY_NAME = 'displayName';
     public const PARAMETER_MODULES = 'modules';
+    public const PARAMETER_SCREENS = 'screens';
 
     private ?UserRoleService $userRoleService = null;
 
@@ -91,8 +92,11 @@ class UserRoleAPI extends Endpoint implements CrudEndpoint
         $modules = $this->filterValidModules(
             $this->getRequestParams()->getArray(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_MODULES, [])
         );
+        $screens = $this->filterValidScreens(
+            $this->getRequestParams()->getArray(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_SCREENS, [])
+        );
 
-        $role = $this->getUserRoleService()->createCustomRole($displayName, $modules);
+        $role = $this->getUserRoleService()->createCustomRole($displayName, $modules, $screens);
         return new EndpointResourceResult(ArrayModel::class, $role);
     }
 
@@ -102,6 +106,9 @@ class UserRoleAPI extends Endpoint implements CrudEndpoint
             new ParamRule(self::PARAMETER_DISPLAY_NAME, new Rule(Rules::STRING_TYPE), new Rule(Rules::LENGTH, [1, 100])),
             $this->getValidationDecorator()->notRequiredParamRule(
                 new ParamRule(self::PARAMETER_MODULES, new Rule(Rules::ARRAY_TYPE))
+            ),
+            $this->getValidationDecorator()->notRequiredParamRule(
+                new ParamRule(self::PARAMETER_SCREENS, new Rule(Rules::ARRAY_TYPE))
             )
         );
     }
@@ -151,8 +158,11 @@ class UserRoleAPI extends Endpoint implements CrudEndpoint
         $modules = $this->filterValidModules(
             $this->getRequestParams()->getArray(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_MODULES, [])
         );
+        $screens = $this->filterValidScreens(
+            $this->getRequestParams()->getArray(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_SCREENS, [])
+        );
 
-        $role = $this->getUserRoleService()->updateCustomRole($id, $displayName, $modules);
+        $role = $this->getUserRoleService()->updateCustomRole($id, $displayName, $modules, $screens);
         if ($role === null) {
             throw $this->getBadRequestException('Predefined roles cannot be modified.');
         }
@@ -166,6 +176,9 @@ class UserRoleAPI extends Endpoint implements CrudEndpoint
             new ParamRule(self::PARAMETER_DISPLAY_NAME, new Rule(Rules::STRING_TYPE), new Rule(Rules::LENGTH, [1, 100])),
             $this->getValidationDecorator()->notRequiredParamRule(
                 new ParamRule(self::PARAMETER_MODULES, new Rule(Rules::ARRAY_TYPE))
+            ),
+            $this->getValidationDecorator()->notRequiredParamRule(
+                new ParamRule(self::PARAMETER_SCREENS, new Rule(Rules::ARRAY_TYPE))
             )
         );
     }
@@ -201,5 +214,15 @@ class UserRoleAPI extends Endpoint implements CrudEndpoint
     {
         $valid = array_column(UserRoleService::CONFIGURABLE_MODULES, 'id');
         return array_values(array_intersect($valid, array_map('strval', $modules)));
+    }
+
+    /**
+     * @param mixed[] $screens
+     * @return string[]
+     */
+    private function filterValidScreens(array $screens): array
+    {
+        $valid = array_keys(UserRoleService::CONFIGURABLE_SCREENS);
+        return array_values(array_intersect($valid, array_map('strval', $screens)));
     }
 }

@@ -938,6 +938,15 @@ class BasicUserRoleManager extends AbstractUserRoleManager
     {
         foreach ($this->userRoles as $role) {
             if ($role->getName() === $roleName && !$role->isPredefined()) {
+                if ($module === 'attendance') {
+                    if (
+                        $this->getScreenPermissionService()->getScreenPermissions('attendance', 'viewAttendanceRecord', [$role])->canRead() ||
+                        $this->getScreenPermissionService()->getScreenPermissions('attendance', 'editEmployeeAttendanceRecord', [$role])->canRead()
+                    ) {
+                        return true;
+                    }
+                    continue;
+                }
                 $perm = $this->getScreenPermissionService()->getScreenPermissions($module, 'view' . ucfirst($module) . 'Module', [$role]);
                 if ($perm->canRead()) {
                     return true;
@@ -950,7 +959,7 @@ class BasicUserRoleManager extends AbstractUserRoleManager
     protected function hasCustomRoleAccessForEntity(UserRole $role, string $entityType): bool
     {
         $moduleMap = [
-            Employee::class => ['pim', 'admin', 'leave', 'time', 'payroll', 'claim'],
+            Employee::class => ['pim', 'admin', 'leave', 'time', 'attendance', 'documents', 'punchReport', 'payroll', 'claim'],
             \OrangeHRM\Entity\User::class => ['admin'],
             UserRole::class => ['admin'],
             \OrangeHRM\Entity\Location::class => ['admin', 'pim'],
@@ -964,6 +973,12 @@ class BasicUserRoleManager extends AbstractUserRoleManager
         ];
         $modules = $moduleMap[$entityType] ?? [];
         foreach ($modules as $module) {
+            if ($module === 'attendance') {
+                if ($this->getScreenPermissionService()->getScreenPermissions('attendance', 'viewAttendanceRecord', [$role])->canRead()) {
+                    return true;
+                }
+                continue;
+            }
             $perm = $this->getScreenPermissionService()->getScreenPermissions($module, 'view' . ucfirst($module) . 'Module', [$role]);
             if ($perm->canRead()) {
                 return true;
@@ -1001,6 +1016,17 @@ class BasicUserRoleManager extends AbstractUserRoleManager
 
             if ($roleClass) {
                 $shortcuts = $roleClass->getAccessibleQuickLaunchList($requiredPermissions);
+            } elseif (!$role->isPredefined()) {
+                $screenShortcutMap = [
+                    'leave.assign_leave' => ['leave', 'assignLeave'],
+                    'leave.leave_list' => ['leave', 'viewLeaveList'],
+                    'time.employee_timesheet' => ['time', 'viewEmployeeTimesheet'],
+                ];
+                foreach ($screenShortcutMap as $shortcut => [$module, $screen]) {
+                    if ($this->getScreenPermissionService()->getScreenPermissions($module, $screen, [$role])->canRead()) {
+                        $shortcuts[] = $shortcut;
+                    }
+                }
             }
 
             if (count($shortcuts) > 0) {

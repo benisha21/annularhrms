@@ -19,6 +19,7 @@
 
 namespace OrangeHRM\Admin\Controller;
 
+use OrangeHRM\Admin\Service\UserRoleService;
 use OrangeHRM\Admin\Traits\Service\UserServiceTrait;
 use OrangeHRM\Core\Controller\AbstractVueController;
 use OrangeHRM\Core\Vue\Component;
@@ -51,6 +52,9 @@ class SaveSystemUserController extends AbstractVueController
         }
         $component->addProp(new Prop('is-password-required', Prop::TYPE_BOOLEAN, $isPasswordRequired));
         $component->addProp(new Prop('user-roles', Prop::TYPE_ARRAY, $userRoles));
+        $userRoleService = new UserRoleService();
+        $component->addProp(new Prop('role-details', Prop::TYPE_ARRAY, $userRoleService->getAssignableRolesWithDetails()));
+        $component->addProp(new Prop('permission-tree', Prop::TYPE_ARRAY, $userRoleService->getConfigurablePermissionTree()));
         $this->setComponent($component);
     }
 }

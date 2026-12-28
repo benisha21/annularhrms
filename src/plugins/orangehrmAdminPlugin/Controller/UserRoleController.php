@@ -29,8 +29,10 @@ class UserRoleController extends AbstractVueController
 {
     public function preRender(Request $request): void
     {
+        $service = new UserRoleService();
         $component = new Component('user-role-list');
         $component->addProp(new Prop('available-modules', Prop::TYPE_ARRAY, UserRoleService::CONFIGURABLE_MODULES));
+        $component->addProp(new Prop('permission-tree', Prop::TYPE_ARRAY, $service->getConfigurablePermissionTree()));
         $this->setComponent($component);
     }
 }

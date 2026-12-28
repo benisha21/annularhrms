@@ -19,7 +19,26 @@
 
 <template>
   <div class="orangehrm-background-container">
-    <oxd-table-filter :filter-title="$t('admin.system_users')">
+    <div class="orangehrm-card-container">
+      <div class="users-filter-header">
+        <div>
+          <oxd-text tag="h6" class="orangehrm-main-title">
+            {{ $t('admin.system_users') }}
+          </oxd-text>
+          <p class="users-filter-subtitle">
+            Search users by username, role, employee name, or status — or create
+            a new user account.
+          </p>
+        </div>
+        <oxd-button
+          label="Add User"
+          icon-name="plus"
+          display-type="secondary"
+          @click="onClickAdd"
+        />
+      </div>
+      <oxd-divider />
+
       <oxd-form @submit-valid="filterItems">
         <oxd-form-row>
           <oxd-grid :cols="4" class="orangehrm-full-width-grid">
@@ -70,43 +89,53 @@
           />
         </oxd-form-actions>
       </oxd-form>
-    </oxd-table-filter>
-    <br />
-    <div class="orangehrm-paper-container">
-      <div class="orangehrm-header-container">
-        <oxd-button
-          :label="$t('general.add')"
-          icon-name="plus"
-          display-type="secondary"
-          @click="onClickAdd"
-        />
-      </div>
-      <table-header
-        :selected="checkedItems.length"
-        :total="total"
-        :loading="isLoading"
-        @delete="onClickDeleteSelected"
-      ></table-header>
-      <div class="orangehrm-container">
-        <oxd-card-table
-          v-model:selected="checkedItems"
-          v-model:order="sortDefinition"
-          :headers="headers"
-          :items="items?.data"
-          :selectable="true"
-          :clickable="false"
-          :loading="isLoading"
-          row-decorator="oxd-table-decorator-card"
-        />
-      </div>
-      <div class="orangehrm-bottom-container">
-        <oxd-pagination
-          v-if="showPaginator"
-          v-model:current="currentPage"
-          :length="pages"
-        />
-      </div>
     </div>
+
+    <template v-if="hasSearched">
+      <br />
+      <div class="orangehrm-paper-container">
+        <template v-if="isLoading || total > 0">
+          <table-header
+            :selected="checkedItems.length"
+            :total="total"
+            :loading="isLoading"
+            @delete="onClickDeleteSelected"
+          ></table-header>
+          <div class="orangehrm-container">
+            <oxd-card-table
+              v-model:selected="checkedItems"
+              v-model:order="sortDefinition"
+              :headers="headers"
+              :items="items?.data"
+              :selectable="true"
+              :clickable="false"
+              :loading="isLoading"
+              row-decorator="oxd-table-decorator-card"
+            />
+          </div>
+          <div class="orangehrm-bottom-container">
+            <oxd-pagination
+              v-if="showPaginator"
+              v-model:current="currentPage"
+              :length="pages"
+            />
+          </div>
+        </template>
+        <div v-else class="users-empty-state">
+          <p class="users-empty-title">No matching users found</p>
+          <p class="users-empty-desc">
+            Try clearing your filters or click "+ Add User" to create an
+            account.
+          </p>
+          <oxd-button
+            display-type="ghost"
+            label="Reset Filters"
+            @click="onClickReset"
+          />
+        </div>
+      </div>
+    </template>
+
     <delete-confirmation ref="deleteDialog"></delete-confirmation>
   </div>
 </template>
@@ -181,6 +210,7 @@ export default {
     };
 
     const filters = ref({...defaultFilters});
+    const hasSearched = ref(false);
 
     const {sortDefinition, sortField, sortOrder, onSort} = useSort({
       sortDefinition: defaultSortOrder,
@@ -211,6 +241,7 @@ export default {
     } = usePaginate(http, {
       query: serializedFilters,
       normalizer: userdataNormalizer,
+      prefetch: false,
     });
 
     onSort(execQuery);
@@ -226,6 +257,7 @@ export default {
       execQuery,
       items: response,
       filters,
+      hasSearched,
       sortDefinition,
     };
   },
@@ -329,11 +361,14 @@ export default {
       await this.execQuery();
     },
     async filterItems() {
+      this.hasSearched = true;
+      this.checkedItems = [];
       await this.execQuery();
     },
     onClickReset() {
       this.filters = {...defaultFilters};
-      this.filterItems();
+      this.checkedItems = [];
+      this.hasSearched = false;
     },
     actionsCellRenderer(...[, , , row]) {
       const cellConfig = {
@@ -364,3 +399,37 @@ export default {
   },
 };
 </script>
+
+<style lang="scss" scoped>
+.users-filter-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.users-filter-subtitle {
+  margin: 0.25rem 0 0;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+.users-empty-state {
+  padding: 2.25rem 1.5rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+.users-empty-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+.users-empty-desc {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+</style>

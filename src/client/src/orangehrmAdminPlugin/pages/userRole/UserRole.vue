@@ -21,9 +21,15 @@
   <div class="orangehrm-background-container">
     <div class="orangehrm-paper-container">
       <div class="orangehrm-header-container">
-        <oxd-text tag="h6" class="orangehrm-main-title">User Roles</oxd-text>
+        <div>
+          <oxd-text tag="h6" class="orangehrm-main-title">User Roles</oxd-text>
+          <p class="roles-subtitle">
+            Create custom roles and choose the exact modules and screens each
+            role can access.
+          </p>
+        </div>
         <oxd-button
-          label="Add"
+          label="Add Role"
           icon-name="plus"
           display-type="secondary"
           @click="openCreate"
@@ -50,13 +56,19 @@
 
     <oxd-dialog
       v-if="showModal"
-      :style="{width: '92%', maxWidth: '640px'}"
+      :style="{width: '94%', maxWidth: '820px'}"
       @update:show="showModal = false"
     >
       <div class="orangehrm-modal-header">
-        <oxd-text tag="h6" class="orangehrm-main-title">
-          {{ editingId ? 'Edit User Role' : 'Add User Role' }}
-        </oxd-text>
+        <div>
+          <oxd-text tag="h6" class="orangehrm-main-title">
+            {{ editingId ? 'Edit User Role' : 'Add User Role' }}
+          </oxd-text>
+          <p class="modal-subtitle">
+            Select the screens this role can view and manage (every user also
+            keeps ESS Self-Service).
+          </p>
+        </div>
       </div>
       <oxd-divider />
       <oxd-form :loading="isSaving" @submit-valid="onSave">
@@ -64,29 +76,85 @@
           <oxd-input-field
             v-model="form.displayName"
             label="Role Name"
-            placeholder="e.g. HR Manager, Payroll Manager, Team Lead"
+            placeholder="e.g. HR Manager, Leave Approver, Team Lead"
             :rules="rules.displayName"
             required
           />
         </oxd-form-row>
+
         <oxd-form-row>
-          <oxd-text tag="p" class="role-section-title">
-            Module Permissions (every user also keeps ESS Self-Service)
-          </oxd-text>
-          <div class="role-modules-grid">
+          <div class="permissions-toolbar">
+            <div>
+              <oxd-text tag="p" class="role-section-title">
+                Screen Access Permissions
+              </oxd-text>
+              <span class="permissions-counter">
+                {{ selectedScreensCount }} of {{ totalScreensCount }} screens
+                selected
+              </span>
+            </div>
+            <div class="permissions-toolbar-actions">
+              <button
+                type="button"
+                class="toolbar-link-btn"
+                @click="selectAllScreens(true)"
+              >
+                Select All
+              </button>
+              <span class="toolbar-sep">|</span>
+              <button
+                type="button"
+                class="toolbar-link-btn"
+                @click="selectAllScreens(false)"
+              >
+                Clear All
+              </button>
+            </div>
+          </div>
+
+          <div class="modules-accordion-grid">
             <div
-              v-for="mod in availableModules"
+              v-for="mod in permissionTree"
               :key="mod.id"
-              class="role-module-item"
+              class="module-permission-card"
             >
-              <oxd-switch-input
-                v-model="form.modulesMap[mod.id]"
-                class="role-module-switch"
-              />
-              <span class="role-module-label">{{ mod.label }}</span>
+              <div class="module-card-header">
+                <div class="module-card-title-wrap">
+                  <span class="module-card-title">{{ mod.label }}</span>
+                  <span class="module-count-pill">
+                    {{ countSelectedInModule(mod) }}/{{ mod.screens.length }}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  class="module-toggle-btn"
+                  @click="toggleModuleAll(mod)"
+                >
+                  {{ isModuleFullySelected(mod) ? 'Clear' : 'Select All' }}
+                </button>
+              </div>
+              <div class="module-screens-list">
+                <label
+                  v-for="scr in mod.screens"
+                  :key="scr.key"
+                  class="screen-checkbox-row"
+                  :class="{'is-checked': form.screensMap[scr.key]}"
+                >
+                  <input
+                    v-model="form.screensMap[scr.key]"
+                    type="checkbox"
+                    class="screen-checkbox-input"
+                  />
+                  <div class="screen-text-wrap">
+                    <span class="screen-label">{{ scr.label }}</span>
+                    <span class="screen-desc">{{ scr.description }}</span>
+                  </div>
+                </label>
+              </div>
             </div>
           </div>
         </oxd-form-row>
+
         <oxd-divider />
         <oxd-form-actions>
           <required-text />
@@ -105,8 +173,8 @@
 </template>
 
 <script>
-import {ref} from 'vue';
-import {OxdDialog, OxdSwitchInput} from '@ohrm/oxd';
+import {computed, ref} from 'vue';
+import {OxdDialog} from '@ohrm/oxd';
 import usePaginate from '@ohrm/core/util/composable/usePaginate';
 import {APIService} from '@/core/util/services/api.service';
 import useToast from '@/core/util/composable/useToast';
@@ -120,11 +188,14 @@ export default {
   name: 'UserRoles',
   components: {
     'oxd-dialog': OxdDialog,
-    'oxd-switch-input': OxdSwitchInput,
     'delete-confirmation': DeleteConfirmationDialog,
   },
   props: {
     availableModules: {
+      type: Array,
+      default: () => [],
+    },
+    permissionTree: {
       type: Array,
       default: () => [],
     },
@@ -141,40 +212,110 @@ export default {
     const isSaving = ref(false);
     const deleteDialog = ref(null);
 
-    const buildEmptyMap = (selected = []) => {
+    const screenMetaMap = {};
+    const moduleScreensMap = {};
+    props.permissionTree.forEach((mod) => {
+      moduleScreensMap[mod.id] = (mod.screens || []).map((s) => s.key);
+      (mod.screens || []).forEach((s) => {
+        screenMetaMap[s.key] = {
+          module: mod.id,
+          moduleLabel: mod.label,
+          label: s.label,
+        };
+      });
+    });
+
+    const buildScreensMap = (selectedScreens = [], selectedModules = []) => {
       const map = {};
-      props.availableModules.forEach((m) => {
-        map[m.id] = selected.includes(m.id);
+      const screenSet = new Set(selectedScreens || []);
+      if (screenSet.size === 0 && (selectedModules || []).length > 0) {
+        selectedModules.forEach((modId) => {
+          (moduleScreensMap[modId] || []).forEach((k) => screenSet.add(k));
+        });
+      }
+      props.permissionTree.forEach((mod) => {
+        (mod.screens || []).forEach((scr) => {
+          map[scr.key] = screenSet.has(scr.key);
+        });
       });
       return map;
     };
 
     const form = ref({
       displayName: '',
-      modulesMap: buildEmptyMap([]),
+      screensMap: buildScreensMap([], []),
     });
 
     const rules = {
       displayName: [required, shouldNotExceedCharLength(100)],
     };
 
-    const moduleDisplayNames = {};
-    props.availableModules.forEach((m) => {
-      moduleDisplayNames[m.id] = m.label.split(' (')[0];
-    });
+    const totalScreensCount = computed(() =>
+      props.permissionTree.reduce(
+        (sum, m) => sum + (m.screens || []).length,
+        0,
+      ),
+    );
+
+    const selectedScreensCount = computed(
+      () => Object.values(form.value.screensMap).filter(Boolean).length,
+    );
+
+    const countSelectedInModule = (mod) =>
+      (mod.screens || []).filter((s) => form.value.screensMap[s.key]).length;
+
+    const isModuleFullySelected = (mod) =>
+      (mod.screens || []).length > 0 &&
+      countSelectedInModule(mod) === mod.screens.length;
+
+    const toggleModuleAll = (mod) => {
+      const target = !isModuleFullySelected(mod);
+      (mod.screens || []).forEach((s) => {
+        form.value.screensMap[s.key] = target;
+      });
+    };
+
+    const selectAllScreens = (value) => {
+      props.permissionTree.forEach((mod) => {
+        (mod.screens || []).forEach((s) => {
+          form.value.screensMap[s.key] = value;
+        });
+      });
+    };
+
+    const formatAccessSummary = (item) => {
+      if (item.isPredefined) {
+        return item.name === 'Admin'
+          ? 'All Modules & Screens'
+          : 'ESS Self-Service';
+      }
+      const screens = item.screens || [];
+      if (screens.length === 0) {
+        return 'ESS Self-Service Only';
+      }
+      const grouped = [];
+      props.permissionTree.forEach((mod) => {
+        const picked = (mod.screens || []).filter((s) =>
+          screens.includes(s.key),
+        );
+        if (picked.length === 0) return;
+        if (picked.length === mod.screens.length) {
+          grouped.push(`${mod.label} (All)`);
+        } else {
+          grouped.push(
+            `${mod.label}: ${picked.map((s) => s.label).join(', ')}`,
+          );
+        }
+      });
+      return grouped.join(' | ');
+    };
 
     const {total, response, isLoading, execQuery} = usePaginate(http, {
       normalizer: (data) =>
         data.map((item) => ({
           ...item,
           typeLabel: item.isPredefined ? 'System (Predefined)' : 'Custom',
-          modulesLabel: item.isPredefined
-            ? item.name === 'Admin'
-              ? 'All Modules'
-              : 'ESS Self-Service'
-            : (item.modules || []).length > 0
-            ? item.modules.map((m) => moduleDisplayNames[m] || m).join(', ')
-            : 'ESS Self-Service Only',
+          modulesLabel: formatAccessSummary(item),
           isSelectable: !item.isPredefined && item.userCount === 0,
         })),
     });
@@ -183,7 +324,7 @@ export default {
       editingId.value = null;
       form.value = {
         displayName: '',
-        modulesMap: buildEmptyMap([]),
+        screensMap: buildScreensMap([], []),
       };
       showModal.value = true;
     };
@@ -199,19 +340,32 @@ export default {
       editingId.value = item.id;
       form.value = {
         displayName: item.displayName,
-        modulesMap: buildEmptyMap(item.modules || []),
+        screensMap: buildScreensMap(item.screens || [], item.modules || []),
       };
       showModal.value = true;
     };
 
     const onSave = () => {
-      isSaving.value = true;
-      const modules = Object.keys(form.value.modulesMap).filter(
-        (key) => form.value.modulesMap[key],
+      const screens = Object.keys(form.value.screensMap).filter(
+        (key) => form.value.screensMap[key],
       );
+      if (screens.length === 0) {
+        toast.warn({
+          title: 'Select Screen Access',
+          message: 'Please select at least one screen for this role.',
+        });
+        return;
+      }
+      const modules = Array.from(
+        new Set(
+          screens.map((key) => screenMetaMap[key]?.module).filter(Boolean),
+        ),
+      );
+      isSaving.value = true;
       const payload = {
         displayName: form.value.displayName.trim(),
         modules,
+        screens,
       };
       const req = editingId.value
         ? http.update(editingId.value, payload)
@@ -322,16 +476,16 @@ export default {
         name: 'displayName',
         slot: 'title',
         title: 'Role Name',
-        style: {flex: 1.3},
+        style: {flex: 1.1},
       },
-      {name: 'typeLabel', title: 'Type', style: {flex: 1}},
-      {name: 'modulesLabel', title: 'Modules Access', style: {flex: 2.2}},
-      {name: 'userCount', title: 'Users', style: {flex: 0.6}},
+      {name: 'typeLabel', title: 'Type', style: {flex: 0.9}},
+      {name: 'modulesLabel', title: 'Screen Access', style: {flex: 2.6}},
+      {name: 'userCount', title: 'Users', style: {flex: 0.5}},
       {
         name: 'actions',
         slot: 'action',
         title: 'Actions',
-        style: {flex: 0.8},
+        style: {flex: 0.7},
         cellType: 'oxd-table-cell-actions',
         cellRenderer: actionsCellRenderer,
       },
@@ -349,6 +503,12 @@ export default {
       form,
       rules,
       deleteDialog,
+      totalScreensCount,
+      selectedScreensCount,
+      countSelectedInModule,
+      isModuleFullySelected,
+      toggleModuleAll,
+      selectAllScreens,
       openCreate,
       onSave,
       onClickDeleteSelected,
@@ -358,33 +518,143 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.role-section-title {
-  font-size: 0.82rem;
-  font-weight: 700;
+.roles-subtitle,
+.modal-subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+.permissions-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  width: 100%;
   margin-bottom: 0.75rem;
 }
-.role-modules-grid {
+.role-section-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+.permissions-counter {
+  font-size: 0.75rem;
+  color: #475569;
+}
+.permissions-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.toolbar-link-btn,
+.module-toggle-btn {
+  background: transparent;
+  border: none;
+  padding: 0.15rem 0.35rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--oxd-primary-one-color, #0ea5e9);
+  cursor: pointer;
+  &:hover {
+    text-decoration: underline;
+  }
+}
+.toolbar-sep {
+  color: #cbd5e1;
+  font-size: 0.75rem;
+}
+.modules-accordion-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 0.85rem 1.25rem;
+  gap: 0.85rem;
   width: 100%;
-  margin-bottom: 0.5rem;
-  @media (max-width: 640px) {
+  max-height: 410px;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+  @media (max-width: 720px) {
     grid-template-columns: 1fr;
   }
 }
-.role-module-item {
+.module-permission-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 0.65rem;
+  background: #f8fafc;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.module-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 0.45rem;
+}
+.module-card-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.module-card-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+.module-count-pill {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #0369a1;
+  background: #e0f2fe;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+}
+.module-screens-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.screen-checkbox-row {
   display: flex;
   align-items: flex-start;
-  gap: 0.65rem;
-  padding: 0.25rem 0;
+  gap: 0.55rem;
+  padding: 0.42rem 0.55rem;
+  border-radius: 0.45rem;
+  border: 1px solid transparent;
+  background: #ffffff;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  &:hover {
+    border-color: #cbd5e1;
+  }
+  &.is-checked {
+    border-color: #7dd3fc;
+    background: #f0f9ff;
+  }
 }
-.role-module-switch {
-  margin-top: 0.12rem;
+.screen-checkbox-input {
+  margin-top: 0.2rem;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--oxd-primary-one-color, #0ea5e9);
+  cursor: pointer;
   flex-shrink: 0;
 }
-.role-module-label {
-  font-size: 0.82rem;
-  line-height: 1.35;
+.screen-text-wrap {
+  display: flex;
+  flex-direction: column;
+}
+.screen-label {
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: #1e293b;
+  line-height: 1.25;
+}
+.screen-desc {
+  font-size: 0.71rem;
+  color: #64748b;
+  line-height: 1.3;
 }
 </style>
