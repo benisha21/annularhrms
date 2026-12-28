@@ -343,14 +343,18 @@ AND NOT EXISTS (
 
 -- 9. Menus (Side panel & Topbar)
 UPDATE `ohrm_menu_item` SET `menu_title` = 'Employee Details' WHERE `menu_title` = 'PIM' AND `level` = 1;
+UPDATE `ohrm_menu_item` SET `order_hint` = 10 WHERE `menu_title` = 'Dashboard' AND `level` = 1;
+UPDATE `ohrm_menu_item` SET `order_hint` = 20 WHERE `menu_title` = 'Admin' AND `level` = 1;
+UPDATE `ohrm_menu_item` SET `order_hint` = 30 WHERE `menu_title` = 'Employee Details' AND `level` = 1;
 
 -- Side panel: Punch Report
 SET @scr_punch_mod := (SELECT `id` FROM `ohrm_screen` WHERE `module_id` = @mod_punch AND `action_url` = 'viewPunchReportModule' LIMIT 1);
 SET @scr_punch_daily := (SELECT `id` FROM `ohrm_screen` WHERE `module_id` = @mod_punch AND `action_url` = 'viewDailyPunchReport' LIMIT 1);
 
 INSERT INTO `ohrm_menu_item` (`menu_title`, `screen_id`, `parent_id`, `level`, `order_hint`, `status`, `additional_params`)
-SELECT 'Punch Report', @scr_punch_mod, NULL, 1, 45, 1, '{"icon":"attendance"}'
+SELECT 'Punch Report', @scr_punch_mod, NULL, 1, 710, 1, '{"icon":"attendance"}'
 WHERE NOT EXISTS (SELECT 1 FROM `ohrm_menu_item` WHERE `menu_title` = 'Punch Report' AND `level` = 1);
+UPDATE `ohrm_menu_item` SET `order_hint` = 710 WHERE `menu_title` = 'Punch Report' AND `level` = 1;
 
 SET @menu_punch := (SELECT `id` FROM `ohrm_menu_item` WHERE `menu_title` = 'Punch Report' AND `level` = 1 LIMIT 1);
 INSERT INTO `ohrm_menu_item` (`menu_title`, `screen_id`, `parent_id`, `level`, `order_hint`, `status`, `additional_params`)
@@ -364,8 +368,9 @@ SET @scr_docs_manage := (SELECT `id` FROM `ohrm_screen` WHERE `module_id` = @mod
 SET @scr_docs_my := (SELECT `id` FROM `ohrm_screen` WHERE `module_id` = @mod_docs AND `action_url` = 'myDocuments' LIMIT 1);
 
 INSERT INTO `ohrm_menu_item` (`menu_title`, `screen_id`, `parent_id`, `level`, `order_hint`, `status`, `additional_params`)
-SELECT 'Documents', @scr_docs_mod, NULL, 1, 46, 1, '{"icon":"newspaper"}'
+SELECT 'Documents', @scr_docs_mod, NULL, 1, 720, 1, '{"icon":"newspaper"}'
 WHERE NOT EXISTS (SELECT 1 FROM `ohrm_menu_item` WHERE `menu_title` = 'Documents' AND `level` = 1);
+UPDATE `ohrm_menu_item` SET `order_hint` = 720 WHERE `menu_title` = 'Documents' AND `level` = 1;
 
 SET @menu_docs := (SELECT `id` FROM `ohrm_menu_item` WHERE `menu_title` = 'Documents' AND `level` = 1 LIMIT 1);
 INSERT INTO `ohrm_menu_item` (`menu_title`, `screen_id`, `parent_id`, `level`, `order_hint`, `status`, `additional_params`)
@@ -385,8 +390,9 @@ SET @scr_pay_comp := (SELECT `id` FROM `ohrm_screen` WHERE `module_id` = @mod_pa
 SET @scr_pay_my := (SELECT `id` FROM `ohrm_screen` WHERE `module_id` = @mod_payroll AND `action_url` = 'myPayslips' LIMIT 1);
 
 INSERT INTO `ohrm_menu_item` (`menu_title`, `screen_id`, `parent_id`, `level`, `order_hint`, `status`, `additional_params`)
-SELECT 'Payroll', @scr_pay_mod, NULL, 1, 47, 1, '{"icon":"claim"}'
+SELECT 'Payroll', @scr_pay_mod, NULL, 1, 730, 1, '{"icon":"claim"}'
 WHERE NOT EXISTS (SELECT 1 FROM `ohrm_menu_item` WHERE `menu_title` = 'Payroll' AND `level` = 1);
+UPDATE `ohrm_menu_item` SET `order_hint` = 730 WHERE `menu_title` = 'Payroll' AND `level` = 1;
 
 SET @menu_pay := (SELECT `id` FROM `ohrm_menu_item` WHERE `menu_title` = 'Payroll' AND `level` = 1 LIMIT 1);
 INSERT INTO `ohrm_menu_item` (`menu_title`, `screen_id`, `parent_id`, `level`, `order_hint`, `status`, `additional_params`)
