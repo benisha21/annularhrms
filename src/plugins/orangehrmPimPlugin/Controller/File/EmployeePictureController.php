@@ -71,6 +71,7 @@ class EmployeePictureController extends AbstractFileController
 
         $publicPath = Config::get(Config::PUBLIC_DIR);
         $response = $this->getFileResponse(realpath($publicPath . '/images/default-photo.png'));
+        $response->headers->set('X-Is-Default-Photo', '1');
         $response->setAutoEtag();
         $this->setCommonHeaders($response, "image/png");
         $response->isNotModified($request);

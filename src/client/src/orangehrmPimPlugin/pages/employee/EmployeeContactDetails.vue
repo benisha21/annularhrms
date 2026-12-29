@@ -19,27 +19,24 @@
 
 <template>
   <edit-employee-layout :employee-id="empNumber" screen="contact">
-    <div class="orangehrm-horizontal-padding orangehrm-vertical-padding">
-      <div class="emp-section-header">
-        <oxd-text tag="h6" class="orangehrm-main-title">{{
-          $t('pim.contact_details')
-        }}</oxd-text>
-        <button
-          v-if="!isEditMode && hasUpdatePermissions"
-          type="button"
-          class="emp-inline-edit-btn"
-          @click="setEditMode(true)"
-        >
-          <span>Edit Contact Details</span>
-        </button>
-      </div>
-      <oxd-divider />
-
-      <div v-if="!isEditMode" class="emp-view-sections">
+    <div class="emp-tab-canvas">
+      <div v-if="!isEditMode" class="emp-two-col-cards">
         <div class="emp-view-card">
-          <h6 class="emp-view-card-title">
-            {{ $t('general.email') }} &amp; {{ $t('pim.telephone') }}
-          </h6>
+          <div class="emp-card-head">
+            <div class="emp-card-head-left">
+              <span class="emp-card-icon --blue">
+                <oxd-icon name="telephone" />
+              </span>
+              <div>
+                <h6 class="emp-view-card-title">
+                  {{ $t('general.email') }} &amp; {{ $t('pim.telephone') }}
+                </h6>
+                <p class="emp-view-card-sub">
+                  Primary emails and direct contact numbers
+                </p>
+              </div>
+            </div>
+          </div>
           <div class="emp-view-grid">
             <div class="emp-view-item">
               <span class="emp-view-label">{{ $t('general.work_email') }}</span>
@@ -92,7 +89,19 @@
         </div>
 
         <div class="emp-view-card">
-          <h6 class="emp-view-card-title">{{ $t('admin.address') }}</h6>
+          <div class="emp-card-head">
+            <div class="emp-card-head-left">
+              <span class="emp-card-icon --emerald">
+                <oxd-icon name="geo-alt" />
+              </span>
+              <div>
+                <h6 class="emp-view-card-title">{{ $t('admin.address') }}</h6>
+                <p class="emp-view-card-sub">
+                  Street address, city, state, postal code, and country
+                </p>
+              </div>
+            </div>
+          </div>
           <div class="emp-view-grid">
             <div class="emp-view-item">
               <span class="emp-view-label">{{ $t('pim.street1') }}</span>
@@ -153,121 +162,136 @@
         </div>
       </div>
 
-      <oxd-form v-else :loading="isLoading" @submit-valid="onSave">
-        <oxd-text class="orangehrm-sub-title" tag="h6">{{
-          $t('admin.address')
-        }}</oxd-text>
-        <oxd-divider />
-        <oxd-form-row>
-          <oxd-grid :cols="3" class="orangehrm-full-width-grid">
-            <oxd-grid-item>
-              <oxd-input-field
-                v-model="contact.street1"
-                :label="$t('pim.street1')"
-                :rules="rules.street1"
-              />
-            </oxd-grid-item>
-            <oxd-grid-item>
-              <oxd-input-field
-                v-model="contact.street2"
-                :label="$t('pim.street2')"
-                :rules="rules.street2"
-              />
-            </oxd-grid-item>
-            <oxd-grid-item>
-              <oxd-input-field
-                v-model="contact.city"
-                :label="$t('general.city')"
-                :rules="rules.city"
-              />
-            </oxd-grid-item>
-            <oxd-grid-item>
-              <oxd-input-field
-                v-model="contact.province"
-                :label="$t('general.state_province')"
-                :rules="rules.province"
-              />
-            </oxd-grid-item>
-            <oxd-grid-item>
-              <oxd-input-field
-                v-model="contact.zipCode"
-                :label="$t('general.zip_postal_code')"
-                :rules="rules.zipCode"
-              />
-            </oxd-grid-item>
-            <oxd-grid-item>
-              <searchable-select
-                v-model="contact.countryCode"
-                :label="$t('general.country')"
-                :options="countries"
-              />
-            </oxd-grid-item>
-          </oxd-grid>
-        </oxd-form-row>
+      <div v-else class="emp-edit-card">
+        <div class="emp-card-head">
+          <div class="emp-card-head-left">
+            <span class="emp-card-icon --blue">
+              <oxd-icon name="pencil-fill" />
+            </span>
+            <div>
+              <h6 class="emp-view-card-title">Edit Contact Details</h6>
+              <p class="emp-view-card-sub">
+                Update address, telephone numbers, and email addresses
+              </p>
+            </div>
+          </div>
+        </div>
+        <oxd-form :loading="isLoading" @submit-valid="onSave">
+          <oxd-text class="orangehrm-sub-title" tag="h6">{{
+            $t('admin.address')
+          }}</oxd-text>
+          <oxd-divider />
+          <oxd-form-row>
+            <oxd-grid :cols="3" class="orangehrm-full-width-grid">
+              <oxd-grid-item>
+                <oxd-input-field
+                  v-model="contact.street1"
+                  :label="$t('pim.street1')"
+                  :rules="rules.street1"
+                />
+              </oxd-grid-item>
+              <oxd-grid-item>
+                <oxd-input-field
+                  v-model="contact.street2"
+                  :label="$t('pim.street2')"
+                  :rules="rules.street2"
+                />
+              </oxd-grid-item>
+              <oxd-grid-item>
+                <oxd-input-field
+                  v-model="contact.city"
+                  :label="$t('general.city')"
+                  :rules="rules.city"
+                />
+              </oxd-grid-item>
+              <oxd-grid-item>
+                <oxd-input-field
+                  v-model="contact.province"
+                  :label="$t('general.state_province')"
+                  :rules="rules.province"
+                />
+              </oxd-grid-item>
+              <oxd-grid-item>
+                <oxd-input-field
+                  v-model="contact.zipCode"
+                  :label="$t('general.zip_postal_code')"
+                  :rules="rules.zipCode"
+                />
+              </oxd-grid-item>
+              <oxd-grid-item>
+                <searchable-select
+                  v-model="contact.countryCode"
+                  :label="$t('general.country')"
+                  :options="countries"
+                />
+              </oxd-grid-item>
+            </oxd-grid>
+          </oxd-form-row>
 
-        <oxd-text class="orangehrm-sub-title" tag="h6">{{
-          $t('pim.telephone')
-        }}</oxd-text>
-        <oxd-divider />
-        <oxd-form-row>
-          <oxd-grid :cols="3" class="orangehrm-full-width-grid">
-            <oxd-grid-item>
-              <oxd-input-field
-                v-model.trim="contact.homeTelephone"
-                :label="$t('pim.home')"
-                :rules="rules.homeTelephone"
-              />
-            </oxd-grid-item>
-            <oxd-grid-item>
-              <oxd-input-field
-                v-model.trim="contact.mobile"
-                :label="$t('general.mobile')"
-                :rules="rules.mobile"
-              />
-            </oxd-grid-item>
-            <oxd-grid-item>
-              <oxd-input-field
-                v-model.trim="contact.workTelephone"
-                :label="$t('pim.work')"
-                :rules="rules.workTelephone"
-              />
-            </oxd-grid-item>
-          </oxd-grid>
-        </oxd-form-row>
+          <oxd-text class="orangehrm-sub-title" tag="h6">{{
+            $t('pim.telephone')
+          }}</oxd-text>
+          <oxd-divider />
+          <oxd-form-row>
+            <oxd-grid :cols="3" class="orangehrm-full-width-grid">
+              <oxd-grid-item>
+                <oxd-input-field
+                  v-model.trim="contact.homeTelephone"
+                  :label="$t('pim.home')"
+                  :rules="rules.homeTelephone"
+                />
+              </oxd-grid-item>
+              <oxd-grid-item>
+                <oxd-input-field
+                  v-model.trim="contact.mobile"
+                  :label="$t('general.mobile')"
+                  :rules="rules.mobile"
+                />
+              </oxd-grid-item>
+              <oxd-grid-item>
+                <oxd-input-field
+                  v-model.trim="contact.workTelephone"
+                  :label="$t('pim.work')"
+                  :rules="rules.workTelephone"
+                />
+              </oxd-grid-item>
+            </oxd-grid>
+          </oxd-form-row>
 
-        <oxd-text class="orangehrm-sub-title" tag="h6">{{
-          $t('general.email')
-        }}</oxd-text>
-        <oxd-divider />
-        <oxd-form-row>
-          <oxd-grid :cols="2" class="orangehrm-full-width-grid">
-            <oxd-grid-item>
-              <oxd-input-field
-                v-model="contact.workEmail"
-                :label="$t('general.work_email')"
-                :rules="rules.workEmail"
-              />
-            </oxd-grid-item>
-            <oxd-grid-item>
-              <oxd-input-field
-                v-model="contact.otherEmail"
-                :label="$t('general.other_email')"
-                :rules="rules.otherEmail"
-              />
-            </oxd-grid-item>
-          </oxd-grid>
-        </oxd-form-row>
+          <oxd-text class="orangehrm-sub-title" tag="h6">{{
+            $t('general.email')
+          }}</oxd-text>
+          <oxd-divider />
+          <oxd-form-row>
+            <oxd-grid :cols="2" class="orangehrm-full-width-grid">
+              <oxd-grid-item>
+                <oxd-input-field
+                  v-model="contact.workEmail"
+                  :label="$t('general.work_email')"
+                  :rules="rules.workEmail"
+                />
+              </oxd-grid-item>
+              <oxd-grid-item>
+                <oxd-input-field
+                  v-model="contact.otherEmail"
+                  :label="$t('general.other_email')"
+                  :rules="rules.otherEmail"
+                />
+              </oxd-grid-item>
+            </oxd-grid>
+          </oxd-form-row>
 
-        <oxd-divider />
-        <oxd-form-actions>
-          <oxd-button
-            display-type="ghost"
-            :label="$t('general.cancel')"
-            @click="setEditMode(false)"
-          />
-          <submit-button />
-        </oxd-form-actions>
-      </oxd-form>
+          <oxd-divider />
+          <oxd-form-actions>
+            <oxd-button
+              display-type="ghost"
+              :label="$t('general.cancel')"
+              @click="setEditMode(false)"
+            />
+            <submit-button />
+          </oxd-form-actions>
+        </oxd-form>
+      </div>
     </div>
   </edit-employee-layout>
 </template>
@@ -281,7 +305,7 @@ import {
   validPhoneNumberFormat,
   validEmailFormat,
 } from '@ohrm/core/util/validation/rules';
-import {promiseDebounce} from '@ohrm/oxd';
+import {OxdIcon, promiseDebounce} from '@ohrm/oxd';
 
 const contactDetailsModel = {
   street1: '',
@@ -299,6 +323,7 @@ const contactDetailsModel = {
 
 export default {
   components: {
+    'oxd-icon': OxdIcon,
     'edit-employee-layout': EditEmployeeLayout,
   },
 

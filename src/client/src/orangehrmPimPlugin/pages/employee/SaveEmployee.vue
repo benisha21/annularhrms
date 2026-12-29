@@ -19,129 +19,171 @@
 
 <template>
   <div class="orangehrm-background-container">
-    <div class="orangehrm-card-container">
-      <oxd-text tag="h6" class="orangehrm-main-title">
-        {{ $t('general.add_employee') }}
-      </oxd-text>
-      <oxd-divider />
-
-      <oxd-form :loading="isLoading" @submit-valid="onSave">
-        <div class="orangehrm-employee-container">
-          <div class="orangehrm-employee-image">
-            <profile-image-input
-              v-model="employee.empPicture"
-              :rules="rules.empPicture"
-              :img-src="profilePicUrl"
-            />
+    <div class="orangehrm-card-container emp-add-card">
+      <div class="emp-add-header">
+        <div class="emp-add-header-left">
+          <button type="button" class="emp-add-back-btn" @click="onCancel">
+            <oxd-icon name="arrow-left" class="emp-add-back-icon" />
+            <span>Back to Directory</span>
+          </button>
+          <div>
+            <h5 class="emp-add-title">{{ $t('general.add_employee') }}</h5>
+            <p class="emp-add-sub">
+              Create an employee profile and optionally assign login credentials
+              and role permissions
+            </p>
           </div>
-          <div class="orangehrm-employee-form">
-            <oxd-form-row>
-              <oxd-grid :cols="1" class="orangehrm-full-width-grid">
-                <oxd-grid-item>
-                  <full-name-input
-                    v-model:firstName="employee.firstName"
-                    v-model:middleName="employee.middleName"
-                    v-model:lastName="employee.lastName"
-                    :rules="rules"
-                  />
-                </oxd-grid-item>
-              </oxd-grid>
+        </div>
+      </div>
 
+      <oxd-form
+        :loading="isLoading"
+        class="emp-add-body"
+        @submit-valid="onSave"
+      >
+        <div class="emp-view-card">
+          <div class="emp-card-head">
+            <div class="emp-card-head-left">
+              <span class="emp-card-icon --blue">
+                <oxd-icon name="person-plus" />
+              </span>
+              <div>
+                <h6 class="emp-view-card-title">Employee Identity</h6>
+                <p class="emp-view-card-sub">
+                  Full legal name, employee ID, and profile photo
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="orangehrm-employee-container">
+            <div class="orangehrm-employee-image">
+              <profile-image-input
+                v-model="employee.empPicture"
+                :rules="rules.empPicture"
+                :img-src="profilePicUrl"
+              />
+            </div>
+            <div class="orangehrm-employee-form">
+              <oxd-form-row>
+                <oxd-grid :cols="1" class="orangehrm-full-width-grid">
+                  <oxd-grid-item>
+                    <full-name-input
+                      v-model:firstName="employee.firstName"
+                      v-model:middleName="employee.middleName"
+                      v-model:lastName="employee.lastName"
+                      :rules="rules"
+                    />
+                  </oxd-grid-item>
+                </oxd-grid>
+
+                <oxd-grid :cols="2" class="orangehrm-full-width-grid">
+                  <oxd-grid-item>
+                    <oxd-input-field
+                      v-model="employee.employeeId"
+                      :label="$t('general.employee_id')"
+                      :rules="rules.employeeId"
+                    />
+                  </oxd-grid-item>
+                </oxd-grid>
+              </oxd-form-row>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="canAssignUserRole" class="emp-view-card emp-add-login-card">
+          <div class="emp-card-head emp-add-login-head">
+            <div class="emp-card-head-left">
+              <span class="emp-card-icon --indigo">
+                <oxd-icon name="shield-lock" />
+              </span>
+              <div>
+                <h6 class="emp-view-card-title">
+                  {{ $t('pim.create_login_details') }}
+                </h6>
+                <p class="emp-view-card-sub">
+                  Enable login access and select a role for this employee
+                </p>
+              </div>
+            </div>
+            <oxd-switch-input v-model="createLogin" />
+          </div>
+
+          <template v-if="createLogin">
+            <oxd-form-row>
               <oxd-grid :cols="2" class="orangehrm-full-width-grid">
                 <oxd-grid-item>
                   <oxd-input-field
-                    v-model="employee.employeeId"
-                    :label="$t('general.employee_id')"
-                    :rules="rules.employeeId"
+                    v-model="user.username"
+                    :label="$t('general.username')"
+                    :rules="rules.username"
+                    required
+                    autocomplete="off"
+                  />
+                </oxd-grid-item>
+
+                <oxd-grid-item>
+                  <oxd-input-field
+                    v-model="user.role"
+                    type="select"
+                    :label="$t('general.user_role')"
+                    :rules="rules.role"
+                    :options="userRoles"
+                    required
                   />
                 </oxd-grid-item>
               </oxd-grid>
             </oxd-form-row>
-            <template v-if="canAssignUserRole">
-              <oxd-divider />
-              <oxd-form-row class="user-form-header">
-                <oxd-text class="user-form-header-text" tag="p">
-                  {{ $t('pim.create_login_details') }}
-                </oxd-text>
-                <oxd-switch-input v-model="createLogin" />
-              </oxd-form-row>
 
-              <template v-if="createLogin">
-                <oxd-form-row>
-                  <oxd-grid :cols="2" class="orangehrm-full-width-grid">
-                    <oxd-grid-item>
-                      <oxd-input-field
-                        v-model="user.username"
-                        :label="$t('general.username')"
-                        :rules="rules.username"
-                        required
-                        autocomplete="off"
-                      />
-                    </oxd-grid-item>
+            <role-access-preview
+              :role-id="user.role?.id"
+              :role-details="roleDetails"
+              :permission-tree="permissionTree"
+            />
 
-                    <oxd-grid-item>
-                      <oxd-input-field
-                        v-model="user.role"
-                        type="select"
-                        :label="$t('general.user_role')"
-                        :rules="rules.role"
-                        :options="userRoles"
-                        required
-                      />
-                    </oxd-grid-item>
-                  </oxd-grid>
-                </oxd-form-row>
+            <oxd-form-row>
+              <oxd-grid :cols="2" class="orangehrm-full-width-grid">
+                <oxd-grid-item>
+                  <oxd-input-group
+                    :label="$t('general.status')"
+                    :classes="{wrapper: '--status-grouped-field'}"
+                  >
+                    <oxd-input-field
+                      v-model="user.status"
+                      type="radio"
+                      :option-label="$t('general.enabled')"
+                      value="1"
+                    />
+                    <oxd-input-field
+                      v-model="user.status"
+                      type="radio"
+                      :option-label="$t('general.disabled')"
+                      value="2"
+                    />
+                  </oxd-input-group>
+                </oxd-grid-item>
+              </oxd-grid>
+            </oxd-form-row>
 
-                <role-access-preview
-                  :role-id="user.role?.id"
-                  :role-details="roleDetails"
-                  :permission-tree="permissionTree"
-                />
-
-                <oxd-form-row>
-                  <oxd-grid :cols="2" class="orangehrm-full-width-grid">
-                    <oxd-grid-item>
-                      <oxd-input-group
-                        :label="$t('general.status')"
-                        :classes="{wrapper: '--status-grouped-field'}"
-                      >
-                        <oxd-input-field
-                          v-model="user.status"
-                          type="radio"
-                          :option-label="$t('general.enabled')"
-                          value="1"
-                        />
-                        <oxd-input-field
-                          v-model="user.status"
-                          type="radio"
-                          :option-label="$t('general.disabled')"
-                          value="2"
-                        />
-                      </oxd-input-group>
-                    </oxd-grid-item>
-                  </oxd-grid>
-                </oxd-form-row>
-
-                <password-input
-                  v-model:password="user.password"
-                  v-model:passwordConfirm="user.passwordConfirm"
-                  :is-password-required="isPasswordRequired"
-                />
-              </template>
-            </template>
-          </div>
+            <password-input
+              v-model:password="user.password"
+              v-model:passwordConfirm="user.passwordConfirm"
+              :is-password-required="isPasswordRequired"
+            />
+          </template>
         </div>
 
-        <oxd-divider />
-        <oxd-form-actions>
+        <div class="emp-add-actions">
           <required-text />
-          <oxd-button
-            display-type="ghost"
-            :label="$t('general.cancel')"
-            @click="onCancel"
-          />
-          <submit-button />
-        </oxd-form-actions>
+          <div class="emp-add-action-btns">
+            <oxd-button
+              display-type="ghost"
+              :label="$t('general.cancel')"
+              @click="onCancel"
+            />
+            <submit-button />
+          </div>
+        </div>
       </oxd-form>
     </div>
   </div>
@@ -162,7 +204,7 @@ import {
   shouldNotLessThanCharLength,
   validFileTypes,
 } from '@ohrm/core/util/validation/rules';
-import {OxdSwitchInput} from '@ohrm/oxd';
+import {OxdIcon, OxdSwitchInput} from '@ohrm/oxd';
 import useServerValidation from '@/core/util/composable/useServerValidation';
 
 const defaultPic = `${window.appGlobal.publicPath}/images/default-photo.png`;
@@ -186,6 +228,7 @@ const userModel = {
 
 export default {
   components: {
+    'oxd-icon': OxdIcon,
     'oxd-switch-input': OxdSwitchInput,
     'profile-image-input': ProfileImageInput,
     'full-name-input': FullNameInput,
@@ -356,3 +399,105 @@ export default {
 </script>
 
 <style src="./employee.scss" lang="scss" scoped></style>
+
+<style lang="scss" scoped>
+.emp-add-card {
+  padding: 0;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.emp-add-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 55%, #f8fafc 100%);
+  border-top: 3px solid #0284c7;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.emp-add-header-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.emp-add-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.46rem 0.9rem;
+  border-radius: 9px;
+  border: 1px solid #dbeafe;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.16s ease;
+
+  &:hover {
+    background: #f0f9ff;
+    border-color: #7dd3fc;
+    color: #0284c7;
+  }
+}
+
+.emp-add-back-icon {
+  font-size: 13px;
+  color: #0284c7;
+}
+
+.emp-add-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.emp-add-sub {
+  margin: 0.15rem 0 0;
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+.emp-add-body {
+  padding: 1.35rem 1.5rem;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.emp-add-login-head {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.emp-add-login-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.emp-add-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 0.25rem;
+}
+
+.emp-add-action-btns {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+</style>

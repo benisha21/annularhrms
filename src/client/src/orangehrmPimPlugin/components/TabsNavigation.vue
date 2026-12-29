@@ -29,7 +29,9 @@
         :class="{'orangehrm-tabs-item': true, '--active': tab.active}"
         :href="getTabUrl(tab.url)"
       >
-        <oxd-icon :name="getTabIcon(tab.name)" class="orangehrm-tabs-icon" />
+        <span class="orangehrm-tabs-icon-badge">
+          <oxd-icon :name="getTabIcon(tab.name)" class="orangehrm-tabs-icon" />
+        </span>
         <span>{{ tab.name }}</span>
       </a>
     </div>
@@ -90,77 +92,60 @@ export default {
     display: flex;
   }
   &-item {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 0.55rem;
-    height: 38px;
-    line-height: 38px;
-    padding: 0 0.9rem;
-    border-radius: 8px;
-    flex: 100%;
-    color: #475569;
+    gap: 0.5rem;
+    height: 46px;
+    padding: 0 0.95rem;
+    color: #64748b;
     text-decoration: none;
     font-size: 13px;
     font-family: $oxd-font-family;
-    font-weight: 400;
-    transition: all 0.15s ease;
-    @include oxd-respond-to('xs') {
-      margin-right: 0.25rem;
-      background-color: $oxd-background-pastel-white-color;
-      white-space: nowrap;
-      &.--active,
-      &:hover {
-        background-color: $oxd-primary-one-color;
-        color: $oxd-white-color;
-        font-weight: 500;
-      }
-    }
-    @include oxd-respond-to('md') {
-      margin-right: unset;
-      margin-bottom: 0.25rem;
-      background-color: unset;
-      white-space: nowrap;
-      &.--active {
+    font-weight: 500;
+    white-space: nowrap;
+    border-bottom: 2.5px solid transparent;
+    transition: color 0.16s ease, border-color 0.16s ease,
+      background-color 0.16s ease;
+
+    &.--active {
+      color: #0284c7;
+      border-bottom-color: #0284c7;
+      font-weight: 600;
+      .orangehrm-tabs-icon-badge {
         background-color: #e0f2fe;
         color: #0284c7;
-        font-weight: 500;
       }
-      &:hover {
-        background-color: #f1f5f9;
+    }
+
+    &:not(.--active):hover {
+      color: #0f172a;
+      background-color: #f8fafc;
+      .orangehrm-tabs-icon-badge {
         color: #0f172a;
       }
     }
   }
+  &-icon-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background-color: #f1f5f9;
+    color: #64748b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.16s ease;
+  }
   &-icon {
-    font-size: 14px;
+    font-size: 12.5px;
     flex-shrink: 0;
   }
-  @include oxd-respond-to('xs') {
-    flex-direction: row;
-    overflow: auto hidden;
-    padding-bottom: 6px;
-    padding-right: 1.5rem;
-    -webkit-mask-image: linear-gradient(
-      to right,
-      #000 0%,
-      #000 calc(100% - 28px),
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      to right,
-      #000 0%,
-      #000 calc(100% - 28px),
-      transparent 100%
-    );
-  }
-  @include oxd-respond-to('md') {
-    flex-direction: column;
-    overflow: visible;
-    padding-bottom: unset;
-    padding-right: unset;
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
+  flex-direction: row;
+  overflow-x: auto;
+  overflow-y: hidden;
+  gap: 0.25rem;
   @include oxd-scrollbar();
 }
 </style>

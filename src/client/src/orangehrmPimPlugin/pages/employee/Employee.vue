@@ -19,66 +19,180 @@
 
 <template>
   <div class="emp-page">
-    <!-- Top Header Bar -->
-    <div class="emp-page-header">
-      <div>
-        <h2 class="emp-page-title">Employee Directory</h2>
-        <p class="emp-page-sub">
-          Search, filter, and manage employee profiles and reporting lines
-        </p>
-      </div>
+    <!-- Executive Directory Header Card -->
+    <div class="emp-dir-hero">
+      <div class="emp-dir-accent"></div>
 
-      <div class="emp-header-actions">
-        <div class="emp-quick-search">
-          <oxd-icon name="search" class="emp-search-icon" />
-          <input
-            v-model="quickSearch"
-            type="text"
-            class="emp-search-input"
-            placeholder="Search name or ID..."
-            @keyup.enter="applyQuickSearch"
-          />
-          <button
-            v-if="quickSearch"
-            type="button"
-            class="emp-search-clear"
-            title="Clear search"
-            @click="clearQuickSearch"
-          >
-            &times;
-          </button>
+      <div class="emp-dir-hero-main">
+        <div class="emp-dir-brand">
+          <div class="emp-dir-badge-icon">
+            <oxd-icon name="people-fill" />
+          </div>
+          <div>
+            <div class="emp-dir-title-row">
+              <h2 class="emp-page-title">Employee Directory</h2>
+              <span class="emp-total-pill">{{ total }} Total</span>
+            </div>
+            <p class="emp-page-sub">
+              Search, filter, and manage employee profiles, job titles, and
+              reporting lines
+            </p>
+          </div>
         </div>
 
-        <button
-          type="button"
-          class="emp-btn --outline"
-          :class="{'--active': showFilters || activeFilterCount > 0}"
-          @click="showFilters = !showFilters"
-        >
-          <span>Filters</span>
-          <span v-if="activeFilterCount > 0" class="emp-filter-badge">
-            {{ activeFilterCount }}
-          </span>
-          <oxd-icon
-            :name="showFilters ? 'chevron-up' : 'chevron-down'"
-            class="emp-chevron-icon"
-          />
-        </button>
+        <div class="emp-header-actions">
+          <div class="emp-quick-search">
+            <oxd-icon name="search" class="emp-search-icon" />
+            <input
+              v-model="quickSearch"
+              type="text"
+              class="emp-search-input"
+              placeholder="Search name or ID..."
+              @keyup.enter="applyQuickSearch"
+            />
+            <button
+              v-if="quickSearch"
+              type="button"
+              class="emp-search-clear"
+              title="Clear search"
+              @click="clearQuickSearch"
+            >
+              &times;
+            </button>
+          </div>
 
-        <button
-          v-if="$can.create('employee_list')"
-          type="button"
-          class="emp-btn --primary"
-          @click="onClickAdd"
-        >
-          <oxd-icon name="plus" class="emp-plus-icon" />
-          <span>Add Employee</span>
-        </button>
+          <button
+            type="button"
+            class="emp-btn --outline"
+            :class="{'--active': showFilters || activeFilterCount > 0}"
+            @click="showFilters = !showFilters"
+          >
+            <oxd-icon name="funnel" class="emp-btn-icon" />
+            <span>Filters</span>
+            <span v-if="activeFilterCount > 0" class="emp-filter-badge">
+              {{ activeFilterCount }}
+            </span>
+            <oxd-icon
+              :name="showFilters ? 'chevron-up' : 'chevron-down'"
+              class="emp-chevron-icon"
+            />
+          </button>
+
+          <button
+            v-if="$can.create('employee_list')"
+            type="button"
+            class="emp-btn --primary"
+            @click="onClickAdd"
+          >
+            <oxd-icon name="plus" class="emp-plus-icon" />
+            <span>Add Employee</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Directory Summary Metrics + Scope / View Controls -->
+      <div class="emp-hero-footer">
+        <div class="emp-metric-chips">
+          <div class="emp-metric-chip">
+            <span class="emp-metric-dot --sky"></span>
+            <span class="emp-metric-label">Directory Scope:</span>
+            <span class="emp-metric-val">{{ scopeLabel }}</span>
+          </div>
+          <div class="emp-metric-chip">
+            <span class="emp-metric-dot --emerald"></span>
+            <span class="emp-metric-label">Job Titles Assigned:</span>
+            <span class="emp-metric-val">
+              {{ assignedJobCount }} / {{ rows.length }}
+            </span>
+          </div>
+          <div class="emp-metric-chip">
+            <span class="emp-metric-dot --indigo"></span>
+            <span class="emp-metric-label">Managers Mapped:</span>
+            <span class="emp-metric-val">
+              {{ assignedManagerCount }} / {{ rows.length }}
+            </span>
+          </div>
+        </div>
+
+        <div class="emp-hero-controls">
+          <div class="emp-include-tabs" role="tablist" aria-label="Scope">
+            <button
+              type="button"
+              class="emp-include-tab"
+              :class="{
+                '--active': filters.includeEmployees?.param === 'onlyCurrent',
+              }"
+              @click="setIncludeMode('onlyCurrent')"
+            >
+              Current
+            </button>
+            <button
+              type="button"
+              class="emp-include-tab"
+              :class="{
+                '--active':
+                  filters.includeEmployees?.param === 'currentAndPast',
+              }"
+              @click="setIncludeMode('currentAndPast')"
+            >
+              All
+            </button>
+            <button
+              type="button"
+              class="emp-include-tab"
+              :class="{
+                '--active': filters.includeEmployees?.param === 'onlyPast',
+              }"
+              @click="setIncludeMode('onlyPast')"
+            >
+              Past
+            </button>
+          </div>
+
+          <div class="emp-view-tabs" role="group" aria-label="View layout">
+            <button
+              type="button"
+              class="emp-view-tab"
+              :class="{'--active': viewMode === 'table'}"
+              title="Table View"
+              @click="setViewMode('table')"
+            >
+              <oxd-icon name="list-ul" class="emp-view-icon" />
+              <span>List</span>
+            </button>
+            <button
+              type="button"
+              class="emp-view-tab"
+              :class="{'--active': viewMode === 'cards'}"
+              title="Card Grid View"
+              @click="setViewMode('cards')"
+            >
+              <oxd-icon name="grid" class="emp-view-icon" />
+              <span>Cards</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 
     <!-- Collapsible Advanced Filters Card -->
     <div v-show="showFilters" class="emp-filter-card">
+      <div class="emp-filter-head">
+        <div>
+          <h4 class="emp-filter-title">Refine Employee Search</h4>
+          <p class="emp-filter-sub">
+            Filter by employee, ID, status, department manager, or job title
+          </p>
+        </div>
+        <button
+          v-if="activeFilterCount > 0"
+          type="button"
+          class="emp-link-btn"
+          @click="onResetFilters"
+        >
+          Clear all filters
+        </button>
+      </div>
       <oxd-form @submit-valid="filterItems" @reset="onResetFilters">
         <oxd-form-row>
           <oxd-grid :cols="3" class="orangehrm-full-width-grid">
@@ -134,59 +248,28 @@
       </oxd-form>
     </div>
 
-    <!-- Unified Employee Directory Table Card -->
+    <!-- Directory Content Card (Table or Grid Cards) -->
     <div class="emp-table-card">
-      <div class="emp-table-toolbar">
+      <div v-if="checkedIds.length > 0" class="emp-selection-bar">
         <div class="emp-toolbar-left">
-          <template v-if="checkedIds.length > 0">
-            <span class="emp-count-pill --selected">
-              {{ checkedIds.length }} Selected
-            </span>
-            <button
-              type="button"
-              class="emp-btn --danger"
-              @click="onClickDeleteSelected"
-            >
-              <oxd-icon name="trash" class="emp-btn-icon" />
-              <span>Delete Selected</span>
-            </button>
-          </template>
-          <template v-else>
-            <span class="emp-toolbar-title">All Employees</span>
-            <span class="emp-count-pill">{{ total }}</span>
-          </template>
+          <span class="emp-count-pill --selected">
+            {{ checkedIds.length }} Selected
+          </span>
+          <span class="emp-selection-hint">
+            Ready to manage selected employee records
+          </span>
         </div>
-
-        <div class="emp-include-tabs">
-          <button
-            type="button"
-            class="emp-include-tab"
-            :class="{
-              '--active': filters.includeEmployees?.param === 'onlyCurrent',
-            }"
-            @click="setIncludeMode('onlyCurrent')"
-          >
-            Current
+        <div class="emp-selection-actions">
+          <button type="button" class="emp-link-btn" @click="checkedIds = []">
+            Clear selection
           </button>
           <button
             type="button"
-            class="emp-include-tab"
-            :class="{
-              '--active': filters.includeEmployees?.param === 'currentAndPast',
-            }"
-            @click="setIncludeMode('currentAndPast')"
+            class="emp-btn --danger"
+            @click="onClickDeleteSelected"
           >
-            All
-          </button>
-          <button
-            type="button"
-            class="emp-include-tab"
-            :class="{
-              '--active': filters.includeEmployees?.param === 'onlyPast',
-            }"
-            @click="setIncludeMode('onlyPast')"
-          >
-            Past
+            <oxd-icon name="trash" class="emp-btn-icon" />
+            <span>Delete Selected</span>
           </button>
         </div>
       </div>
@@ -196,16 +279,20 @@
       </div>
 
       <div v-else-if="rows.length === 0" class="emp-empty-box">
+        <div class="emp-empty-icon">
+          <oxd-icon name="people" />
+        </div>
         <p class="emp-empty-title">No employees found</p>
         <p class="emp-empty-sub">
-          Try adjusting your search or filter criteria.
+          Try adjusting your search query or clearing active filters.
         </p>
         <button type="button" class="emp-btn --outline" @click="onResetFilters">
           Reset Filters
         </button>
       </div>
 
-      <div v-else class="emp-table-scroll">
+      <!-- Mode A: Executive Table View -->
+      <div v-else-if="viewMode === 'table'" class="emp-table-scroll">
         <table class="emp-table">
           <thead>
             <tr>
@@ -220,7 +307,7 @@
                 />
               </th>
               <th
-                class="emp-th-sort"
+                class="emp-th-sort emp-th-id"
                 @click="toggleSort('employee.employeeId')"
               >
                 <span>ID</span>
@@ -238,7 +325,7 @@
                 class="emp-th-sort"
                 @click="toggleSort('jobTitle.jobTitleName')"
               >
-                <span>Job Title</span>
+                <span>Job Title &amp; Team</span>
                 <span class="emp-sort-ind">
                   {{ sortIndicator('jobTitle.jobTitleName') }}
                 </span>
@@ -266,6 +353,7 @@
               v-for="row in rows"
               :key="row.id"
               class="emp-tr"
+              :class="{'--checked': checkedIds.includes(row.id)}"
               @click="onClickView(row)"
             >
               <td
@@ -287,7 +375,6 @@
               </td>
               <td class="emp-td-name">
                 <div class="emp-person-cell">
-                  <span class="emp-avatar">{{ row.initials }}</span>
                   <div class="emp-person-info">
                     <p class="emp-person-name">
                       {{ row.fullName }}
@@ -297,10 +384,16 @@
                 </div>
               </td>
               <td class="emp-td-job">
-                <span v-if="row.jobTitle" class="emp-cell-text">
-                  {{ row.jobTitle }}
-                </span>
-                <span v-else class="emp-cell-muted">&mdash;</span>
+                <div v-if="row.jobTitle || row.subunit" class="emp-job-stack">
+                  <span v-if="row.jobTitle" class="emp-cell-title">
+                    {{ row.jobTitle }}
+                  </span>
+                  <span v-else class="emp-cell-unassigned">Not assigned</span>
+                  <span v-if="row.subunit" class="emp-cell-sub">
+                    {{ row.subunit }}
+                  </span>
+                </div>
+                <span v-else class="emp-cell-unassigned">Not assigned</span>
               </td>
               <td class="emp-td-status">
                 <span
@@ -311,13 +404,13 @@
                   <span class="emp-status-dot"></span>
                   {{ row.empStatus }}
                 </span>
-                <span v-else class="emp-cell-muted">&mdash;</span>
+                <span v-else class="emp-cell-unassigned">Not set</span>
               </td>
               <td class="emp-td-mgr">
-                <span v-if="row.supervisor" class="emp-mgr-text">
-                  {{ row.supervisor }}
+                <span v-if="row.supervisor" class="emp-mgr-pill">
+                  <span class="emp-mgr-name">{{ row.supervisor }}</span>
                 </span>
-                <span v-else class="emp-cell-muted">&mdash;</span>
+                <span v-else class="emp-cell-unassigned">No manager</span>
               </td>
               <td class="emp-td-actions" @click.stop>
                 <div class="emp-row-actions">
@@ -353,12 +446,122 @@
         </table>
       </div>
 
-      <div class="orangehrm-bottom-container">
-        <oxd-pagination
-          v-if="showPaginator"
-          v-model:current="currentPage"
-          :length="pages"
-        />
+      <!-- Mode B: Executive Card Grid View -->
+      <div v-else class="emp-cards-grid-wrap">
+        <div class="emp-cards-grid">
+          <div
+            v-for="row in rows"
+            :key="row.id"
+            class="emp-dir-card"
+            :class="{'--checked': checkedIds.includes(row.id)}"
+            @click="onClickView(row)"
+          >
+            <div class="emp-dir-card-top">
+              <div class="emp-dir-card-check" @click.stop>
+                <input
+                  v-if="$can.delete('employee_list') && row.isSelectable"
+                  type="checkbox"
+                  class="emp-checkbox"
+                  :checked="checkedIds.includes(row.id)"
+                  :aria-label="`Select ${row.fullName}`"
+                  @change="toggleRowSelect(row.id)"
+                />
+                <span v-else class="emp-id-badge">
+                  {{ row.employeeId || '—' }}
+                </span>
+              </div>
+
+              <span
+                v-if="row.empStatus"
+                class="emp-status-pill"
+                :class="getStatusTone(row.empStatus)"
+              >
+                <span class="emp-status-dot"></span>
+                {{ row.empStatus }}
+              </span>
+              <span v-else class="emp-status-pill --slate">
+                <span class="emp-status-dot"></span>
+                {{ row.isPast ? 'Past' : 'Active' }}
+              </span>
+            </div>
+
+            <div class="emp-dir-card-identity">
+              <div class="emp-card-person">
+                <h4 class="emp-card-name">
+                  {{ row.fullName }}
+                  <span v-if="row.isPast" class="emp-past-tag">Past</span>
+                </h4>
+                <div class="emp-card-sub-row">
+                  <span class="emp-id-badge"
+                    >ID {{ row.employeeId || '—' }}</span
+                  >
+                  <span v-if="row.subunit" class="emp-card-team">
+                    &middot; {{ row.subunit }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="emp-dir-card-meta">
+              <div class="emp-card-meta-row">
+                <span class="emp-card-meta-label">Job Title</span>
+                <span v-if="row.jobTitle" class="emp-card-meta-val">
+                  {{ row.jobTitle }}
+                </span>
+                <span v-else class="emp-cell-unassigned">Not assigned</span>
+              </div>
+              <div class="emp-card-meta-row">
+                <span class="emp-card-meta-label">Reports To</span>
+                <span v-if="row.supervisor" class="emp-card-meta-val">
+                  {{ row.supervisor }}
+                </span>
+                <span v-else class="emp-cell-unassigned">No manager</span>
+              </div>
+            </div>
+
+            <div class="emp-dir-card-footer" @click.stop>
+              <button
+                type="button"
+                class="emp-card-btn --view"
+                @click="onClickView(row)"
+              >
+                <oxd-icon name="eye" class="emp-card-btn-icon" />
+                <span>View</span>
+              </button>
+              <button
+                type="button"
+                class="emp-card-btn --edit"
+                @click="onClickEdit(row)"
+              >
+                <oxd-icon name="pencil-fill" class="emp-card-btn-icon" />
+                <span>Edit</span>
+              </button>
+              <button
+                v-if="$can.delete('employee_list') && row.isSelectable"
+                type="button"
+                class="emp-icon-act --danger"
+                title="Delete Employee"
+                @click="onClickDelete(row, $event)"
+              >
+                <oxd-icon name="trash" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="!isLoading && rows.length > 0" class="emp-table-footer">
+        <span class="emp-footer-summary">
+          Showing {{ rows.length }} of {{ total }}
+          {{ total === 1 ? 'employee' : 'employees' }}
+        </span>
+        <div class="emp-footer-pager">
+          <oxd-pagination
+            v-if="showPaginator"
+            v-model:current="currentPage"
+            :length="pages"
+          />
+        </div>
       </div>
     </div>
 
@@ -416,12 +619,11 @@ export default {
     const showFilters = ref(false);
     const quickSearch = ref('');
     const checkedIds = ref([]);
-
-    const getInitials = (first, last) => {
-      const a = first ? String(first).trim()[0] || '' : '';
-      const b = last ? String(last).trim()[0] || '' : '';
-      return (a + b).toUpperCase() || '?';
-    };
+    const savedMode =
+      typeof window !== 'undefined'
+        ? window.localStorage.getItem('ohrm_emp_dir_view')
+        : null;
+    const viewMode = ref(savedMode === 'cards' ? 'cards' : 'table');
 
     const dataNormalizer = (data) => {
       return data.map((item) => {
@@ -438,11 +640,11 @@ export default {
           id: item.empNumber,
           employeeId: item.employeeId,
           fullName,
-          initials: getInitials(item.firstName, item.lastName),
           isPast: Boolean(item.terminationId),
           jobTitle: item.jobTitle?.isDeleted
             ? item.jobTitle.title + $t('general.deleted')
             : item.jobTitle?.title,
+          subunit: item.subunit?.name || '',
           empStatus: item.empStatus?.name,
           supervisor: item.supervisors
             ? item.supervisors
@@ -527,6 +729,21 @@ export default {
       return count;
     });
 
+    const assignedJobCount = computed(
+      () => rows.value.filter((r) => Boolean(r.jobTitle)).length,
+    );
+
+    const assignedManagerCount = computed(
+      () => rows.value.filter((r) => Boolean(r.supervisor)).length,
+    );
+
+    const scopeLabel = computed(() => {
+      const p = filters.value.includeEmployees?.param;
+      if (p === 'currentAndPast') return 'Current & Past';
+      if (p === 'onlyPast') return 'Past Only';
+      return 'Current Staff';
+    });
+
     const selectableRowIds = computed(() =>
       rows.value.filter((r) => r.isSelectable).map((r) => r.id),
     );
@@ -542,8 +759,12 @@ export default {
       showFilters,
       quickSearch,
       checkedIds,
+      viewMode,
       rows,
       activeFilterCount,
+      assignedJobCount,
+      assignedManagerCount,
+      scopeLabel,
       selectableRowIds,
       allSelectableChecked,
       showPaginator,
@@ -570,6 +791,12 @@ export default {
   },
 
   methods: {
+    setViewMode(mode) {
+      this.viewMode = mode;
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('ohrm_emp_dir_view', mode);
+      }
+    },
     getStatusTone(status) {
       const s = String(status).toLowerCase();
       if (s.includes('permanent') || s.includes('full')) return '--emerald';
@@ -719,23 +946,83 @@ export default {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  padding: 0.25rem 0 1.25rem;
+  padding: 0.25rem 0 1.5rem;
   font-family: $oxd-font-family;
 }
 
-.emp-page-header {
+/* Executive Directory Banner Card */
+.emp-dir-hero {
+  background: linear-gradient(180deg, #f8fbff 0%, #ffffff 68%);
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.emp-dir-accent {
+  height: 4px;
+  width: 100%;
+  background: linear-gradient(90deg, #0369a1 0%, #0284c7 52%, #38bdf8 100%);
+}
+
+.emp-dir-hero-main {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 0.85rem;
+  gap: 1rem;
+  padding: 1.15rem 1.35rem;
+}
+
+.emp-dir-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.emp-dir-badge-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+  color: #ffffff;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+  box-shadow: 0 4px 10px rgba(2, 132, 199, 0.22);
+}
+
+::v-deep(.emp-dir-badge-icon .oxd-icon) {
+  color: #ffffff !important;
+  font-size: 1.15rem;
+}
+
+.emp-dir-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
 }
 
 .emp-page-title {
   margin: 0;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 600;
   color: #0f172a;
+  letter-spacing: -0.01em;
+}
+
+.emp-total-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 0.14rem 0.55rem;
+  border-radius: 999px;
+  background-color: #e0f2fe;
+  color: #0369a1;
+  font-variant-numeric: tabular-nums;
 }
 
 .emp-page-sub {
@@ -749,24 +1036,24 @@ export default {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.55rem;
 }
 
 .emp-quick-search {
   position: relative;
   display: inline-flex;
   align-items: center;
-  width: 230px;
+  width: 245px;
   background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.5rem;
-  padding: 0 0.65rem;
-  height: 36px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  padding: 0 0.7rem;
+  height: 38px;
+  transition: all 0.15s ease;
 
   &:focus-within {
     border-color: #0284c7;
-    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.1);
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
   }
 
   @media (max-width: 640px) {
@@ -775,9 +1062,9 @@ export default {
 }
 
 .emp-search-icon {
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   color: #94a3b8;
-  margin-right: 0.4rem;
+  margin-right: 0.45rem;
   flex-shrink: 0;
 }
 
@@ -787,7 +1074,8 @@ export default {
   border: none;
   outline: none;
   background: transparent;
-  font-size: 0.78rem;
+  font-family: $oxd-font-family;
+  font-size: 13px;
   color: #0f172a;
 
   &::placeholder {
@@ -812,10 +1100,10 @@ export default {
 .emp-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  height: 36px;
-  padding: 0 0.9rem;
-  border-radius: 0.5rem;
+  gap: 0.4rem;
+  height: 38px;
+  padding: 0 0.95rem;
+  border-radius: 9px;
   font-family: $oxd-font-family;
   font-size: 13px;
   font-weight: 500;
@@ -825,9 +1113,8 @@ export default {
 
   &.--outline {
     background-color: #ffffff;
-    border: 1px solid #e2e8f0;
+    border: 1px solid #cbd5e1;
     color: #334155;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 
     &:hover,
     &.--active {
@@ -838,23 +1125,24 @@ export default {
   }
 
   &.--primary {
-    background-color: #0284c7;
+    background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
     border: 1px solid #0284c7;
     color: #ffffff;
+    box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);
 
     &:hover {
-      background-color: #0369a1;
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
       border-color: #0369a1;
     }
   }
 
   &.--danger {
-    height: 30px;
-    padding: 0 0.65rem;
+    height: 32px;
+    padding: 0 0.75rem;
     background-color: #fef2f2;
     border: 1px solid #fecaca;
     color: #b91c1c;
-    font-size: 0.74rem;
+    font-size: 12.5px;
 
     &:hover {
       background-color: #fee2e2;
@@ -865,12 +1153,12 @@ export default {
 ::v-deep(.emp-btn.--primary .oxd-icon),
 ::v-deep(.emp-plus-icon) {
   color: #ffffff !important;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
 }
 
 .emp-chevron-icon,
 .emp-btn-icon {
-  font-size: 0.75rem;
+  font-size: 0.78rem;
 }
 
 .emp-filter-badge {
@@ -887,77 +1175,89 @@ export default {
   font-weight: 500;
 }
 
-.emp-filter-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.75rem;
-  padding: 1.1rem 1.25rem;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-}
-
-.emp-filter-divider {
-  margin: 0.5rem 0 0.9rem;
-  border-color: #f1f5f9;
-}
-
-.emp-table-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.75rem;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-  overflow: hidden;
-}
-
-.emp-table-toolbar {
+/* Metrics + View Controls Bar */
+.emp-hero-footer {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.85rem 1.25rem;
-  border-bottom: 1px solid #e5e7eb;
+  padding: 0.7rem 1.35rem;
+  background-color: #ffffff;
+  border-top: 1px solid #f1f5f9;
 }
 
-.emp-toolbar-left {
+.emp-metric-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.emp-metric-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-}
-
-.emp-toolbar-title {
-  font-size: 14px;
-  font-weight: 500;
-  color: #0f172a;
-}
-
-.emp-count-pill {
-  font-size: 11.5px;
-  font-weight: 500;
-  padding: 0.14rem 0.55rem;
+  gap: 0.4rem;
+  padding: 0.3rem 0.7rem;
   border-radius: 999px;
-  background-color: #f1f5f9;
-  color: #475569;
-  font-variant-numeric: tabular-nums;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 12px;
+}
 
-  &.--selected {
-    background-color: #e0f2fe;
-    color: #0369a1;
+.emp-metric-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+
+  &.--sky {
+    background-color: #0ea5e9;
+  }
+  &.--emerald {
+    background-color: #10b981;
+  }
+  &.--indigo {
+    background-color: #6366f1;
   }
 }
 
-.emp-include-tabs {
-  display: inline-flex;
-  padding: 0.2rem;
-  border-radius: 0.5rem;
-  background-color: #f1f5f9;
-  gap: 0.2rem;
+.emp-metric-label {
+  color: #64748b;
+  font-weight: 400;
 }
 
-.emp-include-tab {
+.emp-metric-val {
+  color: #0f172a;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.emp-hero-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.emp-include-tabs,
+.emp-view-tabs {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 9px;
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  gap: 2px;
+}
+
+.emp-include-tab,
+.emp-view-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   border: none;
   background: transparent;
-  padding: 0.3rem 0.75rem;
-  border-radius: 0.4rem;
+  padding: 0.32rem 0.75rem;
+  border-radius: 7px;
   font-family: $oxd-font-family;
   font-size: 12.5px;
   font-weight: 500;
@@ -971,39 +1271,154 @@ export default {
 
   &.--active {
     background-color: #ffffff;
-    color: #0f172a;
+    color: #0284c7;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  }
+}
+
+.emp-view-icon {
+  font-size: 0.8rem;
+}
+
+/* Filter Card */
+.emp-filter-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 1.15rem 1.35rem;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+}
+
+.emp-filter-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.emp-filter-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.emp-filter-sub {
+  margin: 0.15rem 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.emp-link-btn {
+  border: none;
+  background: transparent;
+  font-family: $oxd-font-family;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #0284c7;
+  cursor: pointer;
+  padding: 0;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.emp-filter-divider {
+  margin: 0.5rem 0 0.9rem;
+  border-color: #f1f5f9;
+}
+
+/* Directory Card */
+.emp-table-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
+}
+
+.emp-selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.35rem;
+  background-color: #f0f9ff;
+  border-bottom: 1px solid #bae6fd;
+}
+
+.emp-toolbar-left,
+.emp-selection-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.emp-selection-hint {
+  font-size: 12.5px;
+  color: #0369a1;
+}
+
+.emp-count-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
+  background-color: #f1f5f9;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+
+  &.--selected {
+    background-color: #0284c7;
+    color: #ffffff;
   }
 }
 
 .emp-loading-box {
   display: flex;
   justify-content: center;
-  padding: 3rem 1rem;
+  padding: 3.5rem 1rem;
 }
 
 .emp-empty-box {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 3rem 1rem;
+  padding: 3.5rem 1rem;
   text-align: center;
+}
+
+.emp-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background-color: #f0f9ff;
+  color: #0284c7;
+  font-size: 1.35rem;
+  margin-bottom: 0.75rem;
 }
 
 .emp-empty-title {
   margin: 0;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 14.5px;
+  font-weight: 600;
   color: #0f172a;
 }
 
 .emp-empty-sub {
-  margin: 0.25rem 0 0.9rem;
+  margin: 0.25rem 0 1rem;
   font-size: 12.5px;
   font-weight: 400;
   color: #64748b;
 }
 
+/* Table View */
 .emp-table-scroll {
   width: 100%;
   overflow-x: auto;
@@ -1016,17 +1431,19 @@ export default {
   font-family: $oxd-font-family;
 
   thead th {
-    padding: 0.7rem 1rem;
+    padding: 0.8rem 1rem;
     background-color: #f8fafc;
-    border-bottom: 1px solid #e5e7eb;
-    font-size: 12px;
-    font-weight: 500;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
     color: #64748b;
     white-space: nowrap;
   }
 
   tbody td {
-    padding: 0.72rem 1rem;
+    padding: 0.85rem 1rem;
     border-bottom: 1px solid #f1f5f9;
     font-size: 13px;
     font-weight: 400;
@@ -1041,8 +1458,13 @@ export default {
 
 .emp-th-check,
 .emp-td-check {
-  width: 40px;
+  width: 44px;
   text-align: center;
+}
+
+.emp-th-id,
+.emp-td-id {
+  width: 95px;
 }
 
 .emp-th-sort {
@@ -1062,16 +1484,26 @@ export default {
 
 .emp-th-actions,
 .emp-td-actions {
-  width: 96px;
+  width: 120px;
   text-align: right;
 }
 
 .emp-tr {
   cursor: pointer;
-  transition: background-color 0.12s ease;
+  transition: background-color 0.14s ease, box-shadow 0.14s ease;
 
   &:hover {
-    background-color: #f8fafc;
+    background-color: #f8fbff;
+    box-shadow: inset 3px 0 0 #0284c7;
+
+    .emp-person-name {
+      color: #0284c7;
+    }
+  }
+
+  &.--checked {
+    background-color: #f0f9ff;
+    box-shadow: inset 3px 0 0 #0284c7;
   }
 }
 
@@ -1085,32 +1517,19 @@ export default {
 .emp-id-badge {
   display: inline-block;
   font-family: $oxd-font-family;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
-  color: #475569;
-  background-color: #f1f5f9;
-  padding: 0.16rem 0.5rem;
-  border-radius: 0.35rem;
+  font-variant-numeric: tabular-nums;
+  color: #334155;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 0.16rem 0.55rem;
+  border-radius: 6px;
 }
 
 .emp-person-cell {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-}
-
-.emp-avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background-color: #eff6ff;
-  color: #0284c7;
-  font-size: 11.5px;
-  font-weight: 500;
-  flex-shrink: 0;
 }
 
 .emp-person-info {
@@ -1119,37 +1538,51 @@ export default {
 
 .emp-person-name {
   margin: 0;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 13.5px;
+  font-weight: 600;
   color: #0f172a;
+  transition: color 0.14s ease;
 }
 
 .emp-past-tag {
-  margin-left: 0.35rem;
-  font-size: 11px;
+  margin-left: 0.4rem;
+  font-size: 10.5px;
   font-weight: 500;
-  padding: 0.1rem 0.4rem;
+  padding: 0.1rem 0.45rem;
   border-radius: 999px;
   background-color: #f1f5f9;
   color: #64748b;
 }
 
-.emp-cell-text {
-  color: #334155;
-  font-weight: 400;
+.emp-job-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
 }
 
-.emp-cell-muted {
+.emp-cell-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: #1e293b;
+}
+
+.emp-cell-sub {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.emp-cell-unassigned {
+  font-size: 12px;
   color: #94a3b8;
 }
 
 .emp-status-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.38rem;
   font-size: 12px;
-  font-weight: 400;
-  padding: 0.18rem 0.55rem;
+  font-weight: 500;
+  padding: 0.22rem 0.62rem;
   border-radius: 999px;
   white-space: nowrap;
 
@@ -1193,16 +1626,27 @@ export default {
   border-radius: 50%;
 }
 
-.emp-mgr-text {
-  font-size: 0.8rem;
-  color: #475569;
+.emp-mgr-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+}
+
+.emp-mgr-name {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #334155;
+  white-space: nowrap;
 }
 
 .emp-row-actions {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.25rem;
+  gap: 0.35rem;
 }
 
 .emp-icon-act {
@@ -1211,15 +1655,15 @@ export default {
   justify-content: center;
   width: 30px;
   height: 30px;
-  border-radius: 0.45rem;
-  border: 1px solid transparent;
-  background: transparent;
-  color: #64748b;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background-color: #f8fafc;
+  color: #475569;
   cursor: pointer;
-  transition: all 0.12s ease;
+  transition: all 0.14s ease;
 
   &:hover {
-    background-color: #eff6ff;
+    background-color: #f0f9ff;
     border-color: #bae6fd;
     color: #0284c7;
   }
@@ -1229,5 +1673,197 @@ export default {
     border-color: #fecaca;
     color: #dc2626;
   }
+}
+
+/* Card Grid View */
+.emp-cards-grid-wrap {
+  padding: 1.25rem;
+  background-color: #f8fafc;
+}
+
+.emp-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(285px, 1fr));
+  gap: 1rem;
+}
+
+.emp-dir-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+  padding: 1.05rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+
+  &:hover {
+    border-color: #bae6fd;
+    box-shadow: 0 8px 20px rgba(2, 132, 199, 0.08);
+    transform: translateY(-2px);
+
+    .emp-card-name {
+      color: #0284c7;
+    }
+  }
+
+  &.--checked {
+    border-color: #0284c7;
+    background-color: #f0f9ff;
+  }
+}
+
+.emp-dir-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.emp-dir-card-check {
+  display: inline-flex;
+  align-items: center;
+}
+
+.emp-dir-card-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.emp-card-person {
+  min-width: 0;
+  flex: 1;
+}
+
+.emp-card-name {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #0f172a;
+  transition: color 0.14s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.emp-card-sub-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.3rem;
+}
+
+.emp-card-team {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.emp-dir-card-meta {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid #f1f5f9;
+  border-bottom: 1px solid #f1f5f9;
+  padding: 0.55rem 0;
+  gap: 0.4rem;
+}
+
+.emp-card-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 12.5px;
+}
+
+.emp-card-meta-label {
+  color: #64748b;
+  font-weight: 400;
+}
+
+.emp-card-meta-val {
+  color: #0f172a;
+  font-weight: 500;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.emp-dir-card-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.emp-card-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 32px;
+  border-radius: 8px;
+  font-family: $oxd-font-family;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.14s ease;
+
+  &.--view {
+    background-color: #f0f9ff;
+    border: 1px solid #bae6fd;
+    color: #0369a1;
+
+    &:hover {
+      background-color: #e0f2fe;
+    }
+  }
+
+  &.--edit {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    color: #334155;
+
+    &:hover {
+      border-color: #cbd5e1;
+      background-color: #f8fafc;
+    }
+  }
+}
+
+.emp-card-btn-icon {
+  font-size: 0.75rem;
+}
+
+/* Table Footer / Pagination */
+.emp-table-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.8rem 1.35rem;
+  background-color: #ffffff;
+  border-top: 1px solid #e2e8f0;
+}
+
+.emp-footer-summary {
+  font-size: 12.5px;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.emp-footer-pager {
+  display: flex;
+  align-items: center;
+}
+
+::v-deep(.emp-footer-pager .oxd-pagination-page-item--page.--selected) {
+  background-color: #0284c7;
+  color: #ffffff;
 }
 </style>
