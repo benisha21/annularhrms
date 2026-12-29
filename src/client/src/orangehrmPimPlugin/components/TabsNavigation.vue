@@ -21,27 +21,63 @@
   <div role="tablist" class="orangehrm-tabs">
     <div
       v-for="tab in tabs"
-      :key="tab"
+      :key="tab.name"
       role="tab"
       class="orangehrm-tabs-wrapper"
     >
       <a
         :class="{'orangehrm-tabs-item': true, '--active': tab.active}"
-        :href="tab.url"
-        >{{ tab.name }}</a
+        :href="getTabUrl(tab.url)"
       >
+        <oxd-icon :name="getTabIcon(tab.name)" class="orangehrm-tabs-icon" />
+        <span>{{ tab.name }}</span>
+      </a>
     </div>
   </div>
 </template>
 
 <script>
+import {inject} from 'vue';
+import {OxdIcon} from '@ohrm/oxd';
+
 export default {
   name: 'TabsNavigation',
+  components: {
+    'oxd-icon': OxdIcon,
+  },
   props: {
     tabs: {
       type: Array,
       required: true,
     },
+  },
+  setup() {
+    const editModeCtx = inject('employeeEditMode', null);
+
+    const getTabUrl = (rawUrl) => {
+      if (!editModeCtx?.isEditMode?.value) {
+        return rawUrl;
+      }
+      const sep = String(rawUrl).includes('?') ? '&' : '?';
+      return `${rawUrl}${sep}mode=edit`;
+    };
+
+    const getTabIcon = (name) => {
+      const lower = String(name || '').toLowerCase();
+      if (lower.includes('personal')) return 'person';
+      if (lower.includes('contact')) return 'telephone';
+      if (lower.includes('emergency')) return 'exclamation-circle';
+      if (lower.includes('dependent')) return 'people';
+      if (lower.includes('job')) return 'briefcase';
+      if (lower.includes('report')) return 'diagram-3';
+      if (lower.includes('qualification')) return 'mortarboard';
+      return 'file-text';
+    };
+
+    return {
+      getTabUrl,
+      getTabIcon,
+    };
   },
 };
 </script>
@@ -54,16 +90,20 @@ export default {
     display: flex;
   }
   &-item {
-    height: 35px;
-    line-height: 35px;
-    padding: 0rem 1rem;
-    border-radius: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    height: 38px;
+    line-height: 38px;
+    padding: 0 0.9rem;
+    border-radius: 8px;
     flex: 100%;
-    color: $oxd-interface-gray-darken-1-color;
+    color: #475569;
     text-decoration: none;
     font-size: 13px;
     font-family: $oxd-font-family;
     font-weight: 400;
+    transition: all 0.15s ease;
     @include oxd-respond-to('xs') {
       margin-right: 0.25rem;
       background-color: $oxd-background-pastel-white-color;
@@ -79,17 +119,21 @@ export default {
       margin-right: unset;
       margin-bottom: 0.25rem;
       background-color: unset;
-      white-space: wrap;
+      white-space: nowrap;
       &.--active {
-        background-color: #f0f9ff;
+        background-color: #e0f2fe;
         color: #0284c7;
         font-weight: 500;
       }
       &:hover {
-        background-color: $oxd-background-pastel-white-color;
+        background-color: #f1f5f9;
         color: #0f172a;
       }
     }
+  }
+  &-icon {
+    font-size: 14px;
+    flex-shrink: 0;
   }
   @include oxd-respond-to('xs') {
     flex-direction: row;

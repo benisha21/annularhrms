@@ -20,11 +20,122 @@
 <template>
   <edit-employee-layout :employee-id="empNumber" screen="personal">
     <div class="orangehrm-horizontal-padding orangehrm-vertical-padding">
-      <oxd-text tag="h6" class="orangehrm-main-title">
-        {{ $t('general.personal_details') }}
-      </oxd-text>
+      <div class="emp-section-header">
+        <oxd-text tag="h6" class="orangehrm-main-title">
+          {{ $t('general.personal_details') }}
+        </oxd-text>
+        <button
+          v-if="!isEditMode && hasUpdatePermissions"
+          type="button"
+          class="emp-inline-edit-btn"
+          @click="setEditMode(true)"
+        >
+          <span>Edit Personal Details</span>
+        </button>
+      </div>
       <oxd-divider />
-      <oxd-form :loading="isLoading" @submit-valid="onSave">
+
+      <div v-if="!isEditMode" class="emp-view-sections">
+        <div class="emp-view-card">
+          <h6 class="emp-view-card-title">Basic Information</h6>
+          <div class="emp-view-grid">
+            <div class="emp-view-item">
+              <span class="emp-view-label">Full Name</span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !fullNameDisplay}"
+              >
+                {{ fullNameDisplay || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">
+                {{ $t('general.employee_id') }}
+              </span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !employee.employeeId}"
+              >
+                {{ employee.employeeId || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">{{ $t('pim.other_id') }}</span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !employee.otherId}"
+              >
+                {{ employee.otherId || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">{{ $t('pim.date_of_birth') }}</span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !employee.birthday}"
+              >
+                {{ employee.birthday || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">{{ $t('pim.gender') }}</span>
+              <span class="emp-view-value" :class="{'--muted': !genderDisplay}">
+                {{ genderDisplay || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">
+                {{ $t('general.nationality') }}
+              </span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !employee.nationality?.label}"
+              >
+                {{ employee.nationality?.label || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">{{ $t('pim.marital_status') }}</span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !employee.maritalStatus?.label}"
+              >
+                {{ employee.maritalStatus?.label || '—' }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="emp-view-card">
+          <h6 class="emp-view-card-title">Identification & License</h6>
+          <div class="emp-view-grid">
+            <div class="emp-view-item">
+              <span class="emp-view-label">
+                {{ $t('pim.driver_license_number') }}
+              </span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !employee.drivingLicenseNo}"
+              >
+                {{ employee.drivingLicenseNo || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">
+                {{ $t('pim.license_expiry_date') }}
+              </span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !employee.drivingLicenseExpiredDate}"
+              >
+                {{ employee.drivingLicenseExpiredDate || '—' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <oxd-form v-else :loading="isLoading" @submit-valid="onSave">
         <oxd-form-row>
           <oxd-grid :cols="1" class="orangehrm-full-width-grid">
             <oxd-grid-item>
@@ -184,6 +295,11 @@
         <oxd-divider />
         <oxd-form-actions>
           <required-text />
+          <oxd-button
+            display-type="ghost"
+            :label="$t('general.cancel')"
+            @click="setEditMode(false)"
+          />
           <submit-button />
         </oxd-form-actions>
       </oxd-form>
@@ -192,6 +308,7 @@
 </template>
 
 <script>
+import {inject, ref} from 'vue';
 import {APIService} from '@ohrm/core/util/services/api.service';
 import EditEmployeeLayout from '@/orangehrmPimPlugin/components/EditEmployeeLayout';
 import FullNameInput from '@/orangehrmPimPlugin/components/FullNameInput';
@@ -256,10 +373,20 @@ export default {
       `/api/v2/pim/employees/${props.empNumber}/personal-details`,
     );
     const {userDateFormat} = useDateFormat();
+    const fallbackEditMode = ref(false);
+    const editModeCtx = inject('employeeEditMode', null);
+    const isEditMode = editModeCtx ? editModeCtx.isEditMode : fallbackEditMode;
+    const setEditMode = editModeCtx
+      ? editModeCtx.setEditMode
+      : (val) => {
+          fallbackEditMode.value = Boolean(val);
+        };
 
     return {
       http,
       userDateFormat,
+      isEditMode,
+      setEditMode,
     };
   },
 
@@ -287,6 +414,27 @@ export default {
         {id: 'Other', label: this.$t('pim.other')},
       ],
     };
+  },
+
+  computed: {
+    hasUpdatePermissions() {
+      return this.$can.update('personal_information');
+    },
+    fullNameDisplay() {
+      return [
+        this.employee.firstName,
+        this.employee.middleName,
+        this.employee.lastName,
+      ]
+        .filter(Boolean)
+        .join(' ');
+    },
+    genderDisplay() {
+      if (String(this.employee.gender) === '1') return this.$t('general.male');
+      if (String(this.employee.gender) === '2')
+        return this.$t('general.female');
+      return '';
+    },
   },
 
   beforeMount() {
@@ -360,6 +508,7 @@ export default {
         })
         .then(() => {
           this.isLoading = false;
+          this.setEditMode(false);
         });
     },
 

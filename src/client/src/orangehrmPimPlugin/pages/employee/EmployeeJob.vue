@@ -25,11 +25,116 @@
     :allowed-file-types="allowedFileTypes"
   >
     <div class="orangehrm-horizontal-padding orangehrm-vertical-padding">
-      <oxd-text tag="h6" class="orangehrm-main-title">
-        {{ $t('pim.job_details') }}
-      </oxd-text>
+      <div class="emp-section-header">
+        <oxd-text tag="h6" class="orangehrm-main-title">
+          {{ $t('pim.job_details') }}
+        </oxd-text>
+        <button
+          v-if="!isEditMode && hasUpdatePermissions"
+          type="button"
+          class="emp-inline-edit-btn"
+          @click="setEditMode(true)"
+        >
+          <span>Edit Job Details</span>
+        </button>
+      </div>
       <oxd-divider />
-      <oxd-form :loading="isLoading" @submit-valid="onSave">
+
+      <div v-if="!isEditMode" class="emp-view-sections">
+        <div class="emp-view-card">
+          <h6 class="emp-view-card-title">Role &amp; Employment Summary</h6>
+          <div class="emp-view-grid">
+            <div class="emp-view-item">
+              <span class="emp-view-label">{{ $t('general.job_title') }}</span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !job.jobTitleId?.label}"
+              >
+                {{ job.jobTitleId?.label || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">
+                {{ $t('general.employment_status') }}
+              </span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !job.empStatusId?.label}"
+              >
+                {{ job.empStatusId?.label || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">{{
+                $t('general.joined_date')
+              }}</span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !job.joinedDate}"
+              >
+                {{ job.joinedDate || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">
+                {{ $t('general.job_category') }}
+              </span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !job.jobCategoryId?.label}"
+              >
+                {{ job.jobCategoryId?.label || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">{{ $t('general.location') }}</span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !job.locationId?.label}"
+              >
+                {{ job.locationId?.label || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">Job Specification</span>
+              <job-spec-download
+                :key="`jobspec-view-${selectedJobTitleId}`"
+                :resource-id="selectedJobTitleId"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="emp-view-card">
+          <h6 class="emp-view-card-title">Employment Contract</h6>
+          <div class="emp-view-grid --two-col">
+            <div class="emp-view-item">
+              <span class="emp-view-label">
+                {{ $t('pim.contract_start_date') }}
+              </span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !contract.startDate}"
+              >
+                {{ contract.startDate || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">
+                {{ $t('pim.contract_end_date') }}
+              </span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !contract.endDate}"
+              >
+                {{ contract.endDate || '—' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <oxd-form v-else :loading="isLoading" @submit-valid="onSave">
         <oxd-form-row>
           <oxd-grid :cols="3" class="orangehrm-full-width-grid">
             <oxd-grid-item>
@@ -139,16 +244,21 @@
         <template v-if="hasUpdatePermissions">
           <oxd-divider />
           <oxd-form-actions>
+            <oxd-button
+              display-type="ghost"
+              :label="$t('general.cancel')"
+              @click="setEditMode(false)"
+            />
             <submit-button />
           </oxd-form-actions>
         </template>
       </oxd-form>
     </div>
 
-    <oxd-divider v-if="hasUpdatePermissions && !isLoading" />
+    <oxd-divider v-if="isEditMode && hasUpdatePermissions && !isLoading" />
 
     <div
-      v-if="hasUpdatePermissions && !isLoading"
+      v-if="isEditMode && hasUpdatePermissions && !isLoading"
       class="orangehrm-horizontal-padding orangehrm-vertical-padding"
     >
       <profile-action-header
@@ -181,6 +291,7 @@
 </template>
 
 <script>
+import {inject, ref} from 'vue';
 import {APIService} from '@ohrm/core/util/services/api.service';
 import FileUploadInput from '@/core/components/inputs/FileUploadInput';
 import EditEmployeeLayout from '@/orangehrmPimPlugin/components/EditEmployeeLayout';
@@ -272,12 +383,22 @@ export default {
     );
     const {jsDateFormat, userDateFormat} = useDateFormat();
     const {locale} = useLocale();
+    const fallbackEditMode = ref(false);
+    const editModeCtx = inject('employeeEditMode', null);
+    const isEditMode = editModeCtx ? editModeCtx.isEditMode : fallbackEditMode;
+    const setEditMode = editModeCtx
+      ? editModeCtx.setEditMode
+      : (val) => {
+          fallbackEditMode.value = Boolean(val);
+        };
 
     return {
       http,
       locale,
       jsDateFormat,
       userDateFormat,
+      isEditMode,
+      setEditMode,
     };
   },
 
@@ -410,6 +531,7 @@ export default {
         })
         .then(() => {
           this.isLoading = false;
+          this.setEditMode(false);
         });
     },
 

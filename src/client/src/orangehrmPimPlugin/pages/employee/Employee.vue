@@ -266,7 +266,7 @@
               v-for="row in rows"
               :key="row.id"
               class="emp-tr"
-              @click="onClickEdit(row)"
+              @click="onClickView(row)"
             >
               <td
                 v-if="$can.delete('employee_list')"
@@ -324,7 +324,15 @@
                   <button
                     type="button"
                     class="emp-icon-act"
-                    title="View / Edit Profile"
+                    title="View Profile"
+                    @click="onClickView(row)"
+                  >
+                    <oxd-icon name="eye" />
+                  </button>
+                  <button
+                    type="button"
+                    class="emp-icon-act"
+                    title="Edit Profile"
                     @click="onClickEdit(row)"
                   >
                     <oxd-icon name="pencil-fill" />
@@ -630,8 +638,13 @@ export default {
     onClickAdd() {
       navigate('/pim/addEmployee');
     },
-    onClickEdit(row) {
+    onClickView(row) {
       navigate('/pim/viewPersonalDetails/empNumber/{id}', {id: row.id});
+    },
+    onClickEdit(row) {
+      navigate('/pim/viewPersonalDetails/empNumber/{id}?mode=edit', {
+        id: row.id,
+      });
     },
     onClickDeleteSelected() {
       const ids = [...this.checkedIds];

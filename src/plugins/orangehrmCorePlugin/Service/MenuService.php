@@ -191,8 +191,11 @@ class MenuService
             $normalizedSidePanelMenuItems[] = $this->normalizeMenuItem($detailedSidePanelMenuItem, $baseUrl, $active);
         }
 
+        $hideTopMenuForEmployeeProfile = $screen instanceof Screen
+            && $screen->getMenuConfigurator() === 'OrangeHRM\\Pim\\Menu\\PIMLeftMenuItemConfigurator';
+
         $normalizedTopMenuItems = [];
-        if (!is_null($selectedSidePanelMenuId)) {
+        if (!is_null($selectedSidePanelMenuId) && !$hideTopMenuForEmployeeProfile) {
             $topMenuItems = $this->getTopMenuItemsAlongWithCache($selectedSidePanelMenuId);
             foreach ($topMenuItems as $topMenuItem) {
                 $normalizedTopMenuItem = $this->normalizeTopMenuItem(

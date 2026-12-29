@@ -20,11 +20,140 @@
 <template>
   <edit-employee-layout :employee-id="empNumber" screen="contact">
     <div class="orangehrm-horizontal-padding orangehrm-vertical-padding">
-      <oxd-text tag="h6" class="orangehrm-main-title">{{
-        $t('pim.contact_details')
-      }}</oxd-text>
+      <div class="emp-section-header">
+        <oxd-text tag="h6" class="orangehrm-main-title">{{
+          $t('pim.contact_details')
+        }}</oxd-text>
+        <button
+          v-if="!isEditMode && hasUpdatePermissions"
+          type="button"
+          class="emp-inline-edit-btn"
+          @click="setEditMode(true)"
+        >
+          <span>Edit Contact Details</span>
+        </button>
+      </div>
       <oxd-divider />
-      <oxd-form :loading="isLoading" @submit-valid="onSave">
+
+      <div v-if="!isEditMode" class="emp-view-sections">
+        <div class="emp-view-card">
+          <h6 class="emp-view-card-title">
+            {{ $t('general.email') }} &amp; {{ $t('pim.telephone') }}
+          </h6>
+          <div class="emp-view-grid">
+            <div class="emp-view-item">
+              <span class="emp-view-label">{{ $t('general.work_email') }}</span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !contact.workEmail}"
+              >
+                {{ contact.workEmail || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">{{
+                $t('general.other_email')
+              }}</span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !contact.otherEmail}"
+              >
+                {{ contact.otherEmail || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">{{ $t('general.mobile') }}</span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !contact.mobile}"
+              >
+                {{ contact.mobile || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">{{ $t('pim.work') }}</span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !contact.workTelephone}"
+              >
+                {{ contact.workTelephone || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">{{ $t('pim.home') }}</span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !contact.homeTelephone}"
+              >
+                {{ contact.homeTelephone || '—' }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="emp-view-card">
+          <h6 class="emp-view-card-title">{{ $t('admin.address') }}</h6>
+          <div class="emp-view-grid">
+            <div class="emp-view-item">
+              <span class="emp-view-label">{{ $t('pim.street1') }}</span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !contact.street1}"
+              >
+                {{ contact.street1 || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">{{ $t('pim.street2') }}</span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !contact.street2}"
+              >
+                {{ contact.street2 || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">{{ $t('general.city') }}</span>
+              <span class="emp-view-value" :class="{'--muted': !contact.city}">
+                {{ contact.city || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">
+                {{ $t('general.state_province') }}
+              </span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !contact.province}"
+              >
+                {{ contact.province || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">
+                {{ $t('general.zip_postal_code') }}
+              </span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !contact.zipCode}"
+              >
+                {{ contact.zipCode || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">{{ $t('general.country') }}</span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !contact.countryCode?.label}"
+              >
+                {{ contact.countryCode?.label || '—' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <oxd-form v-else :loading="isLoading" @submit-valid="onSave">
         <oxd-text class="orangehrm-sub-title" tag="h6">{{
           $t('admin.address')
         }}</oxd-text>
@@ -131,6 +260,11 @@
 
         <oxd-divider />
         <oxd-form-actions>
+          <oxd-button
+            display-type="ghost"
+            :label="$t('general.cancel')"
+            @click="setEditMode(false)"
+          />
           <submit-button />
         </oxd-form-actions>
       </oxd-form>
@@ -139,6 +273,7 @@
 </template>
 
 <script>
+import {inject, ref} from 'vue';
 import {APIService} from '@ohrm/core/util/services/api.service';
 import EditEmployeeLayout from '@/orangehrmPimPlugin/components/EditEmployeeLayout';
 import {
@@ -186,8 +321,19 @@ export default {
     http.setIgnorePath(
       '/api/v2/pim/employees/[0-9]+/contact-details/validation/(work-emails|other-emails)',
     );
+    const fallbackEditMode = ref(false);
+    const editModeCtx = inject('employeeEditMode', null);
+    const isEditMode = editModeCtx ? editModeCtx.isEditMode : fallbackEditMode;
+    const setEditMode = editModeCtx
+      ? editModeCtx.setEditMode
+      : (val) => {
+          fallbackEditMode.value = Boolean(val);
+        };
+
     return {
       http,
+      isEditMode,
+      setEditMode,
     };
   },
 
@@ -221,6 +367,12 @@ export default {
     };
   },
 
+  computed: {
+    hasUpdatePermissions() {
+      return this.$can.update('contact_details');
+    },
+  },
+
   beforeMount() {
     this.isLoading = true;
     this.http
@@ -250,6 +402,7 @@ export default {
         })
         .then(() => {
           this.isLoading = false;
+          this.setEditMode(false);
         });
     },
 
