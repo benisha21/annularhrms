@@ -118,13 +118,14 @@
 </template>
 
 <script>
-import {computed, provide, ref} from 'vue';
+import {computed, ref} from 'vue';
 import {OxdIcon} from '@ohrm/oxd';
 import {APIService} from '@/core/util/services/api.service';
 import {navigate} from '@ohrm/core/util/helper/navigation';
 import TabsNavigation from '@/orangehrmPimPlugin/components/TabsNavigation';
 import ProfileAttachments from '@/orangehrmPimPlugin/components/ProfileAttachments';
 import ProfileCustomFields from '@/orangehrmPimPlugin/components/ProfileCustomFields';
+import useEmployeeEditMode from '@/orangehrmPimPlugin/util/composable/useEmployeeEditMode';
 
 const defaultPic = `${window.appGlobal.publicPath}/images/default-photo.png`;
 
@@ -178,29 +179,7 @@ export default {
     const employeeName = ref('');
     const employeeCode = ref('');
     const isCurrentEmp = ref(true);
-    const initialMode =
-      typeof window !== 'undefined' &&
-      new URLSearchParams(window.location.search).get('mode') === 'edit';
-    const isEditMode = ref(initialMode);
-
-    const setEditMode = (value) => {
-      const next = Boolean(value);
-      isEditMode.value = next;
-      if (typeof window !== 'undefined') {
-        const url = new URL(window.location.href);
-        if (next) {
-          url.searchParams.set('mode', 'edit');
-        } else {
-          url.searchParams.delete('mode');
-        }
-        window.history.replaceState({}, '', url.toString());
-      }
-    };
-
-    provide('employeeEditMode', {
-      isEditMode,
-      setEditMode,
-    });
+    const {isEditMode, setEditMode} = useEmployeeEditMode();
 
     const isSelfProfile = computed(
       () =>

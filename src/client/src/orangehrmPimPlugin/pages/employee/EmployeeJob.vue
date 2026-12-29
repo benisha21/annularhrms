@@ -291,13 +291,13 @@
 </template>
 
 <script>
-import {inject, ref} from 'vue';
 import {APIService} from '@ohrm/core/util/services/api.service';
 import FileUploadInput from '@/core/components/inputs/FileUploadInput';
 import EditEmployeeLayout from '@/orangehrmPimPlugin/components/EditEmployeeLayout';
 import JobSpecDownload from '@/orangehrmPimPlugin/components/JobSpecDownload';
 import ProfileActionHeader from '@/orangehrmPimPlugin/components/ProfileActionHeader';
 import TerminateModal from '@/orangehrmPimPlugin/components/TerminateModal';
+import useEmployeeEditMode from '@/orangehrmPimPlugin/util/composable/useEmployeeEditMode';
 import {
   required,
   maxFileSize,
@@ -383,14 +383,7 @@ export default {
     );
     const {jsDateFormat, userDateFormat} = useDateFormat();
     const {locale} = useLocale();
-    const fallbackEditMode = ref(false);
-    const editModeCtx = inject('employeeEditMode', null);
-    const isEditMode = editModeCtx ? editModeCtx.isEditMode : fallbackEditMode;
-    const setEditMode = editModeCtx
-      ? editModeCtx.setEditMode
-      : (val) => {
-          fallbackEditMode.value = Boolean(val);
-        };
+    const {isEditMode, setEditMode} = useEmployeeEditMode();
 
     return {
       http,

@@ -308,10 +308,10 @@
 </template>
 
 <script>
-import {inject, ref} from 'vue';
 import {APIService} from '@ohrm/core/util/services/api.service';
 import EditEmployeeLayout from '@/orangehrmPimPlugin/components/EditEmployeeLayout';
 import FullNameInput from '@/orangehrmPimPlugin/components/FullNameInput';
+import useEmployeeEditMode from '@/orangehrmPimPlugin/util/composable/useEmployeeEditMode';
 import {
   required,
   shouldNotExceedCharLength,
@@ -373,14 +373,7 @@ export default {
       `/api/v2/pim/employees/${props.empNumber}/personal-details`,
     );
     const {userDateFormat} = useDateFormat();
-    const fallbackEditMode = ref(false);
-    const editModeCtx = inject('employeeEditMode', null);
-    const isEditMode = editModeCtx ? editModeCtx.isEditMode : fallbackEditMode;
-    const setEditMode = editModeCtx
-      ? editModeCtx.setEditMode
-      : (val) => {
-          fallbackEditMode.value = Boolean(val);
-        };
+    const {isEditMode, setEditMode} = useEmployeeEditMode();
 
     return {
       http,

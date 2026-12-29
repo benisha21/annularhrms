@@ -273,9 +273,9 @@
 </template>
 
 <script>
-import {inject, ref} from 'vue';
 import {APIService} from '@ohrm/core/util/services/api.service';
 import EditEmployeeLayout from '@/orangehrmPimPlugin/components/EditEmployeeLayout';
+import useEmployeeEditMode from '@/orangehrmPimPlugin/util/composable/useEmployeeEditMode';
 import {
   shouldNotExceedCharLength,
   validPhoneNumberFormat,
@@ -321,14 +321,7 @@ export default {
     http.setIgnorePath(
       '/api/v2/pim/employees/[0-9]+/contact-details/validation/(work-emails|other-emails)',
     );
-    const fallbackEditMode = ref(false);
-    const editModeCtx = inject('employeeEditMode', null);
-    const isEditMode = editModeCtx ? editModeCtx.isEditMode : fallbackEditMode;
-    const setEditMode = editModeCtx
-      ? editModeCtx.setEditMode
-      : (val) => {
-          fallbackEditMode.value = Boolean(val);
-        };
+    const {isEditMode, setEditMode} = useEmployeeEditMode();
 
     return {
       http,
@@ -512,3 +505,5 @@ export default {
   },
 };
 </script>
+
+<style src="./employee.scss" lang="scss" scoped></style>

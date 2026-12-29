@@ -37,8 +37,8 @@
 </template>
 
 <script>
-import {inject} from 'vue';
 import {OxdIcon} from '@ohrm/oxd';
+import useEmployeeEditMode from '@/orangehrmPimPlugin/util/composable/useEmployeeEditMode';
 
 export default {
   name: 'TabsNavigation',
@@ -52,10 +52,10 @@ export default {
     },
   },
   setup() {
-    const editModeCtx = inject('employeeEditMode', null);
+    const {isEditMode} = useEmployeeEditMode();
 
     const getTabUrl = (rawUrl) => {
-      if (!editModeCtx?.isEditMode?.value) {
+      if (!isEditMode.value) {
         return rawUrl;
       }
       const sep = String(rawUrl).includes('?') ? '&' : '?';
