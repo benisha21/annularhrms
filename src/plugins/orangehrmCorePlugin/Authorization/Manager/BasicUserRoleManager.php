@@ -67,6 +67,7 @@ class BasicUserRoleManager extends AbstractUserRoleManager
     protected ?ScreenPermissionService $screenPermissionService = null;
     protected ?DataGroupService $dataGroupService = null;
     protected $subordinates = null;
+    protected bool $isCustomRoleSupervisor = false;
     protected ?MenuService $menuService = null;
     protected ?HomePageDao $homePageDao = null;
     protected ?AccessFlowStateMachineService $accessFlowStateMachineService = null;
@@ -295,6 +296,18 @@ class BasicUserRoleManager extends AbstractUserRoleManager
                     }
                 } elseif ($entityType === Employee::class && !empty($this->getUser()->getEmpNumber())) {
                     $ids = [$this->getUser()->getEmpNumber()];
+                    if ($this->isCustomRoleSupervisor) {
+                        $ids = array_values(
+                            array_unique(
+                                array_merge(
+                                    $ids,
+                                    $this->getEmployeeService()->getSubordinateIdListBySupervisorId(
+                                        $this->getUser()->getEmpNumber()
+                                    )
+                                )
+                            )
+                        );
+                    }
                 }
             }
 
@@ -330,16 +343,17 @@ class BasicUserRoleManager extends AbstractUserRoleManager
         $filteredRoles = $this->filterRoles($this->userRoles, $rolesToExclude, $rolesToInclude, $entities);
 
         foreach ($filteredRoles as $role) {
-            $roleName = $this->fixUserRoleNameForWorkflowStateMachine($role->getName(), $workFlowId);
-
-            $isAllowed = $this->getAccessFlowStateMachineService()->isActionAllowed(
-                $workFlowId,
-                $state,
-                $roleName,
-                $action
-            );
-            if ($isAllowed) {
-                break;
+            $roleNames = $this->resolveWorkflowRoleNames($role, $workFlowId, $entities);
+            foreach ($roleNames as $roleName) {
+                $isAllowed = $this->getAccessFlowStateMachineService()->isActionAllowed(
+                    $workFlowId,
+                    $state,
+                    $roleName,
+                    $action
+                );
+                if ($isAllowed) {
+                    break 2;
+                }
             }
         }
         return $isAllowed;
@@ -367,15 +381,17 @@ class BasicUserRoleManager extends AbstractUserRoleManager
         $filteredRoles = $this->filterRoles($this->userRoles, $rolesToExclude, $rolesToInclude, $entities);
 
         foreach ($filteredRoles as $role) {
-            $roleName = $this->fixUserRoleNameForWorkflowStateMachine($role->getName(), $workflow);
-            $workFlowItems = $this->getAccessFlowStateMachineService()->getAllowedWorkflowItems(
-                $workflow,
-                $state,
-                $roleName
-            );
+            $roleNames = $this->resolveWorkflowRoleNames($role, $workflow, $entities);
+            foreach ($roleNames as $roleName) {
+                $workFlowItems = $this->getAccessFlowStateMachineService()->getAllowedWorkflowItems(
+                    $workflow,
+                    $state,
+                    $roleName
+                );
 
-            if (count($workFlowItems) > 0) {
-                $allActions = $this->getUniqueActionsBasedOnPriority($allActions, $workFlowItems);
+                if (count($workFlowItems) > 0) {
+                    $allActions = $this->getUniqueActionsBasedOnPriority($allActions, $workFlowItems);
+                }
             }
         }
         return $allActions;
@@ -405,11 +421,13 @@ class BasicUserRoleManager extends AbstractUserRoleManager
         $filteredRoles = $this->filterRoles($this->userRoles, $rolesToExclude, $rolesToInclude, $entities);
 
         foreach ($filteredRoles as $role) {
-            $roleName = $this->fixUserRoleNameForWorkflowStateMachine($role->getName(), $workflow);
-            $states = $this->getAccessFlowStateMachineService()->getActionableStates($workflow, $roleName, $actions);
+            $roleNames = $this->resolveWorkflowRoleNames($role, $workflow, $entities);
+            foreach ($roleNames as $roleName) {
+                $states = $this->getAccessFlowStateMachineService()->getActionableStates($workflow, $roleName, $actions);
 
-            if (!empty($states)) {
-                $actionableStates = array_unique(array_merge($actionableStates, $states));
+                if (!empty($states)) {
+                    $actionableStates = array_unique(array_merge($actionableStates, $states));
+                }
             }
         }
         return $actionableStates;
@@ -550,11 +568,42 @@ class BasicUserRoleManager extends AbstractUserRoleManager
     }
 
     /**
+     * @return bool
+     */
+    public function isCustomRoleSupervisor(): bool
+    {
+        return $this->isCustomRoleSupervisor;
+    }
+
+    /**
+     * @param UserRole $role
+     * @return bool
+     */
+    public function hasCustomRoleCompanyLeaveAccess(?UserRole $role = null): bool
+    {
+        $rolesToCheck = $role ? [$role] : $this->userRoles;
+        foreach ($rolesToCheck as $r) {
+            if (!$r->isPredefined() && $this->roleHasManagementScreenAccess($r, 'leave')) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * @inheritDoc
      */
     public function getScreenPermissions(string $module, string $screen): ResourcePermission
     {
-        return $this->getScreenPermissionService()->getScreenPermissions($module, $screen, $this->userRoles);
+        $perm = $this->getScreenPermissionService()->getScreenPermissions($module, $screen, $this->userRoles);
+        if (
+            $this->isCustomRoleSupervisor &&
+            $module === 'leave' &&
+            in_array($screen, ['viewLeaveModule', 'viewLeaveList', 'viewLeaveRequest', 'changeLeaveStatus', 'viewLeaveSummary'], true)
+        ) {
+            return $perm->orWith(new ResourcePermission(true, true, true, false));
+        }
+        return $perm;
     }
 
     /**
@@ -562,7 +611,30 @@ class BasicUserRoleManager extends AbstractUserRoleManager
      */
     public function getApiPermissions(string $apiClassName): ResourcePermission
     {
-        return $this->getDataGroupService()->getApiPermissions($apiClassName, $this->userRoles);
+        $perm = $this->getDataGroupService()->getApiPermissions($apiClassName, $this->userRoles);
+        if ($this->isCustomRoleSupervisor) {
+            $supervisorApiMap = [
+                'OrangeHRM\\Leave\\Api\\EmployeeLeaveRequestAPI' => [true, false, true, false],
+                'OrangeHRM\\Leave\\Api\\EmployeeBulkLeaveRequestAPI' => [false, false, true, false],
+                'OrangeHRM\\Leave\\Api\\LeaveAPI' => [true, false, true, false],
+                'OrangeHRM\\Leave\\Api\\BulkLeaveAPI' => [false, false, true, false],
+                'OrangeHRM\\Leave\\Api\\LeaveRequestCommentAPI' => [true, true, false, false],
+                'OrangeHRM\\Leave\\Api\\LeaveCommentAPI' => [true, true, false, false],
+                'OrangeHRM\\Leave\\Api\\LeaveTypeAPI' => [true, false, false, false],
+                'OrangeHRM\\Leave\\Api\\LeavePeriodAPI' => [true, false, false, false],
+                'OrangeHRM\\Leave\\Api\\WorkWeekAPI' => [true, false, false, false],
+                'OrangeHRM\\Leave\\Api\\HolidayAPI' => [true, false, false, false],
+                'OrangeHRM\\Leave\\Api\\LeaveBalanceAPI' => [true, false, false, false],
+                'OrangeHRM\\Dashboard\\Api\\EmployeeActionSummaryAPI' => [true, false, false, false],
+                'OrangeHRM\\Dashboard\\Api\\EmployeeOnLeaveAPI' => [true, false, false, false],
+                'OrangeHRM\\Pim\\Api\\EmployeeAPI' => [true, false, false, false],
+            ];
+            if (isset($supervisorApiMap[$apiClassName])) {
+                [$r, $c, $u, $d] = $supervisorApiMap[$apiClassName];
+                return $perm->orWith(new ResourcePermission($r, $c, $u, $d));
+            }
+        }
+        return $perm;
     }
 
     /**
@@ -573,14 +645,15 @@ class BasicUserRoleManager extends AbstractUserRoleManager
         $primaryRole = $user->getUserRole();
         $roles = [$primaryRole];
 
+        $empNumber = $user->getEmpNumber();
         // Custom roles enforce exact configured screen/API permissions without
-        // automatically inheriting ESS, Supervisor, ProjectAdmin, etc.
+        // automatically inheriting ESS/PIM/Time/Admin menus, while enabling
+        // subordinate leave approvals when assigned as a Reporting Manager.
         if (!$primaryRole->isPredefined()) {
+            $this->isCustomRoleSupervisor = !empty($empNumber) && $this->getEmployeeService()->isSupervisor($empNumber);
             return $roles;
         }
-
-        // Check for supervisor:
-        $empNumber = $user->getEmpNumber();
+        $this->isCustomRoleSupervisor = false;
         if (!empty($empNumber)) {
             if ($user->getUserRole()->getName() != 'ESS') {
                 $roles[] = $this->getUserService()->getUserRole('ESS');
@@ -696,6 +769,12 @@ class BasicUserRoleManager extends AbstractUserRoleManager
 
             foreach ($userRoles as $role) {
                 if (in_array($role->getName(), $rolesToInclude)) {
+                    $temp[] = $role;
+                } elseif (
+                    in_array('ESS', $rolesToInclude, true) &&
+                    !$role->isPredefined() &&
+                    $this->roleHasSelfServiceLeaveAccess($role)
+                ) {
                     $temp[] = $role;
                 }
             }
@@ -831,6 +910,18 @@ class BasicUserRoleManager extends AbstractUserRoleManager
             }
         }
 
+        if ($this->isCustomRoleSupervisor && empty($rolesToInclude)) {
+            $supervisorDataGroups = [
+                'leave_list' => [true, false, false, false],
+                'leave_list_comments' => [false, true, false, false],
+                'dashboard_leave_widget' => [true, false, false, false],
+            ];
+            if (isset($supervisorDataGroups[$dataGroupName])) {
+                [$r, $c, $u, $d] = $supervisorDataGroups[$dataGroupName];
+                $resourcePermission = $resourcePermission->orWith(new ResourcePermission($r, $c, $u, $d));
+            }
+        }
+
         return $resourcePermission;
     }
 
@@ -936,6 +1027,56 @@ class BasicUserRoleManager extends AbstractUserRoleManager
         }
 
         return $action;
+    }
+
+    /**
+     * Resolve workflow state-machine role names applicable to $role in the given context.
+     *
+     * @param UserRole $role
+     * @param string $workflow
+     * @param array $entities
+     * @return string[]
+     */
+    protected function resolveWorkflowRoleNames(UserRole $role, string $workflow, array $entities = []): array
+    {
+        $roleName = $role->getName();
+        if ($this->getUserRoleClass($roleName) || $role->isPredefined()) {
+            return [$this->fixUserRoleNameForWorkflowStateMachine($roleName, $workflow)];
+        }
+
+        if ((int)$workflow === WorkflowStateMachine::FLOW_LEAVE) {
+            $resolved = [];
+            $targetEmpId = isset($entities[Employee::class]) ? (int)$entities[Employee::class] : null;
+            $selfEmpId = $this->getUser() ? $this->getUser()->getEmpNumber() : null;
+
+            if ($this->roleHasSelfServiceLeaveAccess($role) && ($targetEmpId === null || $targetEmpId === $selfEmpId)) {
+                $resolved[] = 'ESS';
+            }
+            if ($this->isCustomRoleSupervisor && ($targetEmpId === null || $this->isSupervisorFor($targetEmpId))) {
+                $resolved[] = 'SUPERVISOR';
+            }
+            if ($this->roleHasManagementScreenAccess($role, 'leave')) {
+                $resolved[] = 'Admin';
+            }
+
+            return !empty($resolved) ? array_values(array_unique($resolved)) : [$roleName];
+        }
+
+        return [$this->fixUserRoleNameForWorkflowStateMachine($roleName, $workflow)];
+    }
+
+    /**
+     * @param UserRole $role
+     * @return bool
+     */
+    protected function roleHasSelfServiceLeaveAccess(UserRole $role): bool
+    {
+        foreach (['applyLeave', 'viewMyLeaveList'] as $screen) {
+            if ($this->getScreenPermissionService()->getScreenPermissions('leave', $screen, [$role])->canRead()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

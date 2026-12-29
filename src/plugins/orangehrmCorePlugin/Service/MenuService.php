@@ -119,6 +119,23 @@ class MenuService
                 }
                 $detailedSidePanelMenuItems[] = DetailedMenuItem::createFromMenuItem($sidePanelMenuItem);
             }
+
+            if ($this->getUserRoleManager()->isCustomRoleSupervisor()) {
+                $leaveSideItem = $this->getMenuDao()->getMenuItemByModuleAndScreen('leave', 'viewLeaveModule');
+                if ($leaveSideItem instanceof MenuItem) {
+                    $hasLeave = false;
+                    foreach ($detailedSidePanelMenuItems as $existing) {
+                        if ($existing->getId() === $leaveSideItem->getId()) {
+                            $hasLeave = true;
+                            break;
+                        }
+                    }
+                    if (!$hasLeave) {
+                        $detailedSidePanelMenuItems[] = DetailedMenuItem::createFromMenuItem($leaveSideItem);
+                    }
+                }
+            }
+
             $this->getAuthUser()->setAttribute(self::CORE_MENU_SIDE_PANEL_CACHE_KEY, $detailedSidePanelMenuItems);
         }
 
@@ -135,6 +152,28 @@ class MenuService
         $userRoles = $this->getUserRoleManager()->getUserRolesForAuthUser();
         if (!$this->getAuthUser()->hasAttribute($cacheKey)) {
             $topMenuItems = $this->getMenuDao()->getTopMenuItems($userRoles, $sidePanelMenuItemId);
+
+            if ($this->getUserRoleManager()->isCustomRoleSupervisor()) {
+                $leaveSideItem = $this->getMenuDao()->getMenuItemByModuleAndScreen('leave', 'viewLeaveModule');
+                $leaveListItem = $this->getMenuDao()->getMenuItemByModuleAndScreen('leave', 'viewLeaveList');
+                if (
+                    $leaveSideItem instanceof MenuItem &&
+                    $leaveSideItem->getId() === $sidePanelMenuItemId &&
+                    $leaveListItem instanceof MenuItem
+                ) {
+                    $hasLeaveList = false;
+                    foreach ($topMenuItems as $existingTop) {
+                        if ($existingTop->getScreen() === 'viewLeaveList' && $existingTop->getModule() === 'leave') {
+                            $hasLeaveList = true;
+                            break;
+                        }
+                    }
+                    if (!$hasLeaveList) {
+                        $topMenuItems[] = DetailedMenuItem::createFromMenuItem($leaveListItem);
+                    }
+                }
+            }
+
             $this->getAuthUser()->setAttribute($cacheKey, $topMenuItems);
 
             $topRibbonKeys = $this->getAuthUser()->getAttribute(self::CORE_MENU_TOP_RIBBON_KEYS_CACHE_KEY, []);

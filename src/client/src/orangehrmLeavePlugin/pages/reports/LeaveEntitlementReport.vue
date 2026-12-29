@@ -82,14 +82,6 @@
                 />
               </oxd-grid-item>
               <oxd-grid-item>
-                <oxd-input-field
-                  v-model="filters.subunit"
-                  type="select"
-                  :label="$t('general.sub_unit')"
-                  :options="subunits"
-                />
-              </oxd-grid-item>
-              <oxd-grid-item>
                 <jobtitle-dropdown v-model="filters.jobTitle" />
               </oxd-grid-item>
               <oxd-grid-item class="orangehrm-leave-filter --span-column-2">
@@ -160,7 +152,6 @@ const defaultFilters = {
   employee: null,
   leavePeriod: null,
   leaveType: null,
-  subunit: null,
   location: null,
   jobTitle: null,
   includePastEmps: false,
@@ -208,7 +199,6 @@ export default {
           name: filters.value.type,
           fromDate: filters.value.leavePeriod?.startDate,
           toDate: filters.value.leavePeriod?.endDate,
-          subunitId: filters.value.subunit?.id,
           leaveTypeId: filters.value.leaveType?.id,
           locationId: filters.value.location?.id,
           jobTitleId: filters.value.jobTitle?.id,

@@ -336,4 +336,20 @@ abstract class AbstractUserRoleManager
     {
         return true;
     }
+
+    /**
+     * @return bool
+     */
+    public function isCustomRoleSupervisor(): bool
+    {
+        return false;
+    }
+
+    /**
+     * @return bool
+     */
+    public function hasCustomRoleCompanyLeaveAccess(): bool
+    {
+        return false;
+    }
 }

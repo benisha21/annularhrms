@@ -70,14 +70,6 @@
                   }"
                 />
               </oxd-grid-item>
-              <oxd-grid-item>
-                <oxd-input-field
-                  v-model="filters.subunit"
-                  type="select"
-                  :label="$t('general.sub_unit')"
-                  :options="subunits"
-                />
-              </oxd-grid-item>
 
               <oxd-grid-item class="orangehrm-leave-filter --span-column-2">
                 <oxd-text class="orangehrm-leave-filter-text" tag="p">

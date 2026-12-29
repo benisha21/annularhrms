@@ -240,6 +240,15 @@ class EmployeeLeaveRequestAPI extends Endpoint implements CrudEndpoint
         $leaveRequestSearchFilterParams = $this->getLeaveRequestSearchFilterParams($empNumber);
         if (is_null($empNumber)) {
             $accessibleEmpNumbers = $this->getUserRoleManager()->getAccessibleEntityIds(Employee::class);
+            if (
+                $this->getUserRoleManager()->isCustomRoleSupervisor() &&
+                !$this->getUserRoleManager()->hasCustomRoleCompanyLeaveAccess()
+            ) {
+                $selfEmpNumber = $this->getAuthUser()->getEmpNumber();
+                $accessibleEmpNumbers = array_values(
+                    array_filter($accessibleEmpNumbers, fn ($id) => (int)$id !== (int)$selfEmpNumber)
+                );
+            }
             $leaveRequestSearchFilterParams->setEmpNumbers($accessibleEmpNumbers);
         }
         $leaveRequests = $this->getLeaveRequestService()

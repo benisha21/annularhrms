@@ -92,7 +92,6 @@ const defaultFilters = {
   fromDate: null,
   toDate: null,
   statuses: [],
-  subunit: null,
   includePastEmps: false,
   leaveType: null,
 };
@@ -186,7 +185,6 @@ export default {
         empNumber: filters.value.employee?.id,
         fromDate: filters.value.fromDate,
         toDate: filters.value.toDate,
-        subunitId: filters.value.subunit?.id,
         includeEmployees: filters.value.includePastEmps
           ? 'currentAndPast'
           : 'onlyCurrent',

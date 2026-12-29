@@ -19,169 +19,282 @@
 
 <template>
   <div class="orangehrm-background-container">
-    <div class="orangehrm-card-container">
-      <oxd-text class="orangehrm-main-title">
-        {{ $t('leave.add_leave_entitlement') }}
-      </oxd-text>
+    <div class="orangehrm-paper-container alloc-card">
+      <div class="orangehrm-header-container">
+        <div>
+          <oxd-text tag="h6" class="orangehrm-main-title">
+            {{ $t('leave.add_leave_entitlement') }}
+          </oxd-text>
+          <p class="alloc-subtitle">
+            Allocate leave days per month (e.g. January limit) or for a full
+            annual leave period.
+          </p>
+        </div>
+      </div>
 
-      <oxd-divider />
-
-      <oxd-form :loading="isLoading" @submit-valid="onSave">
-        <oxd-form-row>
-          <oxd-grid :cols="3" class="orangehrm-full-width-grid">
-            <oxd-grid-item>
-              <oxd-input-group
-                :label="$t('leave.add_to')"
-                :classes="{wrapper: '--grouped-field'}"
-              >
-                <oxd-input-field
-                  v-model="leaveEntitlement.bulkAssign"
-                  type="radio"
-                  :option-label="$t('leave.individual_employee')"
-                  value="0"
-                />
-                <oxd-input-field
-                  v-model="leaveEntitlement.bulkAssign"
-                  type="radio"
-                  :option-label="$t('leave.multiple_employees')"
-                  value="1"
-                />
-              </oxd-input-group>
-            </oxd-grid-item>
-          </oxd-grid>
-        </oxd-form-row>
-
-        <oxd-form-row v-if="leaveEntitlement.bulkAssign == 0">
-          <oxd-grid :cols="3" class="orangehrm-full-width-grid">
-            <oxd-grid-item>
-              <searchable-select
-                v-model="leaveEntitlement.employee"
-                :label="$t('general.employee_name')"
-                :options="employeeOptions"
-                :rules="rules.employee"
-                required
-              />
-            </oxd-grid-item>
-          </oxd-grid>
-        </oxd-form-row>
-
-        <oxd-form-row v-else>
-          <oxd-grid :cols="3" class="orangehrm-full-width-grid">
-            <oxd-grid-item>
-              <oxd-input-field
-                v-model="leaveEntitlement.location"
-                type="select"
-                :label="$t('general.location')"
-                :options="locations"
-              />
-            </oxd-grid-item>
-            <oxd-grid-item class="orangehrm-leave-entitled">
-              <oxd-text class="orangehrm-leave-entitled-text" type="subtitle-2">
-                Selected {{ selectedEmpNumbers.length }} of
-                {{ filteredByLocationEmployees.length }} employee(s)
-              </oxd-text>
-            </oxd-grid-item>
-          </oxd-grid>
-
-          <div class="bulk-emp-picker">
-            <div class="bulk-emp-picker-header">
-              <label class="bulk-emp-select-all">
-                <input
-                  type="checkbox"
-                  :checked="isAllFilteredSelected"
-                  @change="toggleSelectAll"
-                />
-                <span>
-                  Select All ({{ selectedVisibleCount }} /
-                  {{ visibleBulkEmployees.length }})
-                </span>
-              </label>
-              <input
-                v-model="employeeSearch"
-                type="text"
-                class="bulk-emp-search"
-                placeholder="Filter by employee name or ID..."
-              />
+      <div class="alloc-body">
+        <oxd-form :loading="isLoading" @submit-valid="onSave">
+          <!-- Mode Selectors (zero-overlap segmented controls) -->
+          <div class="alloc-mode-grid">
+            <div class="alloc-mode-group">
+              <label class="alloc-field-label">{{ $t('leave.add_to') }}</label>
+              <div class="alloc-seg-control" role="group">
+                <button
+                  type="button"
+                  class="alloc-seg-btn"
+                  :class="{'--active': leaveEntitlement.bulkAssign == 0}"
+                  @click="leaveEntitlement.bulkAssign = 0"
+                >
+                  {{ $t('leave.individual_employee') }}
+                </button>
+                <button
+                  type="button"
+                  class="alloc-seg-btn"
+                  :class="{'--active': leaveEntitlement.bulkAssign == 1}"
+                  @click="leaveEntitlement.bulkAssign = 1"
+                >
+                  {{ $t('leave.multiple_employees') }}
+                </button>
+              </div>
             </div>
 
-            <div
-              v-if="visibleBulkEmployees.length > 0"
-              class="bulk-emp-picker-list"
-            >
-              <label
-                v-for="emp in visibleBulkEmployees"
-                :key="emp.empNumber"
-                class="bulk-emp-row"
-                :class="{
-                  '--selected': selectedEmpNumbers.includes(emp.empNumber),
-                }"
-              >
-                <input
-                  v-model="selectedEmpNumbers"
-                  type="checkbox"
-                  :value="emp.empNumber"
+            <div class="alloc-mode-group">
+              <label class="alloc-field-label">Allocation Basis</label>
+              <div class="alloc-seg-control" role="group">
+                <button
+                  type="button"
+                  class="alloc-seg-btn"
+                  :class="{'--active': allocationMode === 'monthly'}"
+                  @click="allocationMode = 'monthly'"
+                >
+                  Monthly Quota
+                </button>
+                <button
+                  type="button"
+                  class="alloc-seg-btn"
+                  :class="{'--active': allocationMode === 'annual'}"
+                  @click="allocationMode = 'annual'"
+                >
+                  Annual Period
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Target Employee(s) -->
+          <oxd-form-row v-if="leaveEntitlement.bulkAssign == 0">
+            <oxd-grid :cols="3" class="orangehrm-full-width-grid">
+              <oxd-grid-item>
+                <searchable-select
+                  v-model="leaveEntitlement.employee"
+                  :label="$t('general.employee_name')"
+                  :options="employeeOptions"
+                  :rules="rules.employee"
+                  required
                 />
-                <div class="bulk-emp-info">
-                  <span class="bulk-emp-name">{{ emp.name }}</span>
-                  <div
-                    v-if="emp.employeeId || emp.locationName"
-                    class="bulk-emp-meta"
+              </oxd-grid-item>
+            </oxd-grid>
+          </oxd-form-row>
+
+          <div v-else class="alloc-bulk-section">
+            <div class="alloc-bulk-filters">
+              <div class="alloc-bulk-loc">
+                <oxd-input-field
+                  v-model="leaveEntitlement.location"
+                  type="select"
+                  :label="$t('general.location')"
+                  :options="locations"
+                />
+              </div>
+              <div class="alloc-bulk-summary">
+                <span class="alloc-count-pill">
+                  {{ selectedEmpNumbers.length }} of
+                  {{ filteredByLocationEmployees.length }} selected
+                </span>
+              </div>
+            </div>
+
+            <div class="bulk-emp-picker">
+              <div class="bulk-emp-picker-header">
+                <div class="bulk-emp-header-left">
+                  <label class="bulk-emp-select-all">
+                    <input
+                      type="checkbox"
+                      :checked="isAllFilteredSelected"
+                      @change="toggleSelectAll"
+                    />
+                    <span>Select All Employees</span>
+                  </label>
+                  <span class="bulk-emp-visible-count">
+                    ({{ selectedVisibleCount }} /
+                    {{ visibleBulkEmployees.length }})
+                  </span>
+                </div>
+
+                <div class="bulk-emp-search-wrap">
+                  <oxd-icon name="search" class="bulk-emp-search-icon" />
+                  <input
+                    v-model="employeeSearch"
+                    type="text"
+                    class="bulk-emp-search"
+                    placeholder="Search name, ID, or location..."
+                  />
+                  <button
+                    v-if="employeeSearch"
+                    type="button"
+                    class="bulk-emp-search-clear"
+                    @click="employeeSearch = ''"
                   >
-                    <span v-if="emp.employeeId" class="bulk-emp-id">
-                      ID: {{ emp.employeeId }}
-                    </span>
-                    <span v-if="emp.locationName" class="bulk-emp-loc">
-                      {{ emp.locationName }}
+                    &times;
+                  </button>
+                </div>
+              </div>
+
+              <div
+                v-if="visibleBulkEmployees.length > 0"
+                class="bulk-emp-table-wrap"
+              >
+                <table class="bulk-emp-table">
+                  <thead>
+                    <tr>
+                      <th class="col-check"></th>
+                      <th>Employee Name</th>
+                      <th class="col-id">Employee ID</th>
+                      <th class="col-loc">Location</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr
+                      v-for="emp in visibleBulkEmployees"
+                      :key="emp.empNumber"
+                      class="bulk-emp-tr"
+                      :class="{
+                        '--selected': selectedEmpNumbers.includes(
+                          emp.empNumber,
+                        ),
+                      }"
+                      @click="toggleEmployeeSelection(emp.empNumber)"
+                    >
+                      <td class="col-check" @click.stop>
+                        <input
+                          v-model="selectedEmpNumbers"
+                          type="checkbox"
+                          class="bulk-emp-checkbox"
+                          :value="emp.empNumber"
+                        />
+                      </td>
+                      <td class="col-name">
+                        <span class="bulk-emp-name">{{ emp.name }}</span>
+                      </td>
+                      <td class="col-id">
+                        <span v-if="emp.employeeId" class="bulk-emp-id">
+                          {{ emp.employeeId }}
+                        </span>
+                        <span v-else class="bulk-emp-muted">&mdash;</span>
+                      </td>
+                      <td class="col-loc">
+                        <span v-if="emp.locationName" class="bulk-emp-loc">
+                          {{ emp.locationName }}
+                        </span>
+                        <span v-else class="bulk-emp-muted">&mdash;</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p v-else class="bulk-emp-empty">No matching employees found.</p>
+            </div>
+          </div>
+
+          <!-- Leave Type + Period / Month -->
+          <oxd-form-row>
+            <oxd-grid :cols="3" class="orangehrm-full-width-grid">
+              <oxd-grid-item>
+                <leave-type-dropdown
+                  v-model="leaveEntitlement.leaveType"
+                  :empty-text="$t('leave.no_leave_types_defined')"
+                  :rules="rules.leaveType"
+                  :eligible-only="false"
+                  required
+                />
+              </oxd-grid-item>
+
+              <template v-if="allocationMode === 'monthly'">
+                <oxd-grid-item>
+                  <oxd-input-field
+                    v-model="selectedMonth"
+                    type="select"
+                    label="Allocation Month"
+                    :options="monthOptions"
+                    :rules="rules.month"
+                    required
+                  />
+                </oxd-grid-item>
+                <oxd-grid-item>
+                  <oxd-input-field
+                    v-model="selectedYear"
+                    type="select"
+                    label="Year"
+                    :options="yearOptions"
+                    :rules="rules.year"
+                    required
+                  />
+                </oxd-grid-item>
+              </template>
+
+              <oxd-grid-item v-else>
+                <leave-period-dropdown
+                  v-model="leaveEntitlement.leavePeriod"
+                  :rules="rules.leavePeriod"
+                  required
+                />
+              </oxd-grid-item>
+            </oxd-grid>
+          </oxd-form-row>
+
+          <!-- Allocated Days + Window -->
+          <oxd-form-row>
+            <oxd-grid :cols="3" class="orangehrm-full-width-grid">
+              <oxd-grid-item>
+                <oxd-input-field
+                  v-model="leaveEntitlement.entitlement"
+                  :rules="rules.entitlement"
+                  label="Allocated Days (Entitlement)"
+                  placeholder="e.g. 2"
+                  required
+                />
+              </oxd-grid-item>
+              <oxd-grid-item
+                v-if="
+                  allocationMode === 'monthly' && leaveEntitlement.leavePeriod
+                "
+                class="alloc-window-cell"
+              >
+                <oxd-input-group label="Effective Month Window">
+                  <div class="alloc-window-pill">
+                    <span>
+                      {{ leaveEntitlement.leavePeriod.startDate }} to
+                      {{ leaveEntitlement.leavePeriod.endDate }}
                     </span>
                   </div>
-                </div>
-              </label>
-            </div>
-            <p v-else class="bulk-emp-empty">No matching employees found.</p>
-          </div>
-        </oxd-form-row>
+                </oxd-input-group>
+              </oxd-grid-item>
+            </oxd-grid>
+          </oxd-form-row>
 
-        <oxd-form-row>
-          <oxd-grid :cols="3" class="orangehrm-full-width-grid">
-            <oxd-grid-item>
-              <leave-type-dropdown
-                v-model="leaveEntitlement.leaveType"
-                :empty-text="$t('leave.no_leave_types_defined')"
-                :rules="rules.leaveType"
-                :eligible-only="false"
-                required
-              />
-            </oxd-grid-item>
-            <oxd-grid-item>
-              <leave-period-dropdown
-                v-model="leaveEntitlement.leavePeriod"
-                :rules="rules.leavePeriod"
-                required
-              />
-            </oxd-grid-item>
-            <oxd-grid-item>
-              <oxd-input-field
-                v-model="leaveEntitlement.entitlement"
-                :rules="rules.entitlement"
-                :label="$t('leave.entitlement')"
-                required
-              />
-            </oxd-grid-item>
-          </oxd-grid>
-        </oxd-form-row>
+          <oxd-divider />
 
-        <oxd-divider />
-
-        <oxd-form-actions>
-          <required-text />
-          <oxd-button
-            display-type="ghost"
-            :label="$t('general.cancel')"
-            @click="onCancel"
-          />
-          <submit-button />
-        </oxd-form-actions>
-      </oxd-form>
+          <oxd-form-actions>
+            <required-text />
+            <oxd-button
+              display-type="ghost"
+              :label="$t('general.cancel')"
+              @click="onCancel"
+            />
+            <submit-button />
+          </oxd-form-actions>
+        </oxd-form>
+      </div>
     </div>
 
     <entitlement-update-modal
@@ -197,6 +310,7 @@
 </template>
 
 <script>
+import {OxdIcon} from '@ohrm/oxd';
 import {navigate} from '@ohrm/core/util/helper/navigation';
 import {APIService} from '@ohrm/core/util/services/api.service';
 import {required, max} from '@/core/util/validation/rules';
@@ -205,6 +319,21 @@ import LeavePeriodDropdown from '@/orangehrmLeavePlugin/components/LeavePeriodDr
 import EntitlementUpdateModal from '@/orangehrmLeavePlugin/components/EntitlementUpdateModal';
 import EntitlementBulkUpdateModal from '@/orangehrmLeavePlugin/components/EntitlementBulkUpdateModal';
 import EntitlementNoMatchModal from '@/orangehrmLeavePlugin/components/EntitlementNoMatchModal';
+
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 
 const leaveEntitlementModel = {
   bulkAssign: 0,
@@ -218,6 +347,7 @@ const leaveEntitlementModel = {
 
 export default {
   components: {
+    'oxd-icon': OxdIcon,
     'leave-type-dropdown': LeaveTypeDropdown,
     'leave-period-dropdown': LeavePeriodDropdown,
     'entitlement-update-modal': EntitlementUpdateModal,
@@ -256,16 +386,35 @@ export default {
   },
 
   data() {
+    const now = new Date();
+    const curYear = now.getFullYear();
+    const curMonth = now.getMonth() + 1;
+    const monthOptions = MONTH_NAMES.map((label, idx) => ({
+      id: idx + 1,
+      label,
+    }));
+    const yearOptions = [-1, 0, 1, 2].map((offset) => ({
+      id: curYear + offset,
+      label: String(curYear + offset),
+    }));
+
     return {
       isLoading: false,
+      allocationMode: 'monthly',
+      monthOptions,
+      yearOptions,
+      selectedMonth:
+        monthOptions.find((m) => m.id === curMonth) || monthOptions[0],
+      selectedYear: yearOptions.find((y) => y.id === curYear) || yearOptions[1],
       leaveEntitlement: {...leaveEntitlementModel},
-      leavePeriodDefined: false,
       employeeSearch: '',
       selectedEmpNumbers: [],
       rules: {
         employee: [required],
         leaveType: [required],
         leavePeriod: [required],
+        month: [required],
+        year: [required],
         entitlement: [
           required,
           (v) => {
@@ -302,7 +451,8 @@ export default {
       return this.filteredByLocationEmployees.filter(
         (emp) =>
           (emp.name || '').toLowerCase().includes(q) ||
-          (emp.employeeId || '').toLowerCase().includes(q),
+          (emp.employeeId || '').toLowerCase().includes(q) ||
+          (emp.locationName || '').toLowerCase().includes(q),
       );
     },
     selectedVisibleCount() {
@@ -320,6 +470,19 @@ export default {
 
   watch: {
     'leaveEntitlement.location': 'syncSelectedEmployees',
+    allocationMode() {
+      this.syncPeriodFromMode();
+    },
+    selectedMonth() {
+      if (this.allocationMode === 'monthly') {
+        this.syncPeriodFromMode();
+      }
+    },
+    selectedYear() {
+      if (this.allocationMode === 'monthly') {
+        this.syncPeriodFromMode();
+      }
+    },
     selectedEmpNumbers: {
       handler(val) {
         this.leaveEntitlement.empNumbers = val;
@@ -331,17 +494,42 @@ export default {
 
   beforeMount() {
     this.syncSelectedEmployees();
-    if (this.leavePeriod) {
-      this.leaveEntitlement.leavePeriod = this.leavePeriod;
-    }
+    this.syncPeriodFromMode();
   },
 
   methods: {
+    syncPeriodFromMode() {
+      if (this.allocationMode === 'monthly') {
+        const month = Number(this.selectedMonth?.id || 1);
+        const year = Number(this.selectedYear?.id || new Date().getFullYear());
+        const lastDay = new Date(year, month, 0).getDate();
+        const mm = String(month).padStart(2, '0');
+        const dd = String(lastDay).padStart(2, '0');
+        const startDate = `${year}-${mm}-01`;
+        const endDate = `${year}-${mm}-${dd}`;
+        this.leaveEntitlement.leavePeriod = {
+          id: `${startDate}_${endDate}`,
+          label: `${this.selectedMonth?.label || ''} ${year}`,
+          startDate,
+          endDate,
+        };
+      } else {
+        this.leaveEntitlement.leavePeriod = this.leavePeriod || null;
+      }
+    },
     syncSelectedEmployees() {
       this.selectedEmpNumbers = this.filteredByLocationEmployees.map(
         (emp) => emp.empNumber,
       );
       this.empMatchCount = this.selectedEmpNumbers.length;
+    },
+    toggleEmployeeSelection(empNumber) {
+      const idx = this.selectedEmpNumbers.indexOf(empNumber);
+      if (idx === -1) {
+        this.selectedEmpNumbers.push(empNumber);
+      } else {
+        this.selectedEmpNumbers.splice(idx, 1);
+      }
     },
     toggleSelectAll(event) {
       const visibleIds = this.visibleBulkEmployees.map((emp) => emp.empNumber);
@@ -411,11 +599,12 @@ export default {
               }),
             });
           } else {
+            const yr = String(data.fromDate || '').slice(0, 4);
             params = {
               empNumber: data.employee.empNumber,
               leaveTypeId: data.leaveType.id,
-              startDate: data.fromDate,
-              endDate: data.toDate,
+              startDate: yr ? `${yr}-01-01` : data.fromDate,
+              endDate: yr ? `${yr}-12-31` : data.toDate,
             };
             toast = this.$toast.saveSuccess();
           }

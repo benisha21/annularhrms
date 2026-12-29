@@ -858,4 +858,93 @@ class LeaveEntitlementDao extends BaseDao
 
         return $q->getQuery()->getSingleColumnResult();
     }
+
+    /**
+     * Returns active leave type IDs that have non-deleted entitlements with remaining balance ending on or after $fromDate.
+     *
+     * @param int $empNumber
+     * @param DateTime $fromDate
+     * @return int[]
+     */
+    public function getAvailableLeaveTypeIdsForEmployeeFromDate(int $empNumber, DateTime $fromDate): array
+    {
+        $q = $this->createQueryBuilder(LeaveEntitlement::class, 'entitlement')
+            ->leftJoin('entitlement.leaveType', 'leaveType')
+            ->select('IDENTITY(entitlement.leaveType) AS leaveTypeId')
+            ->distinct()
+            ->andWhere('entitlement.deleted = :deleted')
+            ->setParameter('deleted', false)
+            ->andWhere('leaveType.deleted = :leaveTypeDeleted')
+            ->setParameter('leaveTypeDeleted', false)
+            ->andWhere('entitlement.employee = :empNumber')
+            ->setParameter('empNumber', $empNumber)
+            ->andWhere('entitlement.toDate >= :fromDate')
+            ->setParameter('fromDate', $this->getDateTimeHelper()->formatDateTimeToYmd($fromDate));
+        $q->andWhere($q->expr()->gt($q->expr()->diff('entitlement.noOfDays', 'entitlement.daysUsed'), ':minBalance'))
+            ->setParameter('minBalance', 0)
+            ->addOrderBy('leaveTypeId', ListSorter::ASCENDING);
+
+        return array_map('intval', $q->getQuery()->getSingleColumnResult());
+    }
+
+    /**
+     * Aggregates leave balance across all active/upcoming entitlements (including monthly allocations) ending on or after $fromDate.
+     *
+     * @param int $empNumber
+     * @param int $leaveTypeId
+     * @param DateTime $fromDate
+     * @param DateTime $asAtDate
+     * @return LeaveBalance
+     */
+    public function getAggregateLeaveBalanceFromDate(
+        int $empNumber,
+        int $leaveTypeId,
+        DateTime $fromDate,
+        DateTime $asAtDate
+    ): LeaveBalance {
+        $conn = $this->getEntityManager()->getConnection();
+        $pendingIdList = implode(',', $this->getPendingStatusIds());
+        $formattedFromDate = $this->getDateTimeHelper()->formatDateTimeToYmd($fromDate);
+
+        $sql = 'SELECT SUM(a.entitled) AS entitled, SUM(a.used) AS used, ' .
+            'SUM(a.scheduled) AS scheduled, SUM(a.pending) AS pending, SUM(a.taken) AS taken ' .
+            'FROM (' .
+            'SELECT le.no_of_days AS entitled, ' .
+            'le.days_used AS used, ' .
+            'SUM(IF(l.status = 2, lle.length_days, 0)) AS scheduled, ' .
+            'SUM(IF(l.status IN (' . $pendingIdList . '), lle.length_days, 0)) AS pending, ' .
+            'SUM(IF(l.status = 3, l.length_days, 0)) AS taken ' .
+            'FROM ohrm_leave_entitlement le ' .
+            'LEFT JOIN ohrm_leave_leave_entitlement lle ON le.id = lle.entitlement_id ' .
+            'LEFT JOIN ohrm_leave l ON l.id = lle.leave_id ' .
+            'WHERE le.deleted = 0 AND le.emp_number = ? AND le.leave_type_id = ? ' .
+            'AND le.to_date >= ? ' .
+            'GROUP BY le.id' .
+            ') AS a';
+
+        $result = $conn->executeQuery($sql, [$empNumber, $leaveTypeId, $formattedFromDate])->fetchAssociative();
+
+        $balance = new LeaveBalance();
+        $balance->setAsAtDate($asAtDate);
+        if (!empty($result)) {
+            if (!empty($result['entitled'])) {
+                $balance->setEntitled($result['entitled']);
+            }
+            if (!empty($result['used'])) {
+                $balance->setUsed($result['used']);
+            }
+            if (!empty($result['scheduled'])) {
+                $balance->setScheduled($result['scheduled']);
+            }
+            if (!empty($result['pending'])) {
+                $balance->setPending($result['pending']);
+            }
+            if (!empty($result['taken'])) {
+                $balance->setTaken($result['taken']);
+            }
+        }
+        $balance->updateBalance();
+
+        return $balance;
+    }
 }

@@ -32,11 +32,15 @@ use OrangeHRM\Core\Api\V2\Validator\Rule;
 use OrangeHRM\Core\Api\V2\Validator\Rules;
 use OrangeHRM\Core\Traits\Auth\AuthUserTrait;
 use OrangeHRM\Leave\Api\Model\LeaveTypeModel;
+use OrangeHRM\Leave\Traits\Service\LeaveEntitlementServiceTrait;
+use OrangeHRM\Leave\Traits\Service\LeavePeriodServiceTrait;
 use OrangeHRM\Leave\Traits\Service\LeaveTypeServiceTrait;
 
 class EligibleLeaveTypeAPI extends Endpoint implements CollectionEndpoint
 {
     use LeaveTypeServiceTrait;
+    use LeaveEntitlementServiceTrait;
+    use LeavePeriodServiceTrait;
     use AuthUserTrait;
 
     public const PARAMETER_INCLUDE_ALLOCATED = 'includeAllocated';
@@ -90,6 +94,25 @@ class EligibleLeaveTypeAPI extends Endpoint implements CollectionEndpoint
             false
         );
         $leaveTypes = $this->getLeaveTypeService()->getEligibleLeaveTypesByEmpNumber($empNumber, $includeAllocated);
+
+        // Also include leave types with monthly/custom-period entitlements active in current/upcoming period
+        $currentPeriodStart = $this->getLeavePeriodService()->getCurrentLeavePeriod()->getStartDate();
+        $availableIds = $this->getLeaveEntitlementService()
+            ->getLeaveEntitlementDao()
+            ->getAvailableLeaveTypeIdsForEmployeeFromDate($empNumber, $currentPeriodStart);
+
+        if (!empty($availableIds)) {
+            $existingIds = array_map(fn ($lt) => $lt->getId(), $leaveTypes);
+            $missingIds = array_diff($availableIds, $existingIds);
+            if (!empty($missingIds)) {
+                foreach ($this->getLeaveTypeService()->getLeaveTypeDao()->getLeaveTypeList() as $candidateType) {
+                    if (in_array($candidateType->getId(), $missingIds, true)) {
+                        $leaveTypes[] = $candidateType;
+                    }
+                }
+            }
+        }
+
         return new EndpointCollectionResult(
             LeaveTypeModel::class,
             $leaveTypes,

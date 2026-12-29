@@ -59,6 +59,29 @@
           </oxd-grid>
         </oxd-form-row>
 
+        <div
+          v-if="leave.type && allocatedPeriods.length > 0"
+          class="apply-quotas-box"
+        >
+          <span class="apply-quotas-label">Allocated Leave Quotas:</span>
+          <div class="apply-quotas-pills">
+            <span
+              v-for="item in allocatedPeriods"
+              :key="item.id"
+              class="apply-quota-pill"
+              :class="{
+                '--depleted': item.remaining <= 0,
+              }"
+            >
+              <span class="apply-quota-period">{{ item.periodLabel }}</span>
+              <span class="apply-quota-days">
+                {{ item.remaining.toFixed(2) }} /
+                {{ item.entitled.toFixed(2) }} days left
+              </span>
+            </span>
+          </div>
+        </div>
+
         <oxd-form-row>
           <oxd-grid :cols="4" class="orangehrm-full-width-grid">
             <oxd-grid-item>
@@ -261,6 +284,7 @@ export default {
       leaveConflictData: null,
       yearsArray: [...yearRange()],
       leaveTypes: [],
+      allocatedPeriods: [],
     };
   },
 
@@ -294,6 +318,13 @@ export default {
       if (!fromDate || this.leave.toDate) return;
       this.leave.toDate = fromDate;
     },
+    'leave.type': function (newType) {
+      if (!newType?.id) {
+        this.allocatedPeriods = [];
+        return;
+      }
+      this.loadAllocatedPeriods(newType.id);
+    },
   },
 
   beforeMount() {
@@ -318,6 +349,68 @@ export default {
   },
 
   methods: {
+    formatAllocationPeriod(fromDate, toDate) {
+      if (!fromDate || !toDate) return '';
+      const f = String(fromDate);
+      const t = String(toDate);
+      const ym = f.slice(0, 7);
+      const monthNames = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
+      ];
+      if (f.endsWith('-01') && t.slice(0, 7) === ym) {
+        const y = Number(f.slice(0, 4));
+        const m = Number(f.slice(5, 7));
+        const lastDay = String(new Date(y, m, 0).getDate()).padStart(2, '0');
+        if (t.endsWith(`-${lastDay}`) && m >= 1 && m <= 12) {
+          return `${monthNames[m - 1]} ${y}`;
+        }
+      }
+      return `${f} – ${t}`;
+    },
+    loadAllocatedPeriods(leaveTypeId) {
+      const curYear = new Date().getFullYear();
+      this.http
+        .request({
+          method: 'GET',
+          url: '/api/v2/leave/leave-entitlements',
+          params: {
+            leaveTypeId,
+            fromDate: `${curYear}-01-01`,
+            toDate: `${curYear + 1}-12-31`,
+            limit: 24,
+          },
+        })
+        .then((response) => {
+          const rows = response.data?.data || [];
+          this.allocatedPeriods = rows.map((row) => {
+            const entitled = parseFloat(row.entitlement || 0);
+            const used = parseFloat(row.daysUsed || 0);
+            return {
+              id: row.id,
+              periodLabel: this.formatAllocationPeriod(
+                row.fromDate,
+                row.toDate,
+              ),
+              entitled,
+              remaining: Math.max(0, entitled - used),
+            };
+          });
+        })
+        .catch(() => {
+          this.allocatedPeriods = [];
+        });
+    },
     onSave() {
       this.isLoading = true;
       this.showLeaveConflict = false;
@@ -335,7 +428,11 @@ export default {
         })
         .then(() => {
           this.$toast.saveSuccess();
+          const savedTypeId = this.leave.type?.id;
           this.reset();
+          if (savedTypeId) {
+            this.loadAllocatedPeriods(savedTypeId);
+          }
         })
         .catch(() => {
           this.showLeaveConflict &&
@@ -351,3 +448,60 @@ export default {
   },
 };
 </script>
+
+<style lang="scss" scoped>
+.apply-quotas-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.65rem 0.9rem;
+  margin-bottom: 1rem;
+  border-radius: 10px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.apply-quotas-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.apply-quotas-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.apply-quota-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.24rem 0.65rem;
+  border-radius: 999px;
+  background-color: #f0f9ff;
+  border: 1px solid #bae6fd;
+  font-size: 12px;
+
+  &.--depleted {
+    background-color: #f8fafc;
+    border-color: #e2e8f0;
+
+    .apply-quota-period,
+    .apply-quota-days {
+      color: #64748b;
+    }
+  }
+}
+
+.apply-quota-period {
+  font-weight: 600;
+  color: #0369a1;
+}
+
+.apply-quota-days {
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+</style>

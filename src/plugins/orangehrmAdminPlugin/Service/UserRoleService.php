@@ -289,9 +289,13 @@ class UserRoleService
             ],
             'apis' => [
                 'OrangeHRM\\Leave\\Api\\EmployeeLeaveRequestAPI',
+                'OrangeHRM\\Leave\\Api\\EmployeeBulkLeaveRequestAPI',
                 'OrangeHRM\\Leave\\Api\\LeaveRequestAPI',
                 'OrangeHRM\\Leave\\Api\\LeaveRequestActionAPI',
                 'OrangeHRM\\Leave\\Api\\LeaveRequestCommentAPI',
+                'OrangeHRM\\Leave\\Api\\LeaveAPI',
+                'OrangeHRM\\Leave\\Api\\BulkLeaveAPI',
+                'OrangeHRM\\Leave\\Api\\LeaveCommentAPI',
                 'OrangeHRM\\Leave\\Api\\LeaveTypeAPI',
                 'OrangeHRM\\Leave\\Api\\LeavePeriodAPI',
                 'OrangeHRM\\Leave\\Api\\WorkWeekAPI',

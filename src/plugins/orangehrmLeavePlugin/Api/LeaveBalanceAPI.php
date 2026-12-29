@@ -44,6 +44,7 @@ use OrangeHRM\Leave\Api\Traits\LeaveRequestParamHelperTrait;
 use OrangeHRM\Leave\Dto\LeavePeriod;
 use OrangeHRM\Leave\Service\LeaveApplicationService;
 use OrangeHRM\Leave\Traits\Service\LeaveEntitlementServiceTrait;
+use OrangeHRM\Leave\Traits\Service\LeavePeriodServiceTrait;
 use OrangeHRM\Leave\Traits\Service\LeaveTypeServiceTrait;
 use OrangeHRM\Pim\Traits\Service\EmployeeServiceTrait;
 
@@ -51,6 +52,7 @@ class LeaveBalanceAPI extends Endpoint implements ResourceEndpoint
 {
     use LeaveRequestParamHelperTrait;
     use LeaveEntitlementServiceTrait;
+    use LeavePeriodServiceTrait;
     use LeaveTypeServiceTrait;
     use EmployeeServiceTrait;
     use NormalizerServiceTrait;
@@ -214,6 +216,13 @@ class LeaveBalanceAPI extends Endpoint implements ResourceEndpoint
                 $asAtDate,
                 $endDate ?? null
             );
+
+            if (is_null($startDate) && is_null($endDate) && $balance->getEntitled() == 0.0) {
+                $currentPeriodStart = $this->getLeavePeriodService()->getCurrentLeavePeriod()->getStartDate();
+                $balance = $this->getLeaveEntitlementService()
+                    ->getLeaveEntitlementDao()
+                    ->getAggregateLeaveBalanceFromDate($empNumber, $leaveTypeId, $currentPeriodStart, $asAtDate);
+            }
 
             $result = [
                 self::PARAMETER_BALANCE => $this->getNormalizerService()->normalize(LeaveBalanceModel::class, $balance),
