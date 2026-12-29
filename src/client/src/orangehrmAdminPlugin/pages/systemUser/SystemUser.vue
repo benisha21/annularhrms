@@ -31,7 +31,9 @@
           <div>
             <div class="adm-title-row">
               <h2 class="adm-page-title">User Login Accounts</h2>
-              <span class="adm-total-pill">{{ total }} Total</span>
+              <span v-if="hasSearched" class="adm-total-pill">
+                {{ total }} Total
+              </span>
             </div>
             <p class="adm-page-sub">
               Manage login credentials and role access for employees (create new
@@ -67,6 +69,15 @@
           <button
             type="button"
             class="adm-btn --outline"
+            @click="applyQuickSearch"
+          >
+            <oxd-icon name="search" class="adm-btn-icon" />
+            <span>Search</span>
+          </button>
+
+          <button
+            type="button"
+            class="adm-btn --outline"
             :class="{'--active': showFilters || activeFilterCount > 0}"
             @click="showFilters = !showFilters"
           >
@@ -91,16 +102,24 @@
       <!-- Metrics Strip -->
       <div class="adm-hero-footer">
         <div class="adm-metric-chips">
-          <div class="adm-metric-chip">
+          <template v-if="hasSearched">
+            <div class="adm-metric-chip">
+              <span class="adm-metric-dot --sky"></span>
+              <span class="adm-metric-label">Accounts Found:</span>
+              <span class="adm-metric-val">{{ total }}</span>
+            </div>
+            <div class="adm-metric-chip">
+              <span class="adm-metric-dot --emerald"></span>
+              <span class="adm-metric-label">Enabled on Page:</span>
+              <span class="adm-metric-val">
+                {{ enabledCount }} / {{ rows.length }}
+              </span>
+            </div>
+          </template>
+          <div v-else class="adm-metric-chip">
             <span class="adm-metric-dot --sky"></span>
-            <span class="adm-metric-label">Accounts Found:</span>
-            <span class="adm-metric-val">{{ total }}</span>
-          </div>
-          <div class="adm-metric-chip">
-            <span class="adm-metric-dot --emerald"></span>
-            <span class="adm-metric-label">Enabled on Page:</span>
-            <span class="adm-metric-val">
-              {{ enabledCount }} / {{ rows.length }}
+            <span class="adm-metric-label">
+              Enter a username or use Filters to search login accounts
             </span>
           </div>
           <div class="adm-metric-chip">
@@ -183,8 +202,8 @@
       </oxd-form>
     </div>
 
-    <!-- Users Table Card -->
-    <div class="adm-table-card">
+    <!-- Users Table Card (shown only after search) -->
+    <div v-if="hasSearched" class="adm-table-card">
       <div v-if="checkedIds.length > 0" class="adm-selection-bar">
         <div class="adm-toolbar-left">
           <span class="adm-count-pill --selected">
@@ -406,6 +425,7 @@ export default {
     const {$t} = usei18n();
     const {$tEmpName} = useEmployeeNameTranslate();
     const showFilters = ref(false);
+    const hasSearched = ref(false);
     const checkedIds = ref([]);
 
     const userdataNormalizer = (data) => {
@@ -465,10 +485,15 @@ export default {
     } = usePaginate(http, {
       query: serializedFilters,
       normalizer: userdataNormalizer,
+      prefetch: false,
       toastNoRecords: false,
     });
 
-    onSort(execQuery);
+    onSort(() => {
+      if (hasSearched.value) {
+        execQuery();
+      }
+    });
 
     const rows = computed(() => response.value?.data || []);
 
@@ -502,6 +527,7 @@ export default {
     return {
       http,
       showFilters,
+      hasSearched,
       checkedIds,
       rows,
       activeFilterCount,
@@ -510,6 +536,7 @@ export default {
       allSelectableChecked,
       showPaginator,
       currentPage,
+      response,
       isLoading,
       total,
       pages,
@@ -563,13 +590,15 @@ export default {
       }
     },
     applyQuickSearch() {
-      this.currentPage = 1;
       this.filterItems();
     },
     clearQuickSearch() {
       this.filters.username = '';
-      this.currentPage = 1;
-      this.filterItems();
+      if (this.activeFilterCount === 0) {
+        this.onClickReset();
+      } else {
+        this.filterItems();
+      }
     },
     onClickAdd() {
       navigate('/admin/saveSystemUser');
@@ -616,17 +645,30 @@ export default {
     },
     async resetDataTable() {
       this.checkedIds = [];
-      await this.execQuery();
+      if (this.hasSearched) {
+        await this.execQuery();
+      }
     },
     async filterItems() {
       this.checkedIds = [];
+      this.hasSearched = true;
+      if (this.currentPage !== 1) {
+        this.currentPage = 1;
+        return;
+      }
       await this.execQuery();
     },
-    async onClickReset() {
+    onClickReset() {
       this.filters = {...defaultFilters};
-      this.currentPage = 1;
       this.checkedIds = [];
-      await this.execQuery();
+      this.hasSearched = false;
+      this.response = {};
+      this.total = 0;
+      this.pages = 0;
+      this.showPaginator = false;
+      if (this.currentPage !== 1) {
+        this.currentPage = 1;
+      }
     },
   },
 };
