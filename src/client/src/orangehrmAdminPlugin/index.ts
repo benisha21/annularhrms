@@ -52,9 +52,6 @@ import ViewEmailConfiguration from './pages/emailConfiguration/ViewEmailConfigur
 import LocationList from './pages/location/LocationList.vue';
 import SaveLocation from './pages/location/SaveLocation.vue';
 import EditLocation from './pages/location/EditLocation.vue';
-import PayGrade from './pages/payGrade/PayGrade.vue';
-import AddPayGrade from './pages/payGrade/AddPayGrade.vue';
-import EditPayGrade from './pages/payGrade/EditPayGrade.vue';
 import EditModuleConfiguration from './pages/moduleConfiguration/EditModuleConfiguration.vue';
 import WorkShift from './pages/workShift/WorkShift.vue';
 import SaveWorkShift from './pages/workShift/SaveWorkShift.vue';
@@ -112,9 +109,6 @@ export default {
   'location-save': SaveLocation,
   'location-edit': EditLocation,
   'email-configuration-view': ViewEmailConfiguration,
-  'pay-grade-list': PayGrade,
-  'pay-grade-add': AddPayGrade,
-  'pay-grade-edit': EditPayGrade,
   'work-shift-list': WorkShift,
   'work-shift-save': SaveWorkShift,
   'work-shift-edit': EditWorkShift,

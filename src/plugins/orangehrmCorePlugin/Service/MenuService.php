@@ -371,6 +371,12 @@ class MenuService
         bool $leaf = false
     ): ?array {
         if (
+            $detailedMenuItem->getModule() === 'admin' &&
+            $detailedMenuItem->getScreen() === 'viewPayGrades'
+        ) {
+            return null;
+        }
+        if (
             $this->isAdminUser() &&
             $detailedMenuItem->getModule() === 'leave' &&
             in_array($detailedMenuItem->getScreen(), self::ADMIN_HIDDEN_LEAVE_SCREENS, true)

@@ -213,11 +213,6 @@ class MenuServiceTest extends KernelTestCase
                         'url' => '/admin/viewJobTitleList',
                     ],
                     [
-                        'id' => 8,
-                        'name' => 'Pay Grades',
-                        'url' => '/admin/viewPayGrades',
-                    ],
-                    [
                         'id' => 9,
                         'name' => 'Employment Status',
                         'url' => '/admin/employmentStatus',
