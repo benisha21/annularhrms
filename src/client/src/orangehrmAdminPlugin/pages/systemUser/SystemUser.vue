@@ -23,15 +23,18 @@
       <div class="users-filter-header">
         <div>
           <oxd-text tag="h6" class="orangehrm-main-title">
-            {{ $t('admin.system_users') }}
+            User Login Accounts
           </oxd-text>
           <p class="users-filter-subtitle">
-            Search users by username, role, employee name, or status — or create
-            a new user account.
+            Manage login credentials and role access for existing employees (add
+            new employees under
+            <a class="users-inline-link" :href="addEmployeeUrl">
+              Employee Details </a
+            >).
           </p>
         </div>
         <oxd-button
-          label="Add User"
+          label="Add Login Account"
           icon-name="plus"
           display-type="secondary"
           @click="onClickAdd"
@@ -122,10 +125,10 @@
           </div>
         </template>
         <div v-else class="users-empty-state">
-          <p class="users-empty-title">No matching users found</p>
+          <p class="users-empty-title">No matching login accounts found</p>
           <p class="users-empty-desc">
-            Try clearing your filters or click "+ Add User" to create an
-            account.
+            Try adjusting your filters or click "+ Add Login Account" to link a
+            login to an employee.
           </p>
           <oxd-button
             display-type="ghost"
@@ -246,6 +249,8 @@ export default {
 
     onSort(execQuery);
 
+    const addEmployeeUrl = `${window.appGlobal.baseUrl}/pim/addEmployee`;
+
     return {
       http,
       showPaginator,
@@ -259,6 +264,7 @@ export default {
       filters,
       hasSearched,
       sortDefinition,
+      addEmployeeUrl,
     };
   },
 
@@ -410,26 +416,37 @@ export default {
 }
 .users-filter-subtitle {
   margin: 0.25rem 0 0;
-  font-size: 0.78rem;
+  font-size: 12.5px;
+  font-weight: 400;
   color: #64748b;
+  line-height: 1.4;
+}
+.users-inline-link {
+  color: var(--oxd-primary-one-color, #0ea5e9);
+  text-decoration: none;
+  font-weight: 500;
+  &:hover {
+    text-decoration: underline;
+  }
 }
 .users-empty-state {
-  padding: 2.25rem 1.5rem;
+  padding: 2rem 1.5rem;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
 }
 .users-empty-title {
   margin: 0;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #0f172a;
+  font-size: 14px;
+  font-weight: 500;
+  color: #1e293b;
 }
 .users-empty-desc {
   margin: 0 0 0.5rem;
-  font-size: 0.8rem;
+  font-size: 12.5px;
+  font-weight: 400;
   color: #64748b;
 }
 </style>

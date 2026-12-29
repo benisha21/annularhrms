@@ -187,8 +187,9 @@ export default {
     padding-right: 1rem;
     word-break: break-word;
     & .--strong {
-      font-weight: 700;
-      font-size: 1.2rem;
+      font-weight: 500;
+      font-size: 15px;
+      color: #0f172a;
     }
   }
   &-image-wrapper {

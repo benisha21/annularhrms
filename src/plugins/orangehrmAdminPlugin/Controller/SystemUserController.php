@@ -38,7 +38,9 @@ class SystemUserController extends AbstractVueController
         $userRoles = array_map(
             static fn (UserRole $role) => [
                 'id' => $role->getId(),
-                'label' => $role->getDisplayName(),
+                'label' => $role->isPredefined()
+                    ? $role->getDisplayName() . ' (System)'
+                    : $role->getDisplayName(),
             ],
             $this->getUserService()->geUserDao()->getAssignableUserRoles()
         );

@@ -35,22 +35,31 @@
           @click="openCreate"
         />
       </div>
-      <table-header
-        :total="total"
-        :loading="isLoading"
-        :selected="checkedItems.length"
-        @delete="onClickDeleteSelected"
-      />
-      <div class="orangehrm-container">
-        <oxd-card-table
-          v-model:selected="checkedItems"
-          :items="items.data"
-          :headers="headers"
-          :selectable="true"
-          :clickable="false"
+      <template v-if="isLoading || total > 0">
+        <table-header
+          :total="total"
           :loading="isLoading"
-          row-decorator="oxd-table-decorator-card"
+          :selected="checkedItems.length"
+          @delete="onClickDeleteSelected"
         />
+        <div class="orangehrm-container">
+          <oxd-card-table
+            v-model:selected="checkedItems"
+            :items="items.data"
+            :headers="headers"
+            :selectable="true"
+            :clickable="false"
+            :loading="isLoading"
+            row-decorator="oxd-table-decorator-card"
+          />
+        </div>
+      </template>
+      <div v-else class="roles-empty-state">
+        <p class="roles-empty-title">No custom roles added yet</p>
+        <p class="roles-empty-desc">
+          Click "+ Add Role" to create a role and choose which screens it can
+          access.
+        </p>
       </div>
     </div>
 
@@ -520,8 +529,26 @@ export default {
 <style lang="scss" scoped>
 .roles-subtitle,
 .modal-subtitle {
-  margin: 0.2rem 0 0;
-  font-size: 0.78rem;
+  margin: 0.25rem 0 0;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: #64748b;
+}
+.roles-empty-state {
+  padding: 2.25rem 1.5rem;
+  text-align: center;
+  border-top: 1px solid #f1f5f9;
+}
+.roles-empty-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: #1e293b;
+}
+.roles-empty-desc {
+  margin: 0.3rem 0 0;
+  font-size: 12.5px;
+  font-weight: 400;
   color: #64748b;
 }
 .permissions-toolbar {
@@ -533,14 +560,15 @@ export default {
   margin-bottom: 0.75rem;
 }
 .role-section-title {
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-size: 13.5px;
+  font-weight: 500;
   color: #0f172a;
   margin: 0;
 }
 .permissions-counter {
-  font-size: 0.75rem;
-  color: #475569;
+  font-size: 12px;
+  font-weight: 400;
+  color: #64748b;
 }
 .permissions-toolbar-actions {
   display: flex;
@@ -552,8 +580,8 @@ export default {
   background: transparent;
   border: none;
   padding: 0.15rem 0.35rem;
-  font-size: 0.76rem;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--oxd-primary-one-color, #0ea5e9);
   cursor: pointer;
   &:hover {
@@ -562,7 +590,7 @@ export default {
 }
 .toolbar-sep {
   color: #cbd5e1;
-  font-size: 0.75rem;
+  font-size: 12px;
 }
 .modules-accordion-grid {
   display: grid;
@@ -578,12 +606,12 @@ export default {
 }
 .module-permission-card {
   border: 1px solid #e2e8f0;
-  border-radius: 0.65rem;
+  border-radius: 0.6rem;
   background: #f8fafc;
   padding: 0.75rem;
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.5rem;
 }
 .module-card-header {
   display: flex;
@@ -599,13 +627,13 @@ export default {
   gap: 0.45rem;
 }
 .module-card-title {
-  font-size: 0.82rem;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 500;
   color: #0f172a;
 }
 .module-count-pill {
-  font-size: 0.7rem;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 500;
   color: #0369a1;
   background: #e0f2fe;
   padding: 0.1rem 0.45rem;
@@ -620,7 +648,7 @@ export default {
   display: flex;
   align-items: flex-start;
   gap: 0.55rem;
-  padding: 0.42rem 0.55rem;
+  padding: 0.45rem 0.55rem;
   border-radius: 0.45rem;
   border: 1px solid transparent;
   background: #ffffff;
@@ -635,7 +663,7 @@ export default {
   }
 }
 .screen-checkbox-input {
-  margin-top: 0.2rem;
+  margin-top: 0.18rem;
   width: 15px;
   height: 15px;
   accent-color: var(--oxd-primary-one-color, #0ea5e9);
@@ -645,15 +673,17 @@ export default {
 .screen-text-wrap {
   display: flex;
   flex-direction: column;
+  gap: 0.1rem;
 }
 .screen-label {
-  font-size: 0.79rem;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 500;
   color: #1e293b;
-  line-height: 1.25;
+  line-height: 1.3;
 }
 .screen-desc {
-  font-size: 0.71rem;
+  font-size: 11.5px;
+  font-weight: 400;
   color: #64748b;
   line-height: 1.3;
 }

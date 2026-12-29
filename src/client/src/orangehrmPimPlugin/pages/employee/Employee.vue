@@ -707,6 +707,7 @@ export default {
   flex-direction: column;
   gap: 1rem;
   padding: 0.25rem 0 1.25rem;
+  font-family: $oxd-font-family;
 }
 
 .emp-page-header {
@@ -719,15 +720,15 @@ export default {
 
 .emp-page-title {
   margin: 0;
-  font-size: 1.15rem;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
   color: #0f172a;
-  letter-spacing: -0.02em;
 }
 
 .emp-page-sub {
-  margin: 0.15rem 0 0 0;
-  font-size: 0.78rem;
+  margin: 0.2rem 0 0 0;
+  font-size: 12.5px;
+  font-weight: 400;
   color: #64748b;
 }
 
@@ -800,10 +801,11 @@ export default {
   align-items: center;
   gap: 0.35rem;
   height: 36px;
-  padding: 0 0.85rem;
+  padding: 0 0.9rem;
   border-radius: 0.5rem;
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-family: $oxd-font-family;
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
   white-space: nowrap;
@@ -868,8 +870,8 @@ export default {
   border-radius: 999px;
   background-color: #0284c7;
   color: #ffffff;
-  font-size: 0.68rem;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 500;
 }
 
 .emp-filter-card {
@@ -910,14 +912,14 @@ export default {
 }
 
 .emp-toolbar-title {
-  font-size: 0.88rem;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 500;
   color: #0f172a;
 }
 
 .emp-count-pill {
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-size: 11.5px;
+  font-weight: 500;
   padding: 0.14rem 0.55rem;
   border-radius: 999px;
   background-color: #f1f5f9;
@@ -941,10 +943,11 @@ export default {
 .emp-include-tab {
   border: none;
   background: transparent;
-  padding: 0.3rem 0.7rem;
+  padding: 0.3rem 0.75rem;
   border-radius: 0.4rem;
-  font-size: 0.74rem;
-  font-weight: 600;
+  font-family: $oxd-font-family;
+  font-size: 12.5px;
+  font-weight: 500;
   color: #64748b;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -976,14 +979,15 @@ export default {
 
 .emp-empty-title {
   margin: 0;
-  font-size: 0.92rem;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 500;
   color: #0f172a;
 }
 
 .emp-empty-sub {
   margin: 0.25rem 0 0.9rem;
-  font-size: 0.78rem;
+  font-size: 12.5px;
+  font-weight: 400;
   color: #64748b;
 }
 
@@ -996,15 +1000,14 @@ export default {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
+  font-family: $oxd-font-family;
 
   thead th {
     padding: 0.7rem 1rem;
     background-color: #f8fafc;
     border-bottom: 1px solid #e5e7eb;
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
+    font-size: 12px;
+    font-weight: 500;
     color: #64748b;
     white-space: nowrap;
   }
@@ -1012,8 +1015,9 @@ export default {
   tbody td {
     padding: 0.72rem 1rem;
     border-bottom: 1px solid #f1f5f9;
-    font-size: 0.82rem;
-    color: #0f172a;
+    font-size: 13px;
+    font-weight: 400;
+    color: #1e293b;
     vertical-align: middle;
   }
 
@@ -1067,12 +1071,12 @@ export default {
 
 .emp-id-badge {
   display: inline-block;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.74rem;
-  font-weight: 600;
+  font-family: $oxd-font-family;
+  font-size: 12.5px;
+  font-weight: 500;
   color: #475569;
   background-color: #f1f5f9;
-  padding: 0.16rem 0.45rem;
+  padding: 0.16rem 0.5rem;
   border-radius: 0.35rem;
 }
 
@@ -1086,13 +1090,13 @@ export default {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   background-color: #eff6ff;
   color: #0284c7;
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-size: 11.5px;
+  font-weight: 500;
   flex-shrink: 0;
 }
 
@@ -1102,15 +1106,15 @@ export default {
 
 .emp-person-name {
   margin: 0;
-  font-size: 0.83rem;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   color: #0f172a;
 }
 
 .emp-past-tag {
   margin-left: 0.35rem;
-  font-size: 0.66rem;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 500;
   padding: 0.1rem 0.4rem;
   border-radius: 999px;
   background-color: #f1f5f9;
@@ -1119,7 +1123,7 @@ export default {
 
 .emp-cell-text {
   color: #334155;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .emp-cell-muted {
@@ -1130,8 +1134,8 @@ export default {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 400;
   padding: 0.18rem 0.55rem;
   border-radius: 999px;
   white-space: nowrap;

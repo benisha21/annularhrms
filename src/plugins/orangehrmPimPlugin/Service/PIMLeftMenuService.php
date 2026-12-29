@@ -39,7 +39,7 @@ class PIMLeftMenuService
     use ControllerTrait;
     use I18NHelperTrait;
 
-    public const PIM_LEFTMENU_SESSION_KEY = 'pim.leftMenu.cache';
+    public const PIM_LEFTMENU_SESSION_KEY = 'pim.leftMenu.cache.v2';
     public const PIM_LEFTMENU_TAXMENU_ENABLED = 'pim.leftMenu.isTaxMenuEnabled';
 
     private ?EmployeeService $employeeService = null;
@@ -65,20 +65,10 @@ class PIMLeftMenuService
             'data_groups' => ['dependents', 'dependents_attachment', 'dependents_custom_fields'],
             'label' => 'Dependents'
         ],
-        'viewImmigration' => [
-            'module' => 'pim',
-            'data_groups' => ['immigration', 'immigration_attachment', 'immigration_custom_fields'],
-            'label' => 'Immigration'
-        ],
         'viewJobDetails' => [
             'module' => 'pim',
             'data_groups' => ['job_details', 'job_attachment', 'job_custom_fields'],
             'label' => 'Job'
-        ],
-        'viewSalaryList' => [
-            'module' => 'pim',
-            'data_groups' => ['salary_details', 'salary_attachment', 'salary_custom_fields'],
-            'label' => 'Salary'
         ],
         'viewUsTaxExemptions' => [
             'module' => 'pim',
@@ -103,11 +93,6 @@ class PIMLeftMenuService
                 'qualifications_custom_fields'
             ],
             'label' => 'Qualifications'
-        ],
-        'viewMemberships' => [
-            'module' => 'pim',
-            'data_groups' => ['membership', 'membership_attachment', 'membership_custom_fields'],
-            'label' => 'Memberships'
         ]
     ];
 

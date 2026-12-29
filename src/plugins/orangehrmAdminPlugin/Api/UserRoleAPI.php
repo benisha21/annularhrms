@@ -59,7 +59,7 @@ class UserRoleAPI extends Endpoint implements CrudEndpoint
      */
     public function getAll(): EndpointResult
     {
-        $roles = $this->getUserRoleService()->getAssignableRolesWithDetails();
+        $roles = $this->getUserRoleService()->getAssignableRolesWithDetails(true);
         return new EndpointCollectionResult(
             ArrayModel::class,
             $roles,

@@ -138,9 +138,8 @@ export default {
 .role-preview-card {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
-  border-left: 3px solid var(--oxd-primary-one-color, #0ea5e9);
-  border-radius: 0.65rem;
-  padding: 0.85rem 1rem;
+  border-radius: 0.6rem;
+  padding: 0.8rem 1rem;
   margin-bottom: 1.25rem;
 }
 .role-preview-header {
@@ -149,26 +148,26 @@ export default {
   align-items: center;
   gap: 0.75rem;
   flex-wrap: wrap;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.45rem;
 }
 .role-preview-title {
-  font-size: 0.82rem;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 500;
   color: #0f172a;
   margin-right: 0.5rem;
 }
 .role-preview-badge {
   display: inline-block;
-  font-size: 0.72rem;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 500;
   color: #0369a1;
   background: #e0f2fe;
-  padding: 0.15rem 0.55rem;
+  padding: 0.12rem 0.55rem;
   border-radius: 999px;
 }
 .role-preview-manage-link {
-  font-size: 0.76rem;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--oxd-primary-one-color, #0ea5e9);
   text-decoration: none;
   &:hover {
@@ -176,7 +175,8 @@ export default {
   }
 }
 .role-preview-note {
-  font-size: 0.78rem;
+  font-size: 12.5px;
+  font-weight: 400;
   color: #475569;
   line-height: 1.45;
 }
@@ -184,12 +184,12 @@ export default {
   display: block;
   margin-top: 0.3rem;
   color: #b45309;
-  font-weight: 500;
+  font-weight: 400;
 }
 .role-preview-groups {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.4rem;
 }
 .role-preview-group {
   display: flex;
@@ -198,17 +198,18 @@ export default {
   gap: 0.35rem;
 }
 .role-preview-module {
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: #334155;
+  font-size: 12px;
+  font-weight: 500;
+  color: #475569;
   margin-right: 0.15rem;
 }
 .role-preview-chip {
-  font-size: 0.72rem;
+  font-size: 11.5px;
+  font-weight: 400;
   background: #ffffff;
   border: 1px solid #cbd5e1;
-  color: #1e293b;
+  color: #334155;
   padding: 0.12rem 0.5rem;
-  border-radius: 0.4rem;
+  border-radius: 0.35rem;
 }
 </style>

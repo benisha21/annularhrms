@@ -22,11 +22,11 @@
     <div class="orangehrm-card-container">
       <div class="save-user-header">
         <div>
-          <oxd-text tag="h6" class="orangehrm-main-title">{{
-            $t('admin.edit_user')
-          }}</oxd-text>
+          <oxd-text tag="h6" class="orangehrm-main-title">
+            Edit Login Account
+          </oxd-text>
           <p class="save-user-subtitle">
-            Update user role, employee link, status, or reset password.
+            Update the linked employee, role access, status, or reset password.
           </p>
         </div>
         <oxd-button
@@ -39,9 +39,17 @@
       <oxd-divider />
 
       <oxd-form :loading="isLoading" @submit-valid="onSave">
-        <p class="form-section-heading">Role & Employee Assignment</p>
+        <p class="form-section-heading">Employee & Role</p>
         <oxd-form-row>
           <oxd-grid :cols="2" class="orangehrm-full-width-grid">
+            <oxd-grid-item>
+              <employee-autocomplete
+                v-model="user.employee"
+                label="Existing Employee (from Employee Details)"
+                :rules="rules.employee"
+                required
+              />
+            </oxd-grid-item>
             <oxd-grid-item>
               <oxd-input-field
                 v-model="user.role"
@@ -49,13 +57,6 @@
                 :label="$t('general.user_role')"
                 :rules="rules.role"
                 :options="userRoles"
-                required
-              />
-            </oxd-grid-item>
-            <oxd-grid-item>
-              <employee-autocomplete
-                v-model="user.employee"
-                :rules="rules.employee"
                 required
               />
             </oxd-grid-item>
@@ -68,7 +69,7 @@
           :permission-tree="permissionTree"
         />
 
-        <p class="form-section-heading">Account & Login Credentials</p>
+        <p class="form-section-heading">Login Credentials</p>
         <oxd-form-row>
           <oxd-grid :cols="2" class="orangehrm-full-width-grid">
             <oxd-grid-item>
@@ -306,16 +307,17 @@ export default {
   flex-wrap: wrap;
 }
 .save-user-subtitle {
-  margin: 0.2rem 0 0;
-  font-size: 0.78rem;
+  margin: 0.25rem 0 0;
+  font-size: 12.5px;
+  font-weight: 400;
   color: #64748b;
 }
 .form-section-heading {
-  margin: 0 0 0.65rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: #475569;
+  margin: 0.25rem 0 0.75rem;
+  font-size: 13px;
+  font-weight: 500;
+  color: #334155;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid #f1f5f9;
 }
 </style>

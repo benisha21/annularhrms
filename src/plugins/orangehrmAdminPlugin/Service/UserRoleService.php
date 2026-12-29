@@ -558,15 +558,18 @@ class UserRoleService
         return $tree;
     }
 
-    public function getAssignableRolesWithDetails(): array
+    public function getAssignableRolesWithDetails(bool $customOnly = false): array
     {
         $conn = $this->getEntityManager()->getConnection();
+        $where = $customOnly
+            ? 'WHERE r.is_assignable = 1 AND r.is_predefined = 0'
+            : 'WHERE r.is_assignable = 1';
         $roles = $conn->fetchAllAssociative(
-            'SELECT r.id, r.name, r.display_name, r.is_assignable, r.is_predefined,
+            "SELECT r.id, r.name, r.display_name, r.is_assignable, r.is_predefined,
                     (SELECT COUNT(*) FROM ohrm_user u WHERE u.user_role_id = r.id AND u.deleted = 0) AS user_count
              FROM ohrm_user_role r
-             WHERE r.is_assignable = 1
-             ORDER BY r.is_predefined DESC, r.id ASC'
+             {$where}
+             ORDER BY r.is_predefined DESC, r.id ASC"
         );
 
         $result = [];
@@ -599,12 +602,13 @@ class UserRoleService
     public function createCustomRole(string $displayName, array $modules, array $screens = []): array
     {
         $displayName = trim($displayName);
+        $internalName = $this->generateUniqueInternalName($displayName);
         $resolvedScreens = $this->resolveScreenKeys($modules, $screens);
 
         $this->beginTransaction();
         try {
             $role = new UserRole();
-            $role->setName($displayName);
+            $role->setName($internalName);
             $role->setDisplayName($displayName);
             $role->setIsAssignable(true);
             $role->setIsPredefined(false);
@@ -633,11 +637,12 @@ class UserRoleService
         }
 
         $displayName = trim($displayName);
+        $internalName = $this->generateUniqueInternalName($displayName, $roleId);
         $resolvedScreens = $this->resolveScreenKeys($modules, $screens);
 
         $this->beginTransaction();
         try {
-            $role->setName($displayName);
+            $role->setName($internalName);
             $role->setDisplayName($displayName);
             $this->persist($role);
 
@@ -717,16 +722,50 @@ class UserRoleService
         $conn = $this->getEntityManager()->getConnection();
         if ($excludeId !== null) {
             $count = (int)$conn->fetchOne(
-                'SELECT COUNT(*) FROM ohrm_user_role WHERE (LOWER(name) = LOWER(?) OR LOWER(display_name) = LOWER(?)) AND id != ?',
-                [trim($displayName), trim($displayName), $excludeId]
+                'SELECT COUNT(*) FROM ohrm_user_role WHERE is_predefined = 0 AND LOWER(display_name) = LOWER(?) AND id != ?',
+                [trim($displayName), $excludeId]
             );
         } else {
             $count = (int)$conn->fetchOne(
-                'SELECT COUNT(*) FROM ohrm_user_role WHERE LOWER(name) = LOWER(?) OR LOWER(display_name) = LOWER(?)',
-                [trim($displayName), trim($displayName)]
+                'SELECT COUNT(*) FROM ohrm_user_role WHERE is_predefined = 0 AND LOWER(display_name) = LOWER(?)',
+                [trim($displayName)]
             );
         }
         return $count > 0;
+    }
+
+    private function generateUniqueInternalName(string $displayName, ?int $excludeId = null): string
+    {
+        $conn = $this->getEntityManager()->getConnection();
+        $checkExists = function (string $candidate) use ($conn, $excludeId): bool {
+            if ($excludeId !== null) {
+                return (int)$conn->fetchOne(
+                    'SELECT COUNT(*) FROM ohrm_user_role WHERE LOWER(name) = LOWER(?) AND id != ?',
+                    [$candidate, $excludeId]
+                ) > 0;
+            }
+            return (int)$conn->fetchOne(
+                'SELECT COUNT(*) FROM ohrm_user_role WHERE LOWER(name) = LOWER(?)',
+                [$candidate]
+            ) > 0;
+        };
+
+        if (!$checkExists($displayName)) {
+            return $displayName;
+        }
+
+        $slug = trim((string)preg_replace('/[^a-z0-9]+/', '_', strtolower($displayName)), '_');
+        if ($slug === '') {
+            $slug = 'role';
+        }
+        $base = 'custom_' . $slug;
+        $candidate = $base;
+        $i = 2;
+        while ($checkExists($candidate)) {
+            $candidate = $base . '_' . $i;
+            $i++;
+        }
+        return $candidate;
     }
 
     private function buildRoleDetailArray(array $row): array

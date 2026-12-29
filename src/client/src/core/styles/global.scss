@@ -1,4 +1,13 @@
 
+body,
+input,
+textarea,
+select,
+button,
+table {
+  font-family: $oxd-font-family;
+}
+
 .orangehrm-header-container,
 .orangehrm-dialog-header-container {
   display: flex;
@@ -20,14 +29,16 @@
 }
 
 .orangehrm-main-title {
-  font-size: 16px !important;
-  font-weight: 700 !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  color: #0f172a;
 }
 
 .orangehrm-sub-title {
   padding: 0.25rem 0 !important;
-  font-size: 14px !important;
-  font-weight: 700 !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  color: #334155;
 }
 
 .orangehrm-left-space {
@@ -62,9 +73,9 @@
   }
 
   & .oxd-table-header-cell {
-    font-size: 0.74rem;
-    font-weight: 600;
-    color: #475569;
+    font-size: 12px;
+    font-weight: 500;
+    color: #64748b;
 
     & .oxd-checkbox-input {
       border: $oxd-border $oxd-interface-gray-color;
@@ -107,8 +118,9 @@
   }
 
   & .oxd-table-cell {
-    font-size: 0.82rem;
-    color: #0f172a;
+    font-size: 13px;
+    font-weight: 400;
+    color: #1e293b;
   }
 
   & .oxd-table-cell-actions .oxd-icon-button {
@@ -320,9 +332,15 @@
 }
 
 .oxd-table-filter-title {
-  font-size: 0.92rem !important;
-  font-weight: 700 !important;
+  font-size: 14.5px !important;
+  font-weight: 600 !important;
   color: #0f172a !important;
+}
+
+.oxd-input-group__label-wrapper .oxd-label {
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: #475569 !important;
 }
 
 .oxd-table-filter-area {
@@ -331,8 +349,8 @@
 
 .oxd-pagination-page-item--page {
   border-radius: 0.45rem !important;
-  font-size: 0.78rem !important;
-  font-weight: 600 !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
 }
 
 .oxd-pagination-page-item--page-selected {

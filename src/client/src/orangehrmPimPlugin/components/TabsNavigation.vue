@@ -61,9 +61,9 @@ export default {
     flex: 100%;
     color: $oxd-interface-gray-darken-1-color;
     text-decoration: none;
-    font-size: 14px;
+    font-size: 13px;
     font-family: $oxd-font-family;
-    font-weight: 700;
+    font-weight: 400;
     @include oxd-respond-to('xs') {
       margin-right: 0.25rem;
       background-color: $oxd-background-pastel-white-color;
@@ -72,6 +72,7 @@ export default {
       &:hover {
         background-color: $oxd-primary-one-color;
         color: $oxd-white-color;
+        font-weight: 500;
       }
     }
     @include oxd-respond-to('md') {
@@ -79,10 +80,14 @@ export default {
       margin-bottom: 0.25rem;
       background-color: unset;
       white-space: wrap;
-      &.--active,
+      &.--active {
+        background-color: #f0f9ff;
+        color: #0284c7;
+        font-weight: 500;
+      }
       &:hover {
         background-color: $oxd-background-pastel-white-color;
-        color: $oxd-interface-gray-darken-1-color;
+        color: #0f172a;
       }
     }
   }
