@@ -287,10 +287,14 @@ class BasicUserRoleManager extends AbstractUserRoleManager
 
             if ($roleClass) {
                 $ids = $roleClass->getAccessibleEntityIds($entityType, $operation, $returnType, $requiredPermissions);
-            } elseif (!$role->isPredefined() && $this->hasCustomRoleAccessForEntity($role, $entityType)) {
-                $adminClass = $this->getUserRoleClass('Admin');
-                if ($adminClass) {
-                    $ids = $adminClass->getAccessibleEntityIds($entityType, $operation, $returnType, $requiredPermissions);
+            } elseif (!$role->isPredefined()) {
+                if ($this->hasCustomRoleAccessForEntity($role, $entityType)) {
+                    $adminClass = $this->getUserRoleClass('Admin');
+                    if ($adminClass) {
+                        $ids = $adminClass->getAccessibleEntityIds($entityType, $operation, $returnType, $requiredPermissions);
+                    }
+                } elseif ($entityType === Employee::class && !empty($this->getUser()->getEmpNumber())) {
+                    $ids = [$this->getUser()->getEmpNumber()];
                 }
             }
 
@@ -566,7 +570,14 @@ class BasicUserRoleManager extends AbstractUserRoleManager
      */
     protected function computeUserRoles(User $user): array
     {
-        $roles = [$user->getUserRole()];
+        $primaryRole = $user->getUserRole();
+        $roles = [$primaryRole];
+
+        // Custom roles enforce exact configured screen/API permissions without
+        // automatically inheriting ESS, Supervisor, ProjectAdmin, etc.
+        if (!$primaryRole->isPredefined()) {
+            return $roles;
+        }
 
         // Check for supervisor:
         $empNumber = $user->getEmpNumber();
@@ -869,6 +880,18 @@ class BasicUserRoleManager extends AbstractUserRoleManager
             }
         }
 
+        if ($action === null) {
+            if ($this->getScreenPermissionService()->getScreenPermissions('dashboard', 'index', $this->userRoles)->canRead()) {
+                return 'dashboard/index';
+            }
+            foreach (['admin', 'pim', 'leave', 'time', 'punchReport', 'documents'] as $module) {
+                $moduleDefault = $this->getModuleDefaultPage($module);
+                if (!empty($moduleDefault)) {
+                    return $moduleDefault;
+                }
+            }
+        }
+
         return $action;
     }
 
@@ -897,6 +920,18 @@ class BasicUserRoleManager extends AbstractUserRoleManager
             if ($enabled) {
                 $action = $defaultPage->getAction();
                 break;
+            }
+        }
+
+        if ($action === null) {
+            if ($this->getScreenPermissionService()->getScreenPermissions('dashboard', 'index', $this->userRoles)->canRead()) {
+                return 'dashboard/index';
+            }
+            foreach (['admin', 'pim', 'leave', 'time', 'punchReport', 'documents'] as $module) {
+                $moduleDefault = $this->getModuleDefaultPage($module);
+                if (!empty($moduleDefault)) {
+                    return $moduleDefault;
+                }
             }
         }
 
@@ -938,19 +973,30 @@ class BasicUserRoleManager extends AbstractUserRoleManager
     {
         foreach ($this->userRoles as $role) {
             if ($role->getName() === $roleName && !$role->isPredefined()) {
-                if ($module === 'attendance') {
-                    if (
-                        $this->getScreenPermissionService()->getScreenPermissions('attendance', 'viewAttendanceRecord', [$role])->canRead() ||
-                        $this->getScreenPermissionService()->getScreenPermissions('attendance', 'editEmployeeAttendanceRecord', [$role])->canRead()
-                    ) {
-                        return true;
-                    }
-                    continue;
-                }
-                $perm = $this->getScreenPermissionService()->getScreenPermissions($module, 'view' . ucfirst($module) . 'Module', [$role]);
-                if ($perm->canRead()) {
+                if ($this->roleHasManagementScreenAccess($role, $module)) {
                     return true;
                 }
+            }
+        }
+        return false;
+    }
+
+    protected function roleHasManagementScreenAccess(UserRole $role, string $module): bool
+    {
+        $managementScreensByModule = [
+            'admin' => ['viewAdminModule', 'viewSystemUsers'],
+            'pim' => ['viewEmployeeList', 'viewPimModule'],
+            'leave' => ['viewLeaveList', 'assignLeave', 'viewLeaveEntitlements', 'viewLeaveBalanceReport', 'leaveTypeList'],
+            'time' => ['viewEmployeeTimesheet', 'viewProjects', 'displayEmployeeReportCriteria'],
+            'attendance' => ['viewAttendanceRecord', 'editEmployeeAttendanceRecord'],
+            'documents' => ['viewDocuments'],
+            'punchReport' => ['viewDailyPunchReport'],
+        ];
+
+        $screens = $managementScreensByModule[$module] ?? ['view' . ucfirst($module) . 'Module'];
+        foreach ($screens as $screen) {
+            if ($this->getScreenPermissionService()->getScreenPermissions($module, $screen, [$role])->canRead()) {
+                return true;
             }
         }
         return false;
@@ -973,20 +1019,7 @@ class BasicUserRoleManager extends AbstractUserRoleManager
         ];
         $modules = $moduleMap[$entityType] ?? [];
         foreach ($modules as $module) {
-            if ($module === 'attendance') {
-                if ($this->getScreenPermissionService()->getScreenPermissions('attendance', 'viewAttendanceRecord', [$role])->canRead()) {
-                    return true;
-                }
-                continue;
-            }
-            $perm = $this->getScreenPermissionService()->getScreenPermissions($module, 'view' . ucfirst($module) . 'Module', [$role]);
-            if ($perm->canRead()) {
-                return true;
-            }
-            if ($module === 'pim' && $this->getScreenPermissionService()->getScreenPermissions('pim', 'viewEmployeeList', [$role])->canRead()) {
-                return true;
-            }
-            if ($module === 'admin' && $this->getScreenPermissionService()->getScreenPermissions('admin', 'viewSystemUsers', [$role])->canRead()) {
+            if ($this->roleHasManagementScreenAccess($role, $module)) {
                 return true;
             }
         }

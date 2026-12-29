@@ -74,8 +74,7 @@
             {{ editingId ? 'Edit User Role' : 'Add User Role' }}
           </oxd-text>
           <p class="modal-subtitle">
-            Select the screens this role can view and manage (every user also
-            keeps ESS Self-Service).
+            Select the exact screens this role can view and manage.
           </p>
         </div>
       </div>
@@ -300,7 +299,7 @@ export default {
       }
       const screens = item.screens || [];
       if (screens.length === 0) {
-        return 'ESS Self-Service Only';
+        return 'Dashboard Only';
       }
       const grouped = [];
       props.permissionTree.forEach((mod) => {

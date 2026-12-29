@@ -51,17 +51,17 @@
       Documents, and Punch Report screens.
     </div>
     <div
-      v-else-if="
-        (selectedRole.isPredefined && selectedRole.name === 'ESS') ||
-        groupedScreens.length === 0
-      "
+      v-else-if="selectedRole.isPredefined && selectedRole.name === 'ESS'"
       class="role-preview-note"
     >
       ESS Self-Service only (Dashboard, My Info, Apply/My Leave, My Timesheets,
       My Documents).
-      <span v-if="!selectedRole.isPredefined" class="role-preview-warn">
-        No extra admin/manager screens are enabled on this role yet—use "Edit
-        Role Screens" to grant screen access.
+    </div>
+    <div v-else-if="groupedScreens.length === 0" class="role-preview-note">
+      Dashboard only —
+      <span class="role-preview-warn">
+        no module screens are enabled on this role yet. Use "Edit Role Screens"
+        to grant screen access.
       </span>
     </div>
     <div v-else class="role-preview-groups">

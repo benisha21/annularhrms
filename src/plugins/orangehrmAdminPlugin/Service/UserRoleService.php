@@ -37,6 +37,7 @@ class UserRoleService
         ['id' => 'time', 'label' => 'Time & Attendance (Timesheets, Projects, Attendance)'],
         ['id' => 'documents', 'label' => 'Documents (Manage Documents, Approvals)'],
         ['id' => 'punchReport', 'label' => 'Punch Report (Daily Punch Report)'],
+        ['id' => 'self', 'label' => 'Self-Service (My Info, Apply Leave, Punch In/Out, My Documents)'],
     ];
 
     /**
@@ -509,6 +510,184 @@ class UserRoleService
             'defaultAction' => 'documents/viewDocuments',
             'needsEmployeeLookup' => true,
         ],
+        'self:my_info' => [
+            'module' => 'self',
+            'sourceRoleId' => 2,
+            'label' => 'My Info',
+            'description' => 'View and update own personal, contact, and qualification details',
+            'screens' => [
+                ['pim', 'viewMyDetails'],
+                ['pim', 'viewPersonalDetails'],
+                ['pim', 'contactDetails'],
+                ['pim', 'viewEmergencyContacts'],
+                ['pim', 'viewDependents'],
+                ['pim', 'viewJobDetails'],
+                ['pim', 'viewReportToDetails'],
+                ['pim', 'viewQualifications'],
+                ['pim', 'viewPhotograph'],
+            ],
+            'apis' => [
+                'OrangeHRM\\Pim\\Api\\EmployeePersonalDetailAPI',
+                'OrangeHRM\\Pim\\Api\\EmployeeContactDetailsAPI',
+                'OrangeHRM\\Pim\\Api\\EmpEmergencyContactAPI',
+                'OrangeHRM\\Pim\\Api\\EmployeeDependentAPI',
+                'OrangeHRM\\Pim\\Api\\EmployeeJobDetailAPI',
+                'OrangeHRM\\Pim\\Api\\EmployeeSupervisorAPI',
+                'OrangeHRM\\Pim\\Api\\EmployeeSubordinateAPI',
+                'OrangeHRM\\Pim\\Api\\EmployeeWorkExperienceAPI',
+                'OrangeHRM\\Pim\\Api\\EmployeeEducationAPI',
+                'OrangeHRM\\Pim\\Api\\EmployeeSkillAPI',
+                'OrangeHRM\\Pim\\Api\\EmployeeLanguageAPI',
+                'OrangeHRM\\Pim\\Api\\EmployeeLicenseAPI',
+                'OrangeHRM\\Pim\\Api\\EmployeeAllowedSkillAPI',
+                'OrangeHRM\\Pim\\Api\\EmployeeAllowedLanguageAPI',
+                'OrangeHRM\\Pim\\Api\\EmployeeAllowedLicenseAPI',
+                'OrangeHRM\\Pim\\Api\\EmployeeAllowedReportToEmployeeAPI',
+                'OrangeHRM\\Pim\\Api\\EmployeePictureAPI',
+                'OrangeHRM\\Pim\\Api\\EmployeeAttachmentAPI',
+                'OrangeHRM\\Pim\\Api\\EmployeeCustomFieldAPI',
+                'OrangeHRM\\Pim\\Api\\EmploymentContractAPI',
+                'OrangeHRM\\Pim\\Api\\EmployeeTerminationAPI',
+                'OrangeHRM\\Pim\\Api\\EmployeeAPI',
+                'OrangeHRM\\Pim\\Api\\MyInfoAPI',
+                'OrangeHRM\\Pim\\Api\\ValidationEmployeeEmailAPI',
+                'OrangeHRM\\Pim\\Api\\ValidationEmployeeOtherEmailAPI',
+            ],
+            'uiDataGroups' => [
+                'personal_information',
+                'personal_attachment',
+                'personal_custom_fields',
+                'personal_sensitive_information',
+                'contact_details',
+                'contact_attachment',
+                'contact_custom_fields',
+                'emergency_contacts',
+                'emergency_attachment',
+                'emergency_custom_fields',
+                'dependents',
+                'dependents_attachment',
+                'dependents_custom_fields',
+                'job_details',
+                'job_attachment',
+                'job_custom_fields',
+                'supervisor',
+                'subordinates',
+                'report-to_attachment',
+                'report-to_custom_fields',
+                'qualification_work',
+                'qualification_education',
+                'qualification_skills',
+                'qualification_languages',
+                'qualification_license',
+                'qualifications_attachment',
+                'qualifications_custom_fields',
+                'photograph',
+            ],
+            'defaultAction' => 'pim/viewMyDetails',
+            'moduleDefault' => ['pim', 'pim/viewMyDetails'],
+            'needsEmployeeLookup' => false,
+        ],
+        'self:leave' => [
+            'module' => 'self',
+            'sourceRoleId' => 2,
+            'label' => 'Apply & My Leave',
+            'description' => 'Apply for leave, view own leave history, and check balances',
+            'screens' => [
+                ['leave', 'applyLeave'],
+                ['leave', 'viewMyLeaveList'],
+                ['leave', 'viewMyLeaveEntitlements'],
+                ['leave', 'viewMyLeaveBalanceReport'],
+                ['leave', 'viewLeaveRequest'],
+                ['leave', 'changeLeaveStatus'],
+                ['leave', 'viewLeaveSummary'],
+                ['leave', 'viewLeaveModule'],
+            ],
+            'apis' => [
+                'OrangeHRM\\Leave\\Api\\EligibleLeaveTypeAPI',
+                'OrangeHRM\\Leave\\Api\\MyLeaveRequestAPI',
+                'OrangeHRM\\Leave\\Api\\LeaveAPI',
+                'OrangeHRM\\Leave\\Api\\LeaveBalanceAPI',
+                'OrangeHRM\\Leave\\Api\\LeaveCommentAPI',
+                'OrangeHRM\\Leave\\Api\\LeaveEntitlementAPI',
+                'OrangeHRM\\Leave\\Api\\LeaveOverlapAPI',
+                'OrangeHRM\\Leave\\Api\\LeaveRequestCommentAPI',
+                'OrangeHRM\\Leave\\Api\\LeavePeriodAPI',
+                'OrangeHRM\\Leave\\Api\\WorkWeekAPI',
+                'OrangeHRM\\Leave\\Api\\HolidayAPI',
+            ],
+            'uiDataGroups' => [
+                'leave_list',
+                'leave_entitlements',
+                'leave_entitlements_usage_report',
+                'leave_report_my_leave_entitlements_and_usage',
+            ],
+            'defaultAction' => 'leave/viewMyLeaveList',
+            'moduleDefault' => ['leave', 'leave/viewMyLeaveList'],
+            'needsEmployeeLookup' => false,
+        ],
+        'self:time' => [
+            'module' => 'self',
+            'sourceRoleId' => 2,
+            'label' => 'My Timesheets & Punch In/Out',
+            'description' => 'Punch in/out, view own attendance, and submit timesheets',
+            'screens' => [
+                ['time', 'viewMyTimesheet'],
+                ['time', 'editTimesheet'],
+                ['attendance', 'punchIn'],
+                ['attendance', 'punchOut'],
+                ['attendance', 'viewMyAttendanceRecord'],
+                ['attendance', 'editAttendanceRecord'],
+                ['time', 'viewTimeModule'],
+            ],
+            'apis' => [
+                'OrangeHRM\\Time\\Api\\MyTimesheetAPI',
+                'OrangeHRM\\Time\\Api\\MyTimesheetItemAPI',
+                'OrangeHRM\\Time\\Api\\DefaultTimesheetAPI',
+                'OrangeHRM\\Time\\Api\\ProjectAPI',
+                'OrangeHRM\\Time\\Api\\ProjectActivityAPI',
+                'OrangeHRM\\Time\\Api\\TimeConfigPeriodAPI',
+                'OrangeHRM\\Time\\Api\\TimesheetActionLogAPI',
+                'OrangeHRM\\Time\\Api\\TimesheetCommentAPI',
+                'OrangeHRM\\Time\\Api\\TimesheetProjectActivityUniqueValidationAPI',
+                'OrangeHRM\\Time\\Api\\TimesheetTimeFormatAPI',
+                'OrangeHRM\\Attendance\\Api\\MyAttendanceRecordAPI',
+                'OrangeHRM\\Attendance\\Api\\AttendanceRecordAPI',
+                'OrangeHRM\\Attendance\\Api\\AttendanceConfigurationAPI',
+                'OrangeHRM\\Attendance\\Api\\AttendancePunchInRecordOverlapAPI',
+                'OrangeHRM\\Attendance\\Api\\AttendancePunchOutRecordOverlapAPI',
+                'OrangeHRM\\Attendance\\Api\\AttendanceEditPunchInRecordOverlapAPI',
+                'OrangeHRM\\Attendance\\Api\\AttendanceEditPunchOutRecordOverlapAPI',
+                'OrangeHRM\\Attendance\\Api\\CurrentDateTimeAPI',
+                'OrangeHRM\\Attendance\\Api\\EmployeeLatestAttendanceRecordAPI',
+                'OrangeHRM\\Attendance\\Api\\TimezonesAPI',
+            ],
+            'uiDataGroups' => [
+                'attendance_records',
+                'time_employee_timesheets',
+            ],
+            'defaultAction' => 'time/viewMyTimesheet',
+            'moduleDefault' => ['time', 'time/viewMyTimesheet'],
+            'needsEmployeeLookup' => false,
+        ],
+        'self:documents' => [
+            'module' => 'self',
+            'sourceRoleId' => 2,
+            'label' => 'My Documents',
+            'description' => 'View and download assigned company and personal documents',
+            'screens' => [
+                ['documents', 'myDocuments'],
+                ['documents', 'download'],
+                ['documents', 'viewDocumentsModule'],
+            ],
+            'apis' => [
+                'OrangeHRM\\Documents\\Api\\MyDocumentAPI',
+                'OrangeHRM\\Documents\\Api\\DocumentCategoryAPI',
+            ],
+            'uiDataGroups' => [],
+            'defaultAction' => 'documents/myDocuments',
+            'moduleDefault' => ['documents', 'documents/myDocuments'],
+            'needsEmployeeLookup' => false,
+        ],
     ];
 
     private const MODULE_ENTRY_SCREENS = [
@@ -527,6 +706,7 @@ class UserRoleService
         'time' => 'Time & Attendance',
         'documents' => 'Documents',
         'punchReport' => 'Punch Report',
+        'self' => 'Self-Service (Personal)',
     ];
 
     /**
@@ -884,15 +1064,18 @@ class UserRoleService
         $conn = $this->getEntityManager()->getConnection();
 
         $selectedModules = [];
-        $screenPairs = [];
-        $apiNames = [];
-        $uiGroupNames = [
-            'dashboard_buzz_widget',
-            'dashboard_employees_on_leave_today_config',
-            'dashboard_leave_widget',
-            'dashboard_location_widget',
-            'dashboard_subunit_widget',
-            'dashboard_time_widget',
+        $screenPairsBySource = [1 => [], 2 => []];
+        $apiNamesBySource = [1 => [], 2 => []];
+        $uiGroupNamesBySource = [
+            1 => [
+                'dashboard_buzz_widget',
+                'dashboard_employees_on_leave_today_config',
+                'dashboard_leave_widget',
+                'dashboard_location_widget',
+                'dashboard_subunit_widget',
+                'dashboard_time_widget',
+            ],
+            2 => [],
         ];
         $needsEmployeeLookup = false;
         $firstActionByModule = [];
@@ -902,30 +1085,38 @@ class UserRoleService
             if ($def === null) {
                 continue;
             }
+            $sourceRoleId = $def['sourceRoleId'] ?? 1;
             $mod = $def['module'];
-            if (!in_array($mod, $selectedModules, true)) {
+            if ($mod !== 'self' && !in_array($mod, $selectedModules, true)) {
                 $selectedModules[] = $mod;
+            }
+            if (isset($def['moduleDefault'])) {
+                [$defaultMod, $defaultAct] = $def['moduleDefault'];
+                if (!isset($firstActionByModule[$defaultMod])) {
+                    $firstActionByModule[$defaultMod] = $defaultAct;
+                }
+            } elseif (!isset($firstActionByModule[$mod])) {
                 $firstActionByModule[$mod] = $def['defaultAction'];
             }
             foreach ($def['screens'] as $pair) {
-                $screenPairs[$pair[0] . ':' . $pair[1]] = $pair;
+                $screenPairsBySource[$sourceRoleId][$pair[0] . ':' . $pair[1]] = $pair;
             }
             foreach ($def['apis'] as $api) {
-                $apiNames[$api] = true;
+                $apiNamesBySource[$sourceRoleId][$api] = true;
             }
             foreach ($def['uiDataGroups'] as $dg) {
-                $uiGroupNames[] = $dg;
+                $uiGroupNamesBySource[$sourceRoleId][] = $dg;
             }
             if (!empty($def['needsEmployeeLookup'])) {
                 $needsEmployeeLookup = true;
             }
         }
 
-        // Include sidebar module entry screens for every selected module
+        // Include sidebar module entry screens for every selected management module
         foreach ($selectedModules as $mod) {
             if (isset(self::MODULE_ENTRY_SCREENS[$mod])) {
                 $entry = self::MODULE_ENTRY_SCREENS[$mod];
-                $screenPairs[$entry[0] . ':' . $entry[1]] = $entry;
+                $screenPairsBySource[1][$entry[0] . ':' . $entry[1]] = $entry;
             }
         }
 
@@ -947,21 +1138,23 @@ class UserRoleService
             [\PDO::PARAM_INT, Connection::PARAM_STR_ARRAY]
         );
 
-        // 2. Grant Admin screen permissions for the exact selected screens + module entry screens
-        foreach ($screenPairs as $pair) {
-            $conn->executeStatement(
-                'INSERT INTO ohrm_user_role_screen (user_role_id, screen_id, can_read, can_create, can_update, can_delete)
-                 SELECT ?, urs.screen_id, urs.can_read, urs.can_create, urs.can_update, urs.can_delete
-                 FROM ohrm_user_role_screen urs
-                 JOIN ohrm_screen s ON s.id = urs.screen_id
-                 JOIN ohrm_module m ON m.id = s.module_id
-                 WHERE urs.user_role_id = 1 AND m.name = ? AND s.action_url = ?
-                   AND NOT EXISTS (
-                       SELECT 1 FROM ohrm_user_role_screen ex
-                       WHERE ex.user_role_id = ? AND ex.screen_id = urs.screen_id
-                   )',
-                [$roleId, $pair[0], $pair[1], $roleId]
-            );
+        // 2. Grant screen permissions from Admin (1) first, then ESS (2) for Self-Service selections
+        foreach ([1, 2] as $sourceRoleId) {
+            foreach ($screenPairsBySource[$sourceRoleId] as $pair) {
+                $conn->executeStatement(
+                    'INSERT INTO ohrm_user_role_screen (user_role_id, screen_id, can_read, can_create, can_update, can_delete)
+                     SELECT ?, urs.screen_id, urs.can_read, urs.can_create, urs.can_update, urs.can_delete
+                     FROM ohrm_user_role_screen urs
+                     JOIN ohrm_screen s ON s.id = urs.screen_id
+                     JOIN ohrm_module m ON m.id = s.module_id
+                     WHERE urs.user_role_id = ? AND m.name = ? AND s.action_url = ?
+                       AND NOT EXISTS (
+                           SELECT 1 FROM ohrm_user_role_screen ex
+                           WHERE ex.user_role_id = ? AND ex.screen_id = urs.screen_id
+                       )',
+                    [$roleId, $sourceRoleId, $pair[0], $pair[1], $roleId]
+                );
+            }
         }
 
         // 3. Copy Admin API data-group permissions for base modules + mapped APIs
@@ -976,21 +1169,23 @@ class UserRoleService
             [\PDO::PARAM_INT, Connection::PARAM_STR_ARRAY]
         );
 
-        $apiList = array_keys($apiNames);
-        if (!empty($apiList)) {
-            $conn->executeStatement(
-                'INSERT INTO ohrm_user_role_data_group (user_role_id, data_group_id, can_read, can_create, can_update, can_delete, self)
-                 SELECT ?, urdg.data_group_id, urdg.can_read, urdg.can_create, urdg.can_update, urdg.can_delete, urdg.self
-                 FROM ohrm_user_role_data_group urdg
-                 JOIN ohrm_api_permission ap ON ap.data_group_id = urdg.data_group_id
-                 WHERE urdg.user_role_id = 1 AND ap.api_name IN (?)
-                   AND NOT EXISTS (
-                       SELECT 1 FROM ohrm_user_role_data_group ex
-                       WHERE ex.user_role_id = ? AND ex.data_group_id = urdg.data_group_id
-                   )',
-                [$roleId, $apiList, $roleId],
-                [\PDO::PARAM_INT, Connection::PARAM_STR_ARRAY, \PDO::PARAM_INT]
-            );
+        foreach ([1, 2] as $sourceRoleId) {
+            $apiList = array_keys($apiNamesBySource[$sourceRoleId]);
+            if (!empty($apiList)) {
+                $conn->executeStatement(
+                    'INSERT INTO ohrm_user_role_data_group (user_role_id, data_group_id, can_read, can_create, can_update, can_delete, self)
+                     SELECT ?, urdg.data_group_id, urdg.can_read, urdg.can_create, urdg.can_update, urdg.can_delete, urdg.self
+                     FROM ohrm_user_role_data_group urdg
+                     JOIN ohrm_api_permission ap ON ap.data_group_id = urdg.data_group_id
+                     WHERE urdg.user_role_id = ? AND ap.api_name IN (?)
+                       AND NOT EXISTS (
+                           SELECT 1 FROM ohrm_user_role_data_group ex
+                           WHERE ex.user_role_id = ? AND ex.data_group_id = urdg.data_group_id AND ex.self = urdg.self
+                       )',
+                    [$roleId, $sourceRoleId, $apiList, $roleId],
+                    [\PDO::PARAM_INT, \PDO::PARAM_INT, Connection::PARAM_STR_ARRAY, \PDO::PARAM_INT]
+                );
+            }
         }
 
         // 4. Grant read-only employee/org lookup APIs when selected screens need EmployeeAutocomplete or filters
@@ -1016,22 +1211,24 @@ class UserRoleService
             );
         }
 
-        // 5. Copy Admin UI-only data groups matching selected screens + dashboard widgets
-        $uiGroupNames = array_values(array_unique($uiGroupNames));
-        if (!empty($uiGroupNames)) {
-            $conn->executeStatement(
-                'INSERT INTO ohrm_user_role_data_group (user_role_id, data_group_id, can_read, can_create, can_update, can_delete, self)
-                 SELECT ?, urdg.data_group_id, urdg.can_read, urdg.can_create, urdg.can_update, urdg.can_delete, urdg.self
-                 FROM ohrm_user_role_data_group urdg
-                 JOIN ohrm_data_group dg ON dg.id = urdg.data_group_id
-                 WHERE urdg.user_role_id = 1 AND dg.name IN (?)
-                   AND NOT EXISTS (
-                       SELECT 1 FROM ohrm_user_role_data_group ex
-                       WHERE ex.user_role_id = ? AND ex.data_group_id = urdg.data_group_id
-                   )',
-                [$roleId, $uiGroupNames, $roleId],
-                [\PDO::PARAM_INT, Connection::PARAM_STR_ARRAY, \PDO::PARAM_INT]
-            );
+        // 5. Copy UI-only data groups matching selected screens + dashboard widgets
+        foreach ([1, 2] as $sourceRoleId) {
+            $uiGroupNames = array_values(array_unique($uiGroupNamesBySource[$sourceRoleId]));
+            if (!empty($uiGroupNames)) {
+                $conn->executeStatement(
+                    'INSERT INTO ohrm_user_role_data_group (user_role_id, data_group_id, can_read, can_create, can_update, can_delete, self)
+                     SELECT ?, urdg.data_group_id, urdg.can_read, urdg.can_create, urdg.can_update, urdg.can_delete, urdg.self
+                     FROM ohrm_user_role_data_group urdg
+                     JOIN ohrm_data_group dg ON dg.id = urdg.data_group_id
+                     WHERE urdg.user_role_id = ? AND dg.name IN (?)
+                       AND NOT EXISTS (
+                           SELECT 1 FROM ohrm_user_role_data_group ex
+                           WHERE ex.user_role_id = ? AND ex.data_group_id = urdg.data_group_id AND ex.self = urdg.self
+                       )',
+                    [$roleId, $sourceRoleId, $uiGroupNames, $roleId],
+                    [\PDO::PARAM_INT, \PDO::PARAM_INT, Connection::PARAM_STR_ARRAY, \PDO::PARAM_INT]
+                );
+            }
         }
 
         // 6. Set module default pages to the first accessible screen per granted module
