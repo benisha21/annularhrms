@@ -738,12 +738,38 @@ class UserRoleService
         return $tree;
     }
 
-    public function getAssignableRolesWithDetails(bool $customOnly = false): array
+    public function getAssignableRoleOptions(bool $excludeEss = true): array
     {
         $conn = $this->getEntityManager()->getConnection();
-        $where = $customOnly
-            ? 'WHERE r.is_assignable = 1 AND r.is_predefined = 0'
-            : 'WHERE r.is_assignable = 1';
+        $extra = $excludeEss ? " AND NOT (r.is_predefined = 1 AND r.name = 'ESS')" : '';
+        $rows = $conn->fetchAllAssociative(
+            "SELECT r.id, r.display_name, r.is_predefined
+             FROM ohrm_user_role r
+             WHERE r.is_assignable = 1{$extra}
+             ORDER BY r.display_name ASC"
+        );
+        return array_map(
+            static fn (array $row) => [
+                'id' => (int)$row['id'],
+                'label' => !empty($row['is_predefined'])
+                    ? $row['display_name'] . ' (System)'
+                    : $row['display_name'],
+            ],
+            $rows
+        );
+    }
+
+    public function getAssignableRolesWithDetails(bool $customOnly = false, bool $excludeEss = false): array
+    {
+        $conn = $this->getEntityManager()->getConnection();
+        $conditions = ['r.is_assignable = 1'];
+        if ($customOnly) {
+            $conditions[] = 'r.is_predefined = 0';
+        }
+        if ($excludeEss) {
+            $conditions[] = "NOT (r.is_predefined = 1 AND r.name = 'ESS')";
+        }
+        $where = 'WHERE ' . implode(' AND ', $conditions);
         $roles = $conn->fetchAllAssociative(
             "SELECT r.id, r.name, r.display_name, r.is_assignable, r.is_predefined,
                     (SELECT COUNT(*) FROM ohrm_user u WHERE u.user_role_id = r.id AND u.deleted = 0) AS user_count

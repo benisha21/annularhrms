@@ -303,6 +303,15 @@
           <submit-button />
         </oxd-form-actions>
       </oxd-form>
+
+      <employee-user-role-card
+        v-if="canManageUserRoles"
+        :emp-number="empNumber"
+        :user-roles="userRoles"
+        :role-details="roleDetails"
+        :permission-tree="permissionTree"
+        :is-password-required="isPasswordRequired"
+      />
     </div>
   </edit-employee-layout>
 </template>
@@ -311,6 +320,7 @@
 import {APIService} from '@ohrm/core/util/services/api.service';
 import EditEmployeeLayout from '@/orangehrmPimPlugin/components/EditEmployeeLayout';
 import FullNameInput from '@/orangehrmPimPlugin/components/FullNameInput';
+import EmployeeUserRoleCard from '@/orangehrmPimPlugin/components/EmployeeUserRoleCard.vue';
 import useEmployeeEditMode from '@/orangehrmPimPlugin/util/composable/useEmployeeEditMode';
 import {
   required,
@@ -342,6 +352,7 @@ export default {
   components: {
     'edit-employee-layout': EditEmployeeLayout,
     'full-name-input': FullNameInput,
+    'employee-user-role-card': EmployeeUserRoleCard,
   },
 
   props: {
@@ -364,6 +375,26 @@ export default {
     showSinField: {
       type: Boolean,
       default: false,
+    },
+    canManageUserRoles: {
+      type: Boolean,
+      default: false,
+    },
+    userRoles: {
+      type: Array,
+      default: () => [],
+    },
+    roleDetails: {
+      type: Array,
+      default: () => [],
+    },
+    permissionTree: {
+      type: Array,
+      default: () => [],
+    },
+    isPasswordRequired: {
+      type: Boolean,
+      default: true,
     },
   },
 

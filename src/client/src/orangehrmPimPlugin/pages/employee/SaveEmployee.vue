@@ -57,54 +57,77 @@
                 </oxd-grid-item>
               </oxd-grid>
             </oxd-form-row>
-            <oxd-divider />
-            <oxd-form-row class="user-form-header">
-              <oxd-text class="user-form-header-text" tag="p">
-                {{ $t('pim.create_login_details') }}
-              </oxd-text>
-              <oxd-switch-input v-model="createLogin" />
-            </oxd-form-row>
-
-            <template v-if="createLogin">
-              <oxd-form-row>
-                <oxd-grid :cols="2" class="orangehrm-full-width-grid">
-                  <oxd-grid-item>
-                    <oxd-input-field
-                      v-model="user.username"
-                      :label="$t('general.username')"
-                      :rules="rules.username"
-                      required
-                      autocomplete="off"
-                    />
-                  </oxd-grid-item>
-
-                  <oxd-grid-item>
-                    <oxd-input-group
-                      :label="$t('general.status')"
-                      :classes="{wrapper: '--status-grouped-field'}"
-                    >
-                      <oxd-input-field
-                        v-model="user.status"
-                        type="radio"
-                        :option-label="$t('general.enabled')"
-                        value="1"
-                      />
-                      <oxd-input-field
-                        v-model="user.status"
-                        type="radio"
-                        :option-label="$t('general.disabled')"
-                        value="2"
-                      />
-                    </oxd-input-group>
-                  </oxd-grid-item>
-                </oxd-grid>
+            <template v-if="canAssignUserRole">
+              <oxd-divider />
+              <oxd-form-row class="user-form-header">
+                <oxd-text class="user-form-header-text" tag="p">
+                  {{ $t('pim.create_login_details') }}
+                </oxd-text>
+                <oxd-switch-input v-model="createLogin" />
               </oxd-form-row>
 
-              <password-input
-                v-model:password="user.password"
-                v-model:passwordConfirm="user.passwordConfirm"
-                :is-password-required="isPasswordRequired"
-              />
+              <template v-if="createLogin">
+                <oxd-form-row>
+                  <oxd-grid :cols="2" class="orangehrm-full-width-grid">
+                    <oxd-grid-item>
+                      <oxd-input-field
+                        v-model="user.username"
+                        :label="$t('general.username')"
+                        :rules="rules.username"
+                        required
+                        autocomplete="off"
+                      />
+                    </oxd-grid-item>
+
+                    <oxd-grid-item>
+                      <oxd-input-field
+                        v-model="user.role"
+                        type="select"
+                        :label="$t('general.user_role')"
+                        :rules="rules.role"
+                        :options="userRoles"
+                        required
+                      />
+                    </oxd-grid-item>
+                  </oxd-grid>
+                </oxd-form-row>
+
+                <role-access-preview
+                  :role-id="user.role?.id"
+                  :role-details="roleDetails"
+                  :permission-tree="permissionTree"
+                />
+
+                <oxd-form-row>
+                  <oxd-grid :cols="2" class="orangehrm-full-width-grid">
+                    <oxd-grid-item>
+                      <oxd-input-group
+                        :label="$t('general.status')"
+                        :classes="{wrapper: '--status-grouped-field'}"
+                      >
+                        <oxd-input-field
+                          v-model="user.status"
+                          type="radio"
+                          :option-label="$t('general.enabled')"
+                          value="1"
+                        />
+                        <oxd-input-field
+                          v-model="user.status"
+                          type="radio"
+                          :option-label="$t('general.disabled')"
+                          value="2"
+                        />
+                      </oxd-input-group>
+                    </oxd-grid-item>
+                  </oxd-grid>
+                </oxd-form-row>
+
+                <password-input
+                  v-model:password="user.password"
+                  v-model:passwordConfirm="user.passwordConfirm"
+                  :is-password-required="isPasswordRequired"
+                />
+              </template>
             </template>
           </div>
         </div>
@@ -131,6 +154,7 @@ import {navigate} from '@ohrm/core/util/helper/navigation';
 import ProfileImageInput from '@/orangehrmPimPlugin/components/ProfileImageInput';
 import FullNameInput from '@/orangehrmPimPlugin/components/FullNameInput';
 import PasswordInput from '@/core/components/inputs/PasswordInput';
+import RoleAccessPreview from '@/orangehrmAdminPlugin/components/RoleAccessPreview.vue';
 import {
   maxFileSize,
   required,
@@ -153,7 +177,7 @@ const employeeModel = {
 
 const userModel = {
   username: '',
-  userRoleId: 2,
+  role: null,
   empNumber: 0,
   status: '1',
   password: '',
@@ -166,6 +190,7 @@ export default {
     'profile-image-input': ProfileImageInput,
     'full-name-input': FullNameInput,
     'password-input': PasswordInput,
+    'role-access-preview': RoleAccessPreview,
   },
 
   props: {
@@ -180,6 +205,22 @@ export default {
     isPasswordRequired: {
       type: Boolean,
       default: true,
+    },
+    canAssignUserRole: {
+      type: Boolean,
+      default: false,
+    },
+    userRoles: {
+      type: Array,
+      default: () => [],
+    },
+    roleDetails: {
+      type: Array,
+      default: () => [],
+    },
+    permissionTree: {
+      type: Array,
+      default: () => [],
     },
   },
 
@@ -238,6 +279,7 @@ export default {
           shouldNotLessThanCharLength(5),
           shouldNotExceedCharLength(40),
         ],
+        role: [required],
         status: [required],
       },
     };
@@ -288,7 +330,7 @@ export default {
                 username: this.user.username,
                 password: this.user.password,
                 status: this.user.status == '1',
-                userRoleId: this.user.userRoleId,
+                userRoleId: this.user.role?.id,
                 empNumber: data.data.empNumber,
               },
             });

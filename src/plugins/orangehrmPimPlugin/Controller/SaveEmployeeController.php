@@ -19,8 +19,10 @@
 
 namespace OrangeHRM\Pim\Controller;
 
+use OrangeHRM\Admin\Service\UserRoleService;
 use OrangeHRM\Core\Controller\AbstractVueController;
 use OrangeHRM\Core\Service\IDGeneratorService;
+use OrangeHRM\Core\Traits\UserRoleManagerTrait;
 use OrangeHRM\Core\Vue\Component;
 use OrangeHRM\Core\Vue\Prop;
 use OrangeHRM\Entity\Employee;
@@ -31,6 +33,7 @@ use OrangeHRM\OpenidAuthentication\Traits\Service\SocialMediaAuthenticationServi
 class SaveEmployeeController extends AbstractVueController
 {
     use SocialMediaAuthenticationServiceTrait;
+    use UserRoleManagerTrait;
     protected ?IDGeneratorService $idGeneratorService = null;
 
     /**
@@ -53,6 +56,17 @@ class SaveEmployeeController extends AbstractVueController
 
         $isPasswordRequired = !$this->getSocialMediaAuthenticationService()->isSocialMediaAuthEnable();
         $component->addProp(new Prop('is-password-required', Prop::TYPE_BOOLEAN, $isPasswordRequired));
+
+        $canAssignUserRole = $this->getUserRoleManager()
+            ->getScreenPermissions('admin', 'viewSystemUsers')
+            ->canRead();
+        $component->addProp(new Prop('can-assign-user-role', Prop::TYPE_BOOLEAN, $canAssignUserRole));
+        if ($canAssignUserRole) {
+            $userRoleService = new UserRoleService();
+            $component->addProp(new Prop('user-roles', Prop::TYPE_ARRAY, $userRoleService->getAssignableRoleOptions(true)));
+            $component->addProp(new Prop('role-details', Prop::TYPE_ARRAY, $userRoleService->getAssignableRolesWithDetails(false, true)));
+            $component->addProp(new Prop('permission-tree', Prop::TYPE_ARRAY, $userRoleService->getConfigurablePermissionTree()));
+        }
         $this->setComponent($component);
     }
 }

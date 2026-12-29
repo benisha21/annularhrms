@@ -19,11 +19,11 @@
 
 namespace OrangeHRM\Admin\Controller;
 
+use OrangeHRM\Admin\Service\UserRoleService;
 use OrangeHRM\Admin\Traits\Service\UserServiceTrait;
 use OrangeHRM\Core\Controller\AbstractVueController;
 use OrangeHRM\Core\Vue\Component;
 use OrangeHRM\Core\Vue\Prop;
-use OrangeHRM\Entity\UserRole;
 use OrangeHRM\Framework\Http\Request;
 
 class SystemUserController extends AbstractVueController
@@ -35,21 +35,7 @@ class SystemUserController extends AbstractVueController
      */
     public function preRender(Request $request): void
     {
-        $assignableRoles = array_values(
-            array_filter(
-                $this->getUserService()->geUserDao()->getAssignableUserRoles(),
-                static fn (UserRole $role) => !($role->isPredefined() && $role->getName() === 'ESS')
-            )
-        );
-        $userRoles = array_map(
-            static fn (UserRole $role) => [
-                'id' => $role->getId(),
-                'label' => $role->isPredefined()
-                    ? $role->getDisplayName() . ' (System)'
-                    : $role->getDisplayName(),
-            ],
-            $assignableRoles
-        );
+        $userRoles = (new UserRoleService())->getAssignableRoleOptions(true);
 
         $component = new Component('system-user-list');
         $component->addProp(new Prop('unselectable-ids', Prop::TYPE_ARRAY, $this->getUserService()->getUndeletableUserIds()));

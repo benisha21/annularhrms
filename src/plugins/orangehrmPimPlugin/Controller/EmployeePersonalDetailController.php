@@ -20,14 +20,21 @@
 namespace OrangeHRM\Pim\Controller;
 
 use OrangeHRM\Admin\Service\NationalityService;
+use OrangeHRM\Admin\Service\UserRoleService;
+use OrangeHRM\Core\Traits\Auth\AuthUserTrait;
 use OrangeHRM\Core\Traits\Service\ConfigServiceTrait;
+use OrangeHRM\Core\Traits\UserRoleManagerTrait;
 use OrangeHRM\Core\Vue\Component;
 use OrangeHRM\Core\Vue\Prop;
 use OrangeHRM\Framework\Http\Request;
+use OrangeHRM\OpenidAuthentication\Traits\Service\SocialMediaAuthenticationServiceTrait;
 
 class EmployeePersonalDetailController extends BaseViewEmployeeController
 {
+    use AuthUserTrait;
     use ConfigServiceTrait;
+    use UserRoleManagerTrait;
+    use SocialMediaAuthenticationServiceTrait;
 
     /**
      * @var NationalityService|null
@@ -64,6 +71,26 @@ class EmployeePersonalDetailController extends BaseViewEmployeeController
 
             $nationalities = $this->getNationalityService()->getNationalityArray();
             $component->addProp(new Prop('nationalities', Prop::TYPE_ARRAY, $nationalities));
+
+            $isOwnProfile = (int)$this->getAuthUser()->getEmpNumber() === (int)$empNumber;
+            $canManageUserRoles = !$isOwnProfile && $this->getUserRoleManager()
+                ->getScreenPermissions('admin', 'viewSystemUsers')
+                ->canRead();
+            $component->addProp(new Prop('can-manage-user-roles', Prop::TYPE_BOOLEAN, $canManageUserRoles));
+            if ($canManageUserRoles) {
+                $userRoleService = new UserRoleService();
+                $component->addProp(new Prop('user-roles', Prop::TYPE_ARRAY, $userRoleService->getAssignableRoleOptions(true)));
+                $component->addProp(new Prop('role-details', Prop::TYPE_ARRAY, $userRoleService->getAssignableRolesWithDetails(false, true)));
+                $component->addProp(new Prop('permission-tree', Prop::TYPE_ARRAY, $userRoleService->getConfigurablePermissionTree()));
+                $component->addProp(
+                    new Prop(
+                        'is-password-required',
+                        Prop::TYPE_BOOLEAN,
+                        !$this->getSocialMediaAuthenticationService()->isSocialMediaAuthEnable()
+                    )
+                );
+            }
+
             $this->setComponent($component);
 
             $this->setPermissionsForEmployee(
