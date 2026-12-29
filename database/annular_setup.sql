@@ -346,6 +346,7 @@ UPDATE `ohrm_menu_item` SET `menu_title` = 'Employee Details' WHERE `menu_title`
 UPDATE `ohrm_menu_item` SET `order_hint` = 10 WHERE `menu_title` = 'Dashboard' AND `level` = 1;
 UPDATE `ohrm_menu_item` SET `order_hint` = 20 WHERE `menu_title` = 'Admin' AND `level` = 1;
 UPDATE `ohrm_menu_item` SET `order_hint` = 30 WHERE `menu_title` = 'Employee Details' AND `level` = 1;
+UPDATE `ohrm_menu_item` SET `status` = 0 WHERE `menu_title` = 'Pay Grades' AND `level` = 3;
 
 -- Side panel: Punch Report
 SET @scr_punch_mod := (SELECT `id` FROM `ohrm_screen` WHERE `module_id` = @mod_punch AND `action_url` = 'viewPunchReportModule' LIMIT 1);

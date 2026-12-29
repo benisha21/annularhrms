@@ -94,26 +94,6 @@ class UserRoleService
             'defaultAction' => 'admin/viewJobTitleList',
             'needsEmployeeLookup' => false,
         ],
-        'admin:pay_grades' => [
-            'module' => 'admin',
-            'label' => 'Pay Grades',
-            'description' => 'Manage pay grades and currencies',
-            'screens' => [
-                ['admin', 'viewPayGrades'],
-                ['admin', 'payGrade'],
-                ['admin', 'deletePayGrades'],
-                ['admin', 'savePayGradeCurrency'],
-                ['admin', 'deletePayGradeCurrency'],
-            ],
-            'apis' => [
-                'OrangeHRM\\Admin\\Api\\PayGradeAPI',
-                'OrangeHRM\\Admin\\Api\\PayGradeAllowedCurrencyAPI',
-                'OrangeHRM\\Admin\\Api\\PayGradeCurrencyAPI',
-            ],
-            'uiDataGroups' => ['pay_grades'],
-            'defaultAction' => 'admin/viewPayGrades',
-            'needsEmployeeLookup' => false,
-        ],
         'admin:employment_status' => [
             'module' => 'admin',
             'label' => 'Employment Status',

@@ -163,35 +163,8 @@
       </oxd-form>
     </div>
 
-    <!-- Search Ready Prompt (Shown before searching) -->
-    <div v-if="!hasSearched" class="adm-search-prompt-card">
-      <div class="adm-prompt-icon">
-        <oxd-icon name="search" />
-      </div>
-      <h3 class="adm-prompt-title">Search to View User Login Accounts</h3>
-      <p class="adm-prompt-sub">
-        Enter a username, choose a role or employee above and click
-        <strong>Search</strong> — or use a quick search option to inspect
-        accounts.
-      </p>
-      <div class="adm-prompt-actions">
-        <button
-          type="button"
-          class="adm-btn --outline"
-          @click="quickSearchPreset('all')"
-        >
-          <oxd-icon name="search" class="adm-btn-icon" />
-          <span>Show All Accounts</span>
-        </button>
-        <button type="button" class="adm-btn --primary" @click="onClickAdd">
-          <oxd-icon name="plus" class="adm-plus-icon" />
-          <span>Add Login Account</span>
-        </button>
-      </div>
-    </div>
-
     <!-- Users Table Card (shown only after search) -->
-    <div v-else class="adm-table-card">
+    <div v-if="hasSearched" class="adm-table-card">
       <div class="adm-results-summary-bar">
         <div class="adm-metric-chips">
           <div class="adm-metric-chip">
@@ -1397,59 +1370,6 @@ export default {
 
 ::v-deep(.adm-btn-icon.--white) {
   color: #ffffff !important;
-}
-
-.adm-search-prompt-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 3rem 1.5rem;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
-  border: 1px dashed #cbd5e1;
-  border-radius: 14px;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
-}
-
-.adm-prompt-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  background-color: #e0f2fe;
-  color: #0284c7;
-  font-size: 1.35rem;
-  margin-bottom: 0.9rem;
-}
-
-::v-deep(.adm-prompt-icon .oxd-icon) {
-  color: #0284c7 !important;
-  font-size: 1.3rem;
-}
-
-.adm-prompt-title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #0f172a;
-}
-
-.adm-prompt-sub {
-  margin: 0.4rem 0 1.25rem;
-  max-width: 480px;
-  font-size: 13px;
-  line-height: 1.5;
-  color: #64748b;
-}
-
-.adm-prompt-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.65rem;
 }
 
 .adm-results-summary-bar {
