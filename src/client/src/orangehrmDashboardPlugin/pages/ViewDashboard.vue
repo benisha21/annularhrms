@@ -32,6 +32,7 @@
 
       <div class="dash-page-actions">
         <button
+          v-if="isAdminMonitor || canAccessLeave"
           type="button"
           class="dash-action-btn"
           @click="
@@ -41,6 +42,7 @@
           {{ isAdminMonitor ? 'Leave List' : 'Apply Leave' }}
         </button>
         <button
+          v-if="isAdminMonitor || canAccessPunch"
           type="button"
           class="dash-action-btn"
           @click="
@@ -54,17 +56,38 @@
           {{ isAdminMonitor ? 'Attendance' : 'Punch In / Out' }}
         </button>
         <button
+          v-if="isAdminMonitor || canAccessDocuments"
           type="button"
           class="dash-action-btn"
           @click="
             goTo(
-              isAdminMonitor
+              isAdminMonitor || canAccessAdminDocuments
                 ? '/documents/viewDocuments'
                 : '/documents/myDocuments',
             )
           "
         >
-          {{ isAdminMonitor ? 'Documents' : 'My Documents' }}
+          {{
+            isAdminMonitor || canAccessAdminDocuments
+              ? 'Documents'
+              : 'My Documents'
+          }}
+        </button>
+        <button
+          v-if="!isAdminMonitor && canAccessAdmin"
+          type="button"
+          class="dash-action-btn"
+          @click="goTo(adminDefaultPath)"
+        >
+          Admin
+        </button>
+        <button
+          v-if="!isAdminMonitor && canAccessPim"
+          type="button"
+          class="dash-action-btn"
+          @click="goTo(pimDefaultPath)"
+        >
+          Employee Details
         </button>
         <button
           type="button"
@@ -83,9 +106,15 @@
     </div>
 
     <!-- 3 Executive Summary Cards (Leave · Punch · Documents) -->
-    <div class="dash-kpi-grid">
+    <div
+      v-if="
+        isAdminMonitor || canAccessLeave || canAccessPunch || canAccessDocuments
+      "
+      class="dash-kpi-grid"
+    >
       <!-- 1. Leave Alerts -->
       <div
+        v-if="isAdminMonitor || canAccessLeave"
         class="dash-kpi-card"
         @click="
           goTo(
@@ -130,6 +159,7 @@
 
       <!-- 2. Punch Alerts -->
       <div
+        v-if="isAdminMonitor || canAccessPunch"
         class="dash-kpi-card"
         @click="
           goTo(
@@ -180,6 +210,7 @@
 
       <!-- 3. Document Alerts -->
       <div
+        v-if="isAdminMonitor || canAccessDocuments"
         class="dash-kpi-card"
         @click="
           goTo(
@@ -252,9 +283,12 @@
     </template>
 
     <!-- Employee Dashboard Grid -->
-    <div v-else class="orangehrm-dashboard-row --three-col">
+    <div
+      v-else-if="canAccessLeave || canAccessPunch || canAccessDocuments"
+      class="orangehrm-dashboard-row --three-col"
+    >
       <div
-        v-if="$can.read('dashboard_leave_widget')"
+        v-if="$can.read('dashboard_leave_widget') && canAccessLeave"
         class="orangehrm-dashboard-widget"
       >
         <leave-overview-widget
@@ -263,16 +297,54 @@
         />
       </div>
       <div
-        v-if="$can.read('dashboard_time_widget')"
+        v-if="$can.read('dashboard_time_widget') && canAccessPunch"
         class="orangehrm-dashboard-widget"
       >
         <employee-attendance-widget :key="`emp-punch-${refreshCounter}`" />
       </div>
-      <div class="orangehrm-dashboard-widget">
+      <div v-if="canAccessDocuments" class="orangehrm-dashboard-widget">
         <pending-documents-widget
           :key="`emp-docs-${refreshCounter}`"
-          :is-admin="false"
+          :is-admin="canAccessAdminDocuments && !canAccessMyDocuments"
         />
+      </div>
+    </div>
+
+    <!-- Scoped Role Workspace Card (when Leave/Punch/Docs are disabled) -->
+    <div v-else class="dash-kpi-grid">
+      <div
+        v-if="canAccessAdmin"
+        class="dash-kpi-card"
+        @click="goTo(adminDefaultPath)"
+      >
+        <div class="dash-kpi-top">
+          <span class="dash-kpi-label">Admin Module</span>
+          <span class="dash-kpi-badge --info">
+            <span class="dash-kpi-dot"></span>
+            Enabled
+          </span>
+        </div>
+        <p class="dash-kpi-value">Admin Workspace</p>
+        <p class="dash-kpi-meta">
+          Open Admin pages permitted for your assigned role
+        </p>
+      </div>
+      <div
+        v-if="canAccessPim"
+        class="dash-kpi-card"
+        @click="goTo(pimDefaultPath)"
+      >
+        <div class="dash-kpi-top">
+          <span class="dash-kpi-label">Employee Details</span>
+          <span class="dash-kpi-badge --info">
+            <span class="dash-kpi-dot"></span>
+            Enabled
+          </span>
+        </div>
+        <p class="dash-kpi-value">Directory</p>
+        <p class="dash-kpi-meta">
+          View and manage employee records permitted for your role
+        </p>
       </div>
     </div>
   </div>
@@ -301,7 +373,45 @@ export default {
     'admin-attendance-chart-widget': AdminAttendanceChartWidget,
     'document-overview-chart-widget': DocumentOverviewChartWidget,
   },
-  setup() {
+  props: {
+    canAccessLeave: {
+      type: Boolean,
+      default: false,
+    },
+    canAccessPunch: {
+      type: Boolean,
+      default: false,
+    },
+    canAccessDocuments: {
+      type: Boolean,
+      default: false,
+    },
+    canAccessMyDocuments: {
+      type: Boolean,
+      default: false,
+    },
+    canAccessAdminDocuments: {
+      type: Boolean,
+      default: false,
+    },
+    canAccessAdmin: {
+      type: Boolean,
+      default: false,
+    },
+    canAccessPim: {
+      type: Boolean,
+      default: false,
+    },
+    adminDefaultPath: {
+      type: String,
+      default: '/admin/viewSystemUsers',
+    },
+    pimDefaultPath: {
+      type: String,
+      default: '/pim/viewEmployeeList',
+    },
+  },
+  setup(props) {
     const isSummaryLoading = ref(false);
     const adminSummary = ref({
       currentDate: '',
@@ -373,7 +483,7 @@ export default {
     };
 
     const loadEmployeeSummary = () => {
-      isSummaryLoading.value = true;
+      const tasks = [];
       const docHttp = new APIService(
         window.appGlobal.baseUrl,
         '/api/v2/documents/my-documents',
@@ -392,65 +502,84 @@ export default {
       );
       const tzOffset = (new Date().getTimezoneOffset() / 60) * -1;
 
-      Promise.allSettled([
-        docHttp.getAll().then(({data}) => {
-          const pending = (data.data || []).filter(
-            (d) => d.status === 'PENDING',
-          );
-          empSummary.value.docsPendingCount = pending.length;
-          empSummary.value.latestDocText =
-            pending.length > 0
-              ? `${pending[0].title} requires your Approve / Reject`
-              : 'No pending documents awaiting action';
-        }),
-        punchHttp
-          .getAll({
-            timezoneOffset: tzOffset,
-            currentDate: getLocalYmd(),
-            currentTime: getLocalHm(),
-          })
-          .then(({data}) => {
-            const meta = data.meta || {};
-            const last = meta.lastAction || {};
-            const curDay = meta.currentDay?.totalTime || {};
-            const mins = (curDay.hours || 0) * 60 + (curDay.minutes || 0);
-            const isTodayPunch = last.userDate === getLocalYmd() || mins > 0;
-            empSummary.value.punchState = last.state || null;
-            empSummary.value.needsPunchIn =
-              last.state !== 'PUNCHED IN' && !isTodayPunch;
-            empSummary.value.lastPunchText =
-              last.userDate && last.userTime
-                ? `Last action: ${last.userDate} ${last.userTime}`
-                : 'Click to open Punch In / Out';
+      if (props.canAccessMyDocuments) {
+        tasks.push(
+          docHttp.getAll().then(({data}) => {
+            const pending = (data.data || []).filter(
+              (d) => d.status === 'PENDING',
+            );
+            empSummary.value.docsPendingCount = pending.length;
+            empSummary.value.latestDocText =
+              pending.length > 0
+                ? `${pending[0].title} requires your Approve / Reject`
+                : 'No pending documents awaiting action';
           }),
-        leaveHttp.getAll({limit: 4, sortOrder: 'DESC'}).then(({data}) => {
-          const list = data.data || [];
-          const pending = list.filter((r) =>
-            String(r?.leaveBreakdown?.[0]?.name || '')
-              .toLowerCase()
-              .includes('pending'),
-          );
-          empSummary.value.myPendingLeaves = pending.length;
-          if (list.length > 0) {
-            const first = list[0];
-            const status = first?.leaveBreakdown?.[0]?.name || 'Leave';
-            empSummary.value.latestLeaveText = `${
-              first.leaveType?.name || 'Leave'
-            } · ${first.dates?.fromDate || ''} (${status})`;
-          }
-        }),
-        actionHttp.getAll().then(({data}) => {
-          const groups = data.data || [];
-          const leaveGroup = groups.find(
-            (g) =>
-              g.id === 1 ||
-              (typeof g.group === 'string' &&
-                g.group.toLowerCase().includes('leave')),
-          );
-          empSummary.value.teamLeavesPending =
-            leaveGroup?.pendingActionCount || 0;
-        }),
-      ]).finally(() => {
+        );
+      }
+
+      if (props.canAccessPunch) {
+        tasks.push(
+          punchHttp
+            .getAll({
+              timezoneOffset: tzOffset,
+              currentDate: getLocalYmd(),
+              currentTime: getLocalHm(),
+            })
+            .then(({data}) => {
+              const meta = data.meta || {};
+              const last = meta.lastAction || {};
+              const curDay = meta.currentDay?.totalTime || {};
+              const mins = (curDay.hours || 0) * 60 + (curDay.minutes || 0);
+              const isTodayPunch = last.userDate === getLocalYmd() || mins > 0;
+              empSummary.value.punchState = last.state || null;
+              empSummary.value.needsPunchIn =
+                last.state !== 'PUNCHED IN' && !isTodayPunch;
+              empSummary.value.lastPunchText =
+                last.userDate && last.userTime
+                  ? `Last action: ${last.userDate} ${last.userTime}`
+                  : 'Click to open Punch In / Out';
+            }),
+        );
+      }
+
+      if (props.canAccessLeave) {
+        tasks.push(
+          leaveHttp.getAll({limit: 4, sortOrder: 'DESC'}).then(({data}) => {
+            const list = data.data || [];
+            const pending = list.filter((r) =>
+              String(r?.leaveBreakdown?.[0]?.name || '')
+                .toLowerCase()
+                .includes('pending'),
+            );
+            empSummary.value.myPendingLeaves = pending.length;
+            if (list.length > 0) {
+              const first = list[0];
+              const status = first?.leaveBreakdown?.[0]?.name || 'Leave';
+              empSummary.value.latestLeaveText = `${
+                first.leaveType?.name || 'Leave'
+              } · ${first.dates?.fromDate || ''} (${status})`;
+            }
+          }),
+          actionHttp.getAll().then(({data}) => {
+            const groups = data.data || [];
+            const leaveGroup = groups.find(
+              (g) =>
+                g.id === 1 ||
+                (typeof g.group === 'string' &&
+                  g.group.toLowerCase().includes('leave')),
+            );
+            empSummary.value.teamLeavesPending =
+              leaveGroup?.pendingActionCount || 0;
+          }),
+        );
+      }
+
+      if (tasks.length === 0) {
+        return;
+      }
+
+      isSummaryLoading.value = true;
+      Promise.allSettled(tasks).finally(() => {
         isSummaryLoading.value = false;
       });
     };
@@ -483,9 +612,14 @@ export default {
       return this.adminSummary.currentDate || this.todayYmd;
     },
     dayContextLabel() {
-      return this.isAdminMonitor
-        ? this.adminSummary.dayContext
-        : 'Employee Self Service';
+      if (this.isAdminMonitor) {
+        return this.adminSummary.dayContext;
+      }
+      return this.canAccessLeave ||
+        this.canAccessPunch ||
+        this.canAccessDocuments
+        ? 'Employee Self Service'
+        : 'Authorized Role Workspace';
     },
     leaveAlertCount() {
       return this.isAdminMonitor

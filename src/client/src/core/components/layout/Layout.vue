@@ -1,11 +1,14 @@
 <template>
-  <oxd-layout class="orangehrm-upgrade-layout" v-bind="$attrs">
+  <oxd-layout class="orangehrm-upgrade-layout" :user="user" v-bind="$attrs">
     <template v-for="(_, name) in $slots" #[name]="slotData">
       <slot :name="name" v-bind="slotData" />
     </template>
     <template #topbar-header-right-area>
       <admin-notification-bell v-if="isAdmin" />
-      <employee-notification-bell v-else />
+      <employee-notification-bell
+        v-else-if="hasEmployeeAlerts"
+        :access-flags="user"
+      />
       <upgrade-button v-if="showUpgrade" />
     </template>
     <template #user-actions>
@@ -51,7 +54,7 @@
 </template>
 
 <script>
-import {provide, readonly, ref} from 'vue';
+import {computed, provide, readonly, ref} from 'vue';
 import About from '@/core/pages/About.vue';
 import {OxdLayout} from '@ohrm/oxd';
 import {dateFormatKey} from '@/core/util/composable/useDateFormat';
@@ -101,11 +104,23 @@ export default {
       type: Boolean,
       default: false,
     },
+    user: {
+      type: Object,
+      default: () => ({}),
+    },
   },
   setup(props) {
     const showAboutModel = ref(false);
     provide('permissions', readonly(props.permissions));
     provide(dateFormatKey, readonly(props.dateFormat));
+
+    const hasEmployeeAlerts = computed(() =>
+      Boolean(
+        props.user?.canAccessLeave ||
+          props.user?.canAccessPunch ||
+          props.user?.canAccessDocuments,
+      ),
+    );
 
     const openAboutModel = () => {
       showAboutModel.value = true;
@@ -124,6 +139,7 @@ export default {
       showAboutModel,
       openAboutModel,
       closeAboutModel,
+      hasEmployeeAlerts,
     };
   },
 };

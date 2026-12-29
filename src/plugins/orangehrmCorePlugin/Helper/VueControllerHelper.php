@@ -29,6 +29,7 @@ use OrangeHRM\Core\Exception\ServiceException;
 use OrangeHRM\Core\Traits\Auth\AuthUserTrait;
 use OrangeHRM\Core\Traits\ModuleScreenHelperTrait;
 use OrangeHRM\Core\Traits\Service\MenuServiceTrait;
+use OrangeHRM\Core\Traits\UserRoleManagerTrait;
 use OrangeHRM\Core\Vue\Component;
 use OrangeHRM\CorporateBranding\Traits\ThemeServiceTrait;
 use OrangeHRM\Entity\MenuItem;
@@ -45,6 +46,7 @@ class VueControllerHelper
     use ThemeServiceTrait;
     use LocalizationServiceTrait;
     use AuthUserTrait;
+    use UserRoleManagerTrait;
 
     public const COMPONENT_NAME = 'componentName';
     public const COMPONENT_PROPS = 'componentProps';
@@ -214,6 +216,16 @@ class VueControllerHelper
             );
         }
 
+        $urm = $this->getUserRoleManager();
+        $canAccessLeave = $urm->getScreenPermissions('leave', 'viewMyLeaveList')->canRead()
+            || $urm->getScreenPermissions('leave', 'applyLeave')->canRead()
+            || $urm->getScreenPermissions('leave', 'viewLeaveList')->canRead();
+        $canAccessPunch = $urm->getScreenPermissions('attendance', 'punchIn')->canRead()
+            || $urm->getScreenPermissions('attendance', 'viewMyAttendanceRecord')->canRead()
+            || $urm->getScreenPermissions('attendance', 'viewAttendanceRecord')->canRead();
+        $canAccessDocuments = $urm->getScreenPermissions('documents', 'myDocuments')->canRead()
+            || $urm->getScreenPermissions('documents', 'viewDocuments')->canRead();
+
         $firstName = $user->getEmployee() ?
             $user->getEmployee()->getFirstName() :
             $user->getUserRole()->getDisplayName();
@@ -223,6 +235,9 @@ class VueControllerHelper
             'lastName' => $lastName,
             'profImgSrc' => $profileImgUrl,
             'hasPassword' => !is_null($user->getUserPassword()),
+            'canAccessLeave' => $canAccessLeave,
+            'canAccessPunch' => $canAccessPunch,
+            'canAccessDocuments' => $canAccessDocuments,
         ];
     }
 

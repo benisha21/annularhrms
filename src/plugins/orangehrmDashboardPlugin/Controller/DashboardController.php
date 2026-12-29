@@ -25,6 +25,7 @@ use OrangeHRM\Core\Traits\Auth\AuthUserTrait;
 use OrangeHRM\Core\Traits\ServiceContainerTrait;
 use OrangeHRM\Core\Traits\UserRoleManagerTrait;
 use OrangeHRM\Core\Vue\Component;
+use OrangeHRM\Core\Vue\Prop;
 use OrangeHRM\Framework\Http\Request;
 
 class DashboardController extends AbstractVueController
@@ -36,7 +37,6 @@ class DashboardController extends AbstractVueController
     public function preRender(Request $request): void
     {
         $component = new Component('view-dashboard');
-        $this->setComponent($component);
 
         $dataGroups = [
             'dashboard_subunit_widget',
@@ -50,6 +50,36 @@ class DashboardController extends AbstractVueController
 
         $permissions = $this->getUserRoleManagerHelper()
             ->geEntityIndependentDataGroupPermissionCollection($dataGroups);
+
+        $urm = $this->getUserRoleManager();
+        $canAccessLeave = $urm->getScreenPermissions('leave', 'viewMyLeaveList')->canRead()
+            || $urm->getScreenPermissions('leave', 'applyLeave')->canRead()
+            || $urm->getScreenPermissions('leave', 'viewLeaveList')->canRead();
+        $canAccessPunch = $urm->getScreenPermissions('attendance', 'punchIn')->canRead()
+            || $urm->getScreenPermissions('attendance', 'viewMyAttendanceRecord')->canRead()
+            || $urm->getScreenPermissions('attendance', 'viewAttendanceRecord')->canRead();
+        $canAccessMyDocuments = $urm->getScreenPermissions('documents', 'myDocuments')->canRead();
+        $canAccessAdminDocuments = $urm->getScreenPermissions('documents', 'viewDocuments')->canRead();
+        $canAccessDocuments = $canAccessMyDocuments || $canAccessAdminDocuments;
+        $canAccessAdmin = $urm->getScreenPermissions('admin', 'viewAdminModule')->canRead()
+            || $urm->getScreenPermissions('admin', 'viewSystemUsers')->canRead();
+        $canAccessPim = $urm->getScreenPermissions('pim', 'viewEmployeeList')->canRead()
+            || $urm->getScreenPermissions('pim', 'viewPimModule')->canRead();
+
+        $adminDefaultPath = $urm->getModuleDefaultPage('admin') ?? 'admin/viewSystemUsers';
+        $pimDefaultPath = $urm->getModuleDefaultPage('pim') ?? 'pim/viewEmployeeList';
+
+        $component->addProp(new Prop('can-access-leave', Prop::TYPE_BOOLEAN, $canAccessLeave));
+        $component->addProp(new Prop('can-access-punch', Prop::TYPE_BOOLEAN, $canAccessPunch));
+        $component->addProp(new Prop('can-access-documents', Prop::TYPE_BOOLEAN, $canAccessDocuments));
+        $component->addProp(new Prop('can-access-my-documents', Prop::TYPE_BOOLEAN, $canAccessMyDocuments));
+        $component->addProp(new Prop('can-access-admin-documents', Prop::TYPE_BOOLEAN, $canAccessAdminDocuments));
+        $component->addProp(new Prop('can-access-admin', Prop::TYPE_BOOLEAN, $canAccessAdmin));
+        $component->addProp(new Prop('can-access-pim', Prop::TYPE_BOOLEAN, $canAccessPim));
+        $component->addProp(new Prop('admin-default-path', Prop::TYPE_STRING, '/' . ltrim($adminDefaultPath, '/')));
+        $component->addProp(new Prop('pim-default-path', Prop::TYPE_STRING, '/' . ltrim($pimDefaultPath, '/')));
+
+        $this->setComponent($component);
 
         $this->getContext()->set(
             VueControllerHelper::PERMISSIONS,

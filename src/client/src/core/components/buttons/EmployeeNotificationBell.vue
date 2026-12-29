@@ -20,7 +20,7 @@
 <template>
   <div ref="bellRef" class="emp-bell-wrapper">
     <button
-      v-if="needsPunchIn"
+      v-if="canAccessPunch && needsPunchIn"
       type="button"
       class="emp-punch-alert-pill"
       title="You have not Punched In today — click to Punch In"
@@ -83,6 +83,7 @@
           <span class="emp-bell-tab-count">{{ totalAlerts }}</span>
         </button>
         <button
+          v-if="canAccessLeave"
           type="button"
           class="emp-bell-tab"
           :class="{'--active': activeTab === 'leave'}"
@@ -94,6 +95,7 @@
           </span>
         </button>
         <button
+          v-if="canAccessPunch"
           type="button"
           class="emp-bell-tab"
           :class="{'--active': activeTab === 'punch'}"
@@ -103,6 +105,7 @@
           <span class="emp-bell-tab-count">{{ needsPunchIn ? 1 : 0 }}</span>
         </button>
         <button
+          v-if="canAccessDocuments"
           type="button"
           class="emp-bell-tab"
           :class="{'--active': activeTab === 'docs'}"
@@ -116,7 +119,9 @@
       <div class="emp-bell-body">
         <!-- 1. Leave Alerts -->
         <div
-          v-if="activeTab === 'all' || activeTab === 'leave'"
+          v-if="
+            canAccessLeave && (activeTab === 'all' || activeTab === 'leave')
+          "
           class="emp-bell-section"
         >
           <div class="emp-bell-section-head">
@@ -177,7 +182,9 @@
 
         <!-- 2. Punch Alerts -->
         <div
-          v-if="activeTab === 'all' || activeTab === 'punch'"
+          v-if="
+            canAccessPunch && (activeTab === 'all' || activeTab === 'punch')
+          "
           class="emp-bell-section"
         >
           <div class="emp-bell-section-head">
@@ -227,7 +234,9 @@
 
         <!-- 3. Document Alerts -->
         <div
-          v-if="activeTab === 'all' || activeTab === 'docs'"
+          v-if="
+            canAccessDocuments && (activeTab === 'all' || activeTab === 'docs')
+          "
           class="emp-bell-section"
         >
           <div class="emp-bell-section-head">
@@ -269,13 +278,28 @@
       </div>
 
       <div class="emp-bell-footer">
-        <button type="button" class="emp-bell-foot-btn" @click="goToMyLeaves">
+        <button
+          v-if="canAccessLeave"
+          type="button"
+          class="emp-bell-foot-btn"
+          @click="goToMyLeaves"
+        >
           My Leave
         </button>
-        <button type="button" class="emp-bell-foot-btn" @click="goToPunchIn">
+        <button
+          v-if="canAccessPunch"
+          type="button"
+          class="emp-bell-foot-btn"
+          @click="goToPunchIn"
+        >
           Punch In / Out
         </button>
-        <button type="button" class="emp-bell-foot-btn" @click="goToMyDocs">
+        <button
+          v-if="canAccessDocuments"
+          type="button"
+          class="emp-bell-foot-btn"
+          @click="goToMyDocs"
+        >
           My Documents
         </button>
       </div>
@@ -300,7 +324,22 @@ export default {
   components: {
     'oxd-icon': OxdIcon,
   },
-  setup() {
+  props: {
+    accessFlags: {
+      type: Object,
+      default: () => ({}),
+    },
+  },
+  setup(props) {
+    const canAccessLeave = computed(
+      () => props.accessFlags?.canAccessLeave !== false,
+    );
+    const canAccessPunch = computed(
+      () => props.accessFlags?.canAccessPunch !== false,
+    );
+    const canAccessDocuments = computed(
+      () => props.accessFlags?.canAccessDocuments !== false,
+    );
     const instance = getCurrentInstance();
     const docHttp = new APIService(
       window.appGlobal.baseUrl,
@@ -401,9 +440,9 @@ export default {
 
     const totalAlerts = computed(
       () =>
-        pendingDocs.value.length +
-        (needsPunchIn.value ? 1 : 0) +
-        pendingTeamLeaves.value,
+        (canAccessDocuments.value ? pendingDocs.value.length : 0) +
+        (canAccessPunch.value && needsPunchIn.value ? 1 : 0) +
+        (canAccessLeave.value ? pendingTeamLeaves.value : 0),
     );
 
     const notifyOnceIfPending = (count) => {
@@ -438,47 +477,61 @@ export default {
     };
 
     const fetchAlerts = () => {
-      isRefreshing.value = true;
-      const now = new Date();
-      const timezoneOffset = (now.getTimezoneOffset() / 60) * -1;
-
-      Promise.allSettled([
-        docHttp.getAll().then(({data}) => {
-          docs.value = data.data || [];
-          notifyOnceIfPending(pendingDocs.value.length);
-        }),
-        punchHttp
-          .getAll({
-            timezoneOffset,
-            currentDate: getLocalYmd(),
-            currentTime: getLocalHm(),
-          })
-          .then(({data}) => {
-            const meta = data.meta || {};
-            const last = meta.lastAction || {};
-            const curDay = meta.currentDay?.totalTime || {};
-            punchState.value = last.state || null;
-            lastPunchDate.value = last.userDate || null;
-            lastPunchTime.value = last.userTime || null;
-            todayMinutes.value =
-              (curDay.hours || 0) * 60 + (curDay.minutes || 0);
-            attendanceLoaded.value = true;
-            notifyOnceIfNotPunchedIn(needsPunchIn.value);
+      const tasks = [];
+      if (canAccessDocuments.value) {
+        tasks.push(
+          docHttp.getAll().then(({data}) => {
+            docs.value = data.data || [];
+            notifyOnceIfPending(pendingDocs.value.length);
           }),
-        leaveHttp.getAll({limit: 4, sortOrder: 'DESC'}).then(({data}) => {
-          leaveRequests.value = data.data || [];
-        }),
-        actionSummaryHttp.getAll().then(({data}) => {
-          const groups = data.data || [];
-          const leaveGroup = groups.find(
-            (g) =>
-              g.id === 1 ||
-              (typeof g.group === 'string' &&
-                g.group.toLowerCase().includes('leave')),
-          );
-          pendingTeamLeaves.value = leaveGroup?.pendingActionCount || 0;
-        }),
-      ]).finally(() => {
+        );
+      }
+      if (canAccessPunch.value) {
+        const now = new Date();
+        const timezoneOffset = (now.getTimezoneOffset() / 60) * -1;
+        tasks.push(
+          punchHttp
+            .getAll({
+              timezoneOffset,
+              currentDate: getLocalYmd(),
+              currentTime: getLocalHm(),
+            })
+            .then(({data}) => {
+              const meta = data.meta || {};
+              const last = meta.lastAction || {};
+              const curDay = meta.currentDay?.totalTime || {};
+              punchState.value = last.state || null;
+              lastPunchDate.value = last.userDate || null;
+              lastPunchTime.value = last.userTime || null;
+              todayMinutes.value =
+                (curDay.hours || 0) * 60 + (curDay.minutes || 0);
+              attendanceLoaded.value = true;
+              notifyOnceIfNotPunchedIn(needsPunchIn.value);
+            }),
+        );
+      }
+      if (canAccessLeave.value) {
+        tasks.push(
+          leaveHttp.getAll({limit: 4, sortOrder: 'DESC'}).then(({data}) => {
+            leaveRequests.value = data.data || [];
+          }),
+          actionSummaryHttp.getAll().then(({data}) => {
+            const groups = data.data || [];
+            const leaveGroup = groups.find(
+              (g) =>
+                g.id === 1 ||
+                (typeof g.group === 'string' &&
+                  g.group.toLowerCase().includes('leave')),
+            );
+            pendingTeamLeaves.value = leaveGroup?.pendingActionCount || 0;
+          }),
+        );
+      }
+      if (tasks.length === 0) {
+        return;
+      }
+      isRefreshing.value = true;
+      Promise.allSettled(tasks).finally(() => {
         isRefreshing.value = false;
       });
     };
@@ -557,6 +610,9 @@ export default {
       goToPunchIn,
       goToMyLeaves,
       goToTeamLeaves,
+      canAccessLeave,
+      canAccessPunch,
+      canAccessDocuments,
     };
   },
 };
