@@ -36,6 +36,12 @@ class SaveSystemUserController extends AbstractVueController
     public function preRender(Request $request): void
     {
         $isPasswordRequired = !$this->getSocialMediaAuthenticationService()->isSocialMediaAuthEnable();
+        $assignableRoles = array_values(
+            array_filter(
+                $this->getUserService()->geUserDao()->getAssignableUserRoles(),
+                static fn (UserRole $role) => !($role->isPredefined() && $role->getName() === 'ESS')
+            )
+        );
         $userRoles = array_map(
             static fn (UserRole $role) => [
                 'id' => $role->getId(),
@@ -43,7 +49,7 @@ class SaveSystemUserController extends AbstractVueController
                     ? $role->getDisplayName() . ' (System)'
                     : $role->getDisplayName(),
             ],
-            $this->getUserService()->geUserDao()->getAssignableUserRoles()
+            $assignableRoles
         );
 
         if ($request->attributes->has('id')) {
@@ -55,7 +61,13 @@ class SaveSystemUserController extends AbstractVueController
         $component->addProp(new Prop('is-password-required', Prop::TYPE_BOOLEAN, $isPasswordRequired));
         $component->addProp(new Prop('user-roles', Prop::TYPE_ARRAY, $userRoles));
         $userRoleService = new UserRoleService();
-        $component->addProp(new Prop('role-details', Prop::TYPE_ARRAY, $userRoleService->getAssignableRolesWithDetails()));
+        $roleDetails = array_values(
+            array_filter(
+                $userRoleService->getAssignableRolesWithDetails(),
+                static fn (array $role) => !(!empty($role['isPredefined']) && ($role['name'] ?? '') === 'ESS')
+            )
+        );
+        $component->addProp(new Prop('role-details', Prop::TYPE_ARRAY, $roleDetails));
         $component->addProp(new Prop('permission-tree', Prop::TYPE_ARRAY, $userRoleService->getConfigurablePermissionTree()));
         $this->setComponent($component);
     }

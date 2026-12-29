@@ -35,6 +35,12 @@ class SystemUserController extends AbstractVueController
      */
     public function preRender(Request $request): void
     {
+        $assignableRoles = array_values(
+            array_filter(
+                $this->getUserService()->geUserDao()->getAssignableUserRoles(),
+                static fn (UserRole $role) => !($role->isPredefined() && $role->getName() === 'ESS')
+            )
+        );
         $userRoles = array_map(
             static fn (UserRole $role) => [
                 'id' => $role->getId(),
@@ -42,7 +48,7 @@ class SystemUserController extends AbstractVueController
                     ? $role->getDisplayName() . ' (System)'
                     : $role->getDisplayName(),
             ],
-            $this->getUserService()->geUserDao()->getAssignableUserRoles()
+            $assignableRoles
         );
 
         $component = new Component('system-user-list');
