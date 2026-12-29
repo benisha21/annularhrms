@@ -335,10 +335,122 @@ function patchSidepanelAndLayout(): void {
   }
 }
 
+function patchPasswordVisibilityToggle(): void {
+  if (typeof document === 'undefined') return;
+
+  const enhancePasswordInput = (input: HTMLInputElement) => {
+    if (input.dataset.ohrmPwdToggle === '1') return;
+    const parent = input.parentElement;
+    if (!parent) return;
+
+    input.dataset.ohrmPwdToggle = '1';
+    input.classList.add('ohrm-pwd-input');
+    parent.classList.add('ohrm-pwd-parent');
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ohrm-pwd-eye-btn';
+    btn.tabIndex = -1;
+    btn.setAttribute('aria-label', 'Show password');
+    btn.setAttribute('aria-pressed', 'false');
+    btn.setAttribute('title', 'Show password');
+
+    const icon = document.createElement('i');
+    icon.className = 'oxd-icon bi-eye';
+    btn.appendChild(icon);
+
+    const syncIcon = (revealed: boolean) => {
+      icon.className = revealed ? 'oxd-icon bi-eye-slash' : 'oxd-icon bi-eye';
+      const label = revealed ? 'Hide password' : 'Show password';
+      btn.setAttribute('aria-label', label);
+      btn.setAttribute('aria-pressed', revealed ? 'true' : 'false');
+      btn.setAttribute('title', label);
+    };
+
+    btn.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+    });
+
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const revealed = input.dataset.ohrmPwdRevealed !== '1';
+      input.dataset.ohrmPwdRevealed = revealed ? '1' : '0';
+      input.type = revealed ? 'text' : 'password';
+      syncIcon(revealed);
+    });
+
+    input.insertAdjacentElement('afterend', btn);
+  };
+
+  const scanRoot = (root: ParentNode | Element | Document) => {
+    if (
+      root instanceof HTMLInputElement &&
+      root.type === 'password' &&
+      root.dataset.ohrmPwdToggle !== '1'
+    ) {
+      enhancePasswordInput(root);
+      return;
+    }
+    if ('querySelectorAll' in root) {
+      root
+        .querySelectorAll<HTMLInputElement>('input[type="password"]')
+        .forEach(enhancePasswordInput);
+    }
+  };
+
+  scanRoot(document);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => scanRoot(document), {
+      once: true,
+    });
+  }
+
+  const observer = new MutationObserver((mutations) => {
+    for (const mutation of mutations) {
+      if (mutation.type === 'childList') {
+        mutation.addedNodes.forEach((node) => {
+          if (node instanceof Element) {
+            scanRoot(node);
+          }
+        });
+      } else if (
+        mutation.type === 'attributes' &&
+        mutation.target instanceof HTMLInputElement
+      ) {
+        const target = mutation.target;
+        if (
+          target.dataset.ohrmPwdToggle === '1' &&
+          target.dataset.ohrmPwdRevealed === '1' &&
+          target.type === 'password'
+        ) {
+          target.type = 'text';
+        } else if (
+          target.type === 'password' &&
+          target.dataset.ohrmPwdToggle !== '1'
+        ) {
+          enhancePasswordInput(target);
+        }
+      }
+    }
+  });
+
+  const targetNode = document.body || document.documentElement;
+  if (targetNode) {
+    observer.observe(targetNode, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['type'],
+    });
+  }
+}
+
 export function patchOxdComponents(): void {
   if (patched) return;
   patched = true;
   patchTopbarNavigation();
   patchSidepanelAndLayout();
   patchRevoGridOverlaySelection();
+  patchPasswordVisibilityToggle();
 }
