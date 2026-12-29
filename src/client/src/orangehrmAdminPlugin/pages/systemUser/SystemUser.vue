@@ -32,12 +32,12 @@
             <div class="adm-title-row">
               <h2 class="adm-page-title">User Login Accounts</h2>
               <span v-if="hasSearched" class="adm-total-pill">
-                {{ total }} Total
+                {{ total }} {{ total === 1 ? 'Account' : 'Accounts' }}
               </span>
             </div>
             <p class="adm-page-sub">
-              Manage login credentials and role access for employees (create new
-              employees under
+              Search and manage login credentials and role access for employees
+              (create new employees under
               <a class="users-inline-link" :href="addEmployeeUrl"
                 >Employee Details</a
               >)
@@ -46,51 +46,10 @@
         </div>
 
         <div class="adm-hero-actions">
-          <div class="adm-quick-search">
-            <oxd-icon name="search" class="adm-search-icon" />
-            <input
-              v-model="filters.username"
-              type="text"
-              class="adm-search-input"
-              placeholder="Search username..."
-              @keyup.enter="applyQuickSearch"
-            />
-            <button
-              v-if="filters.username"
-              type="button"
-              class="adm-search-clear"
-              title="Clear search"
-              @click="clearQuickSearch"
-            >
-              &times;
-            </button>
-          </div>
-
-          <button
-            type="button"
-            class="adm-btn --outline"
-            @click="applyQuickSearch"
-          >
-            <oxd-icon name="search" class="adm-btn-icon" />
-            <span>Search</span>
-          </button>
-
-          <button
-            type="button"
-            class="adm-btn --outline"
-            :class="{'--active': showFilters || activeFilterCount > 0}"
-            @click="showFilters = !showFilters"
-          >
-            <oxd-icon name="funnel" class="adm-btn-icon" />
-            <span>Filters</span>
-            <span v-if="activeFilterCount > 0" class="adm-filter-badge">
-              {{ activeFilterCount }}
-            </span>
-            <oxd-icon
-              :name="showFilters ? 'chevron-up' : 'chevron-down'"
-              class="adm-chevron-icon"
-            />
-          </button>
+          <span class="adm-role-summary-pill">
+            <span class="adm-metric-dot --indigo"></span>
+            Available Roles: <strong>{{ userRoles.length }}</strong>
+          </span>
 
           <button type="button" class="adm-btn --primary" @click="onClickAdd">
             <oxd-icon name="plus" class="adm-plus-icon" />
@@ -98,55 +57,24 @@
           </button>
         </div>
       </div>
-
-      <!-- Metrics Strip -->
-      <div class="adm-hero-footer">
-        <div class="adm-metric-chips">
-          <template v-if="hasSearched">
-            <div class="adm-metric-chip">
-              <span class="adm-metric-dot --sky"></span>
-              <span class="adm-metric-label">Accounts Found:</span>
-              <span class="adm-metric-val">{{ total }}</span>
-            </div>
-            <div class="adm-metric-chip">
-              <span class="adm-metric-dot --emerald"></span>
-              <span class="adm-metric-label">Enabled on Page:</span>
-              <span class="adm-metric-val">
-                {{ enabledCount }} / {{ rows.length }}
-              </span>
-            </div>
-          </template>
-          <div v-else class="adm-metric-chip">
-            <span class="adm-metric-dot --sky"></span>
-            <span class="adm-metric-label">
-              Enter a username or use Filters to search login accounts
-            </span>
-          </div>
-          <div class="adm-metric-chip">
-            <span class="adm-metric-dot --indigo"></span>
-            <span class="adm-metric-label">Available Roles:</span>
-            <span class="adm-metric-val">{{ userRoles.length }}</span>
-          </div>
-        </div>
-      </div>
     </div>
 
-    <!-- Collapsible Filter Card -->
-    <div v-show="showFilters" class="adm-filter-card">
+    <!-- Search & Filter Card (Always visible for easy lookup) -->
+    <div class="adm-filter-card">
       <div class="adm-filter-head">
         <div>
-          <h4 class="adm-filter-title">Refine Login Accounts</h4>
+          <h4 class="adm-filter-title">Search Login Accounts</h4>
           <p class="adm-filter-sub">
-            Filter by username, user role, employee, or account status
+            Look up accounts by username, user role, employee name, or status
           </p>
         </div>
         <button
-          v-if="activeFilterCount > 0"
+          v-if="activeFilterCount > 0 || hasSearched"
           type="button"
           class="adm-link-btn"
           @click="onClickReset"
         >
-          Clear all filters
+          Clear search &amp; filters
         </button>
       </div>
 
@@ -157,6 +85,7 @@
               <oxd-input-field
                 v-model="filters.username"
                 :label="$t('general.username')"
+                placeholder="Enter username..."
               />
             </oxd-grid-item>
             <oxd-grid-item>
@@ -186,24 +115,99 @@
 
         <oxd-divider class="adm-filter-divider" />
 
-        <oxd-form-actions>
-          <oxd-button
-            display-type="ghost"
-            :label="$t('general.reset')"
-            @click="onClickReset"
-          />
-          <oxd-button
-            class="orangehrm-left-space"
-            display-type="secondary"
-            :label="$t('general.search')"
-            type="submit"
-          />
-        </oxd-form-actions>
+        <div class="adm-search-bar-footer">
+          <div class="adm-quick-pills">
+            <span class="adm-quick-label">Quick Search:</span>
+            <button
+              type="button"
+              class="adm-quick-pill"
+              :class="{
+                '--active': hasSearched && activeFilterCount === 0,
+              }"
+              @click="quickSearchPreset('all')"
+            >
+              All Accounts
+            </button>
+            <button
+              type="button"
+              class="adm-quick-pill"
+              :class="{'--active': hasSearched && filters.status?.id === 1}"
+              @click="quickSearchPreset('enabled')"
+            >
+              Enabled
+            </button>
+            <button
+              type="button"
+              class="adm-quick-pill"
+              :class="{'--active': hasSearched && filters.status?.id === 0}"
+              @click="quickSearchPreset('disabled')"
+            >
+              Disabled
+            </button>
+          </div>
+
+          <div class="adm-filter-btn-group">
+            <button
+              type="button"
+              class="adm-btn --outline"
+              @click="onClickReset"
+            >
+              {{ $t('general.reset') }}
+            </button>
+            <button type="submit" class="adm-btn --primary">
+              <oxd-icon name="search" class="adm-btn-icon --white" />
+              <span>{{ $t('general.search') }}</span>
+            </button>
+          </div>
+        </div>
       </oxd-form>
     </div>
 
+    <!-- Search Ready Prompt (Shown before searching) -->
+    <div v-if="!hasSearched" class="adm-search-prompt-card">
+      <div class="adm-prompt-icon">
+        <oxd-icon name="search" />
+      </div>
+      <h3 class="adm-prompt-title">Search to View User Login Accounts</h3>
+      <p class="adm-prompt-sub">
+        Enter a username, choose a role or employee above and click
+        <strong>Search</strong> — or use a quick search option to inspect
+        accounts.
+      </p>
+      <div class="adm-prompt-actions">
+        <button
+          type="button"
+          class="adm-btn --outline"
+          @click="quickSearchPreset('all')"
+        >
+          <oxd-icon name="search" class="adm-btn-icon" />
+          <span>Show All Accounts</span>
+        </button>
+        <button type="button" class="adm-btn --primary" @click="onClickAdd">
+          <oxd-icon name="plus" class="adm-plus-icon" />
+          <span>Add Login Account</span>
+        </button>
+      </div>
+    </div>
+
     <!-- Users Table Card (shown only after search) -->
-    <div v-if="hasSearched" class="adm-table-card">
+    <div v-else class="adm-table-card">
+      <div class="adm-results-summary-bar">
+        <div class="adm-metric-chips">
+          <div class="adm-metric-chip">
+            <span class="adm-metric-dot --sky"></span>
+            <span class="adm-metric-label">Accounts Found:</span>
+            <span class="adm-metric-val">{{ total }}</span>
+          </div>
+          <div class="adm-metric-chip">
+            <span class="adm-metric-dot --emerald"></span>
+            <span class="adm-metric-label">Enabled on Page:</span>
+            <span class="adm-metric-val">
+              {{ enabledCount }} / {{ rows.length }}
+            </span>
+          </div>
+        </div>
+      </div>
       <div v-if="checkedIds.length > 0" class="adm-selection-bar">
         <div class="adm-toolbar-left">
           <span class="adm-count-pill --selected">
@@ -424,7 +428,6 @@ export default {
   setup(props) {
     const {$t} = usei18n();
     const {$tEmpName} = useEmployeeNameTranslate();
-    const showFilters = ref(false);
     const hasSearched = ref(false);
     const checkedIds = ref([]);
 
@@ -526,7 +529,6 @@ export default {
 
     return {
       http,
-      showFilters,
       hasSearched,
       checkedIds,
       rows,
@@ -589,16 +591,14 @@ export default {
         this.checkedIds.splice(idx, 1);
       }
     },
-    applyQuickSearch() {
-      this.filterItems();
-    },
-    clearQuickSearch() {
-      this.filters.username = '';
-      if (this.activeFilterCount === 0) {
-        this.onClickReset();
-      } else {
-        this.filterItems();
+    quickSearchPreset(preset) {
+      this.filters = {...defaultFilters};
+      if (preset === 'enabled') {
+        this.filters.status = this.userStatuses[0];
+      } else if (preset === 'disabled') {
+        this.filters.status = this.userStatuses[1];
       }
+      this.filterItems();
     },
     onClickAdd() {
       navigate('/admin/saveSystemUser');
@@ -1321,5 +1321,144 @@ export default {
 ::v-deep(.adm-footer-pager .oxd-pagination-page-item--page.--selected) {
   background-color: #0284c7;
   color: #ffffff;
+}
+
+.adm-role-summary-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 38px;
+  padding: 0 0.85rem;
+  border-radius: 9px;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  font-size: 12.5px;
+  color: #475569;
+
+  strong {
+    color: #0f172a;
+    font-weight: 600;
+  }
+}
+
+.adm-search-bar-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.adm-quick-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.adm-quick-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+  margin-right: 0.15rem;
+}
+
+.adm-quick-pill {
+  height: 30px;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background-color: #f8fafc;
+  color: #334155;
+  font-family: $oxd-font-family;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    border-color: #bae6fd;
+    background-color: #f0f9ff;
+    color: #0284c7;
+  }
+
+  &.--active {
+    border-color: #0284c7;
+    background-color: #e0f2fe;
+    color: #0369a1;
+  }
+}
+
+.adm-filter-btn-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+::v-deep(.adm-btn-icon.--white) {
+  color: #ffffff !important;
+}
+
+.adm-search-prompt-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 3rem 1.5rem;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+  border: 1px dashed #cbd5e1;
+  border-radius: 14px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+}
+
+.adm-prompt-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background-color: #e0f2fe;
+  color: #0284c7;
+  font-size: 1.35rem;
+  margin-bottom: 0.9rem;
+}
+
+::v-deep(.adm-prompt-icon .oxd-icon) {
+  color: #0284c7 !important;
+  font-size: 1.3rem;
+}
+
+.adm-prompt-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.adm-prompt-sub {
+  margin: 0.4rem 0 1.25rem;
+  max-width: 480px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #64748b;
+}
+
+.adm-prompt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.65rem;
+}
+
+.adm-results-summary-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1.35rem;
+  background-color: #ffffff;
+  border-bottom: 1px solid #f1f5f9;
 }
 </style>
