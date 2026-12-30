@@ -173,7 +173,6 @@
                 />
               </th>
               <th>Role Name</th>
-              <th class="adm-th-type">Type</th>
               <th>Screen Access</th>
               <th class="adm-th-users">Users</th>
               <th class="adm-th-created">Created On</th>
@@ -203,14 +202,6 @@
               </td>
               <td class="adm-td-name">
                 <span class="adm-role-name">{{ row.displayName }}</span>
-              </td>
-              <td class="adm-td-type">
-                <span
-                  class="adm-type-pill"
-                  :class="row.isPredefined ? '--system' : '--custom'"
-                >
-                  {{ row.isPredefined ? 'System' : 'Custom' }}
-                </span>
               </td>
               <td class="adm-td-access">
                 <div class="adm-access-chips">
@@ -592,7 +583,6 @@ export default {
           const accessChips = buildAccessChips(item);
           return {
             ...item,
-            typeLabel: item.isPredefined ? 'System' : 'Custom',
             createdOn: item.createdAt
               ? String(item.createdAt).slice(0, 10)
               : '',
@@ -616,9 +606,6 @@ export default {
             .toLowerCase()
             .includes(q) ||
           String(r.modulesLabel || '')
-            .toLowerCase()
-            .includes(q) ||
-          String(r.typeLabel || '')
             .toLowerCase()
             .includes(q) ||
           String(r.createdOn || '')
@@ -1266,11 +1253,6 @@ export default {
   text-align: center;
 }
 
-.adm-th-type,
-.adm-td-type {
-  width: 110px;
-}
-
 .adm-th-users,
 .adm-td-users {
   width: 90px;
@@ -1330,27 +1312,6 @@ export default {
   font-weight: 600;
   color: #0f172a;
   transition: color 0.14s ease;
-}
-
-.adm-type-pill {
-  display: inline-flex;
-  align-items: center;
-  font-size: 11.5px;
-  font-weight: 500;
-  padding: 0.2rem 0.6rem;
-  border-radius: 999px;
-
-  &.--custom {
-    background-color: #f0f9ff;
-    color: #0369a1;
-    border: 1px solid #bae6fd;
-  }
-
-  &.--system {
-    background-color: #f1f5f9;
-    color: #475569;
-    border: 1px solid #e2e8f0;
-  }
 }
 
 .adm-access-chips {
