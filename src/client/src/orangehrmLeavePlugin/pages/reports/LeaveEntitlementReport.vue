@@ -113,15 +113,12 @@
           />
         </div>
         <div class="ld-field">
-          <label>Leave Period</label>
           <leave-period-dropdown
             v-model="filters.leavePeriod"
-            :show-label="false"
             @update:model-value="loadDashboardData"
           />
         </div>
         <div class="ld-field">
-          <label>Leave Type</label>
           <leave-type-dropdown
             v-model="filters.leaveType"
             :eligible-only="false"
@@ -130,16 +127,15 @@
           />
         </div>
         <div class="ld-field">
-          <label>Location</label>
           <oxd-input-field
             v-model="filters.location"
             type="select"
+            :label="$t('general.location')"
             :options="locations"
             @update:model-value="loadDashboardData"
           />
         </div>
         <div class="ld-field">
-          <label>Job Title</label>
           <jobtitle-dropdown
             v-model="filters.jobTitle"
             @update:model-value="loadDashboardData"
@@ -601,7 +597,7 @@ export default {
           includeEmployees: filters.value.includePastEmps
             ? 'currentAndPast'
             : 'onlyCurrent',
-          'status[]': selectedLeaveStatuses.value,
+          statuses: selectedLeaveStatuses.value,
         })
         .then(({data}) => {
           const list = data?.data || [];
