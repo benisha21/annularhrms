@@ -176,6 +176,7 @@
               <th class="adm-th-type">Type</th>
               <th>Screen Access</th>
               <th class="adm-th-users">Users</th>
+              <th class="adm-th-created">Created On</th>
               <th class="adm-th-actions">Actions</th>
             </tr>
           </thead>
@@ -229,6 +230,11 @@
               <td class="adm-td-users">
                 <span class="adm-users-pill">
                   {{ row.userCount }}
+                </span>
+              </td>
+              <td class="adm-td-created">
+                <span class="adm-created-date" :title="row.createdAt || ''">
+                  {{ row.createdOn || '—' }}
                 </span>
               </td>
               <td class="adm-td-actions" @click.stop>
@@ -587,6 +593,9 @@ export default {
           return {
             ...item,
             typeLabel: item.isPredefined ? 'System' : 'Custom',
+            createdOn: item.createdAt
+              ? String(item.createdAt).slice(0, 10)
+              : '',
             accessChips,
             modulesLabel: accessChips
               .map((c) => (c.detail ? `${c.module} ${c.detail}` : c.module))
@@ -610,6 +619,9 @@ export default {
             .toLowerCase()
             .includes(q) ||
           String(r.typeLabel || '')
+            .toLowerCase()
+            .includes(q) ||
+          String(r.createdOn || '')
             .toLowerCase()
             .includes(q),
       );
@@ -1263,6 +1275,19 @@ export default {
 .adm-td-users {
   width: 90px;
   text-align: center;
+}
+
+.adm-th-created,
+.adm-td-created {
+  width: 125px;
+  white-space: nowrap;
+}
+
+.adm-created-date {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
 }
 
 .adm-th-actions,

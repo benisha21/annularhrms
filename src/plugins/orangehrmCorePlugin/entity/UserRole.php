@@ -19,6 +19,7 @@
 
 namespace OrangeHRM\Entity;
 
+use DateTime;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -65,12 +66,20 @@ class UserRole
     private bool $isPredefined;
 
     /**
+     * @var DateTime|null
+     *
+     * @ORM\Column(name="created_at", type="datetime", nullable=true)
+     */
+    private ?DateTime $createdAt = null;
+
+    /**
      * Constructor
      */
     public function __construct()
     {
         $this->isAssignable = false;
         $this->isPredefined = false;
+        $this->createdAt = new DateTime();
     }
 
     /**
@@ -151,5 +160,21 @@ class UserRole
     public function setIsPredefined(bool $isPredefined): void
     {
         $this->isPredefined = $isPredefined;
+    }
+
+    /**
+     * @return DateTime|null
+     */
+    public function getCreatedAt(): ?DateTime
+    {
+        return $this->createdAt;
+    }
+
+    /**
+     * @param DateTime|null $createdAt
+     */
+    public function setCreatedAt(?DateTime $createdAt): void
+    {
+        $this->createdAt = $createdAt;
     }
 }

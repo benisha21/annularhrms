@@ -19,6 +19,7 @@
 
 namespace OrangeHRM\Admin\Service;
 
+use DateTime;
 use Doctrine\DBAL\Connection;
 use OrangeHRM\Core\Traits\ORM\EntityManagerHelperTrait;
 use OrangeHRM\Core\Traits\Service\MenuServiceTrait;
@@ -747,7 +748,7 @@ class UserRoleService
         }
         $where = 'WHERE ' . implode(' AND ', $conditions);
         $roles = $conn->fetchAllAssociative(
-            "SELECT r.id, r.name, r.display_name, r.is_assignable, r.is_predefined,
+            "SELECT r.id, r.name, r.display_name, r.is_assignable, r.is_predefined, r.created_at,
                     (SELECT COUNT(*) FROM ohrm_user u WHERE u.user_role_id = r.id AND u.deleted = 0) AS user_count
              FROM ohrm_user_role r
              {$where}
@@ -765,7 +766,7 @@ class UserRoleService
     {
         $conn = $this->getEntityManager()->getConnection();
         $row = $conn->fetchAssociative(
-            'SELECT r.id, r.name, r.display_name, r.is_assignable, r.is_predefined,
+            'SELECT r.id, r.name, r.display_name, r.is_assignable, r.is_predefined, r.created_at,
                     (SELECT COUNT(*) FROM ohrm_user u WHERE u.user_role_id = r.id AND u.deleted = 0) AS user_count
              FROM ohrm_user_role r
              WHERE r.id = ?',
@@ -798,6 +799,7 @@ class UserRoleService
             $role->setDisplayName($displayName);
             $role->setIsAssignable(true);
             $role->setIsPredefined(false);
+            $role->setCreatedAt(new DateTime());
             $this->persist($role);
 
             $this->syncRolePermissions($role->getId(), $resolvedScreens);
@@ -1015,6 +1017,7 @@ class UserRoleService
             'isAssignable' => (bool)$row['is_assignable'],
             'isPredefined' => $isPredefined,
             'userCount' => (int)$row['user_count'],
+            'createdAt' => !empty($row['created_at']) ? (string)$row['created_at'] : null,
             'modules' => $modules,
             'screens' => $screens,
             'employeeScope' => $scope,

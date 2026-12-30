@@ -379,6 +379,12 @@ ALTER TABLE `hs_hr_emp_dependents`
     MODIFY COLUMN `ed_relationship_type` VARCHAR(20) NULL DEFAULT NULL,
     ADD COLUMN IF NOT EXISTS `ed_gender` VARCHAR(20) NULL DEFAULT NULL;
 
+ALTER TABLE `ohrm_user_role`
+    ADD COLUMN IF NOT EXISTS `created_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP;
+UPDATE `ohrm_user_role`
+    SET `created_at` = CURRENT_TIMESTAMP
+    WHERE `created_at` IS NULL;
+
 ALTER TABLE `ohrm_leave_type`
     ADD COLUMN IF NOT EXISTS `is_lop` TINYINT(1) NOT NULL DEFAULT 0;
 UPDATE `ohrm_leave_type`
