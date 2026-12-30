@@ -90,7 +90,11 @@
         </div>
 
         <div
-          v-if="screen !== 'personal' || $can.update('personal_information')"
+          v-if="
+            screen !== 'personal' ||
+            $can.update('personal_information') ||
+            isSelfProfile
+          "
           class="emp-hero-actions"
         >
           <div class="emp-mode-switch">
@@ -110,7 +114,7 @@
               @click="setEditMode(true)"
             >
               <oxd-icon name="pencil-fill" class="emp-mode-icon" />
-              <span>Edit Profile</span>
+              <span>{{ editLabel }}</span>
             </button>
           </div>
         </div>
@@ -177,6 +181,10 @@ export default {
     maxFileSize: {
       type: Number,
       required: true,
+    },
+    editLabel: {
+      type: String,
+      default: 'Edit Profile',
     },
     screen: {
       type: String,

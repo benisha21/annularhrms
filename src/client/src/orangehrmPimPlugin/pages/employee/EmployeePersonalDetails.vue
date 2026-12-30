@@ -18,8 +18,20 @@
  -->
 
 <template>
-  <edit-employee-layout :employee-id="empNumber" screen="personal">
+  <edit-employee-layout
+    :employee-id="empNumber"
+    screen="personal"
+    :edit-label="requiresApproval ? 'Request Update' : 'Edit Profile'"
+  >
     <div class="emp-tab-canvas">
+      <profile-update-request-banner
+        ref="requestBanner"
+        :emp-number="empNumber"
+        section="personal_details"
+        :requires-approval="requiresApproval"
+        :can-approve-requests="canApproveRequests"
+        @reviewed="onRequestReviewed"
+      />
       <div class="emp-profile-split" :class="{'--single': !canManageUserRoles}">
         <div v-if="!isEditMode" class="emp-view-sections">
           <div class="emp-view-card">
@@ -32,15 +44,15 @@
                   <h6 class="emp-view-card-title">Basic Information</h6>
                   <p class="emp-view-card-sub">
                     {{
-                      hasUpdatePermissions
-                        ? 'Legal name, employee ID, and demographic profile'
-                        : 'Personal details are read-only — contact HR / Admin for any changes'
+                      requiresApproval
+                        ? 'Changes submitted here go to Admin for approval before updating'
+                        : 'Legal name, employee ID, and demographic profile'
                     }}
                   </p>
                 </div>
               </div>
-              <span v-if="!hasUpdatePermissions" class="emp-readonly-pill">
-                Approval Required for Changes
+              <span v-if="requiresApproval" class="emp-readonly-pill">
+                Admin Approval Required
               </span>
             </div>
             <div class="emp-view-grid">
@@ -503,6 +515,7 @@ import {navigate} from '@ohrm/core/util/helper/navigation';
 import EditEmployeeLayout from '@/orangehrmPimPlugin/components/EditEmployeeLayout';
 import FullNameInput from '@/orangehrmPimPlugin/components/FullNameInput';
 import EmployeeUserRoleCard from '@/orangehrmPimPlugin/components/EmployeeUserRoleCard.vue';
+import ProfileUpdateRequestBanner from '@/orangehrmPimPlugin/components/ProfileUpdateRequestBanner.vue';
 import useEmployeeEditMode from '@/orangehrmPimPlugin/util/composable/useEmployeeEditMode';
 import {
   required,
@@ -537,6 +550,7 @@ export default {
     'edit-employee-layout': EditEmployeeLayout,
     'full-name-input': FullNameInput,
     'employee-user-role-card': EmployeeUserRoleCard,
+    'profile-update-request-banner': ProfileUpdateRequestBanner,
   },
 
   props: {
@@ -579,6 +593,14 @@ export default {
     isPasswordRequired: {
       type: Boolean,
       default: true,
+    },
+    requiresApproval: {
+      type: Boolean,
+      default: false,
+    },
+    canApproveRequests: {
+      type: Boolean,
+      default: false,
     },
   },
 
@@ -738,13 +760,43 @@ export default {
           },
         })
         .then((response) => {
+          const isPending = Boolean(response.data?.meta?.pendingApproval);
           this.updateModel(response);
+          if (isPending) {
+            this.setEditMode(false);
+            this.$refs.requestBanner?.refresh();
+            return this.$toast.success({
+              title: 'Sent for Approval',
+              message:
+                'Your update request has been sent to Admin. Changes will apply once approved.',
+            });
+          }
           return this.$toast.updateSuccess();
         })
         .then(() => {
           this.isLoading = false;
-          navigate('/pim/viewEmployeeList');
+          if (!this.requiresApproval && !this.isSelfRoute()) {
+            navigate('/pim/viewEmployeeList');
+          }
+        })
+        .finally(() => {
+          this.isLoading = false;
         });
+    },
+
+    isSelfRoute() {
+      return (
+        typeof window !== 'undefined' &&
+        window.location.pathname.includes('viewMyDetails')
+      );
+    },
+
+    onRequestReviewed(action) {
+      if (action === 'APPROVE') {
+        this.http.getAll().then((response) => {
+          this.updateModel(response);
+        });
+      }
     },
 
     loadDependents() {

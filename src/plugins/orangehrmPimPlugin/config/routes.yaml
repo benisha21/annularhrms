@@ -695,3 +695,19 @@ update_password:
   path: /pim/updatePassword
   controller: OrangeHRM\Pim\Controller\UpdatePasswordController::handle
   methods: [ GET ]
+
+apiv2_pim_profile_update_requests:
+  path: /api/v2/pim/profile-update-requests
+  controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
+  methods: [ GET ]
+  defaults:
+    _api: OrangeHRM\Pim\Api\ProfileUpdateRequestAPI
+
+apiv2_pim_profile_update_request:
+  path: /api/v2/pim/profile-update-requests/{id}
+  controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
+  methods: [ PUT ]
+  defaults:
+    _api: OrangeHRM\Pim\Api\ProfileUpdateRequestAPI
+  requirements:
+    id: '\d+'

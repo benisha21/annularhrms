@@ -21,20 +21,25 @@ namespace OrangeHRM\Pim\Api;
 
 use OrangeHRM\Core\Api\V2\Endpoint;
 use OrangeHRM\Core\Api\V2\EndpointResourceResult;
+use OrangeHRM\Core\Api\V2\ParameterBag;
 use OrangeHRM\Core\Api\V2\RequestParams;
 use OrangeHRM\Core\Api\V2\ResourceEndpoint;
 use OrangeHRM\Core\Api\V2\Validator\ParamRule;
 use OrangeHRM\Core\Api\V2\Validator\ParamRuleCollection;
 use OrangeHRM\Core\Api\V2\Validator\Rule;
 use OrangeHRM\Core\Api\V2\Validator\Rules;
+use OrangeHRM\Core\Traits\Auth\AuthUserTrait;
 use OrangeHRM\Core\Traits\Service\ConfigServiceTrait;
 use OrangeHRM\Core\Traits\UserRoleManagerTrait;
+use OrangeHRM\Entity\EmpProfileUpdateRequest;
 use OrangeHRM\Entity\Employee;
 use OrangeHRM\Pim\Api\Model\EmployeePersonalDetailModel;
+use OrangeHRM\Pim\Service\ProfileUpdateRequestService;
 use OrangeHRM\Pim\Traits\Service\EmployeeServiceTrait;
 
 class EmployeePersonalDetailAPI extends Endpoint implements ResourceEndpoint
 {
+    use AuthUserTrait;
     use EmployeeServiceTrait;
     use ConfigServiceTrait;
     use UserRoleManagerTrait;
@@ -174,23 +179,57 @@ class EmployeePersonalDetailAPI extends Endpoint implements ResourceEndpoint
         $empNumber = $this->getRequestParams()->getInt(RequestParams::PARAM_TYPE_ATTRIBUTE, self::PARAMETER_EMP_NUMBER);
         if (!$this->getUserRoleManager()->getDataGroupPermissions('personal_information', [], [], true)->canUpdate()
             && !$this->getUserRoleManager()->getDataGroupPermissions('personal_information')->canUpdate()) {
-            throw $this->getForbiddenException('Personal details cannot be modified without HR/Admin approval.');
+            throw $this->getForbiddenException('Personal details cannot be modified.');
         }
         $employee = $this->getEmployeeService()->getEmployeeByEmpNumber($empNumber);
         $this->throwRecordNotFoundExceptionIfNotExist($employee, Employee::class);
 
-        $employee->setFirstName(
-            $this->getRequestParams()->getString(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_FIRST_NAME)
-        );
-        $employee->setMiddleName(
-            $this->getRequestParams()->getString(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_MIDDLE_NAME)
-        );
-        $employee->setLastName(
-            $this->getRequestParams()->getString(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_LAST_NAME)
-        );
-        $employee->setEmployeeId(
-            $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_EMPLOYEE_ID)
-        );
+        $firstName = $this->getRequestParams()->getString(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_FIRST_NAME);
+        $middleName = $this->getRequestParams()->getString(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_MIDDLE_NAME);
+        $lastName = $this->getRequestParams()->getString(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_LAST_NAME);
+        $employeeId = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_EMPLOYEE_ID);
+        $gender = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_GENDER);
+        $maritalStatus = $this->getRequestParams()->getString(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_MARTIAL_STATUS);
+        $birthday = $this->getRequestParams()->getDateTimeOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_BIRTHDAY);
+        $bloodGroup = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_BLOOD_GROUP);
+        $nationalityId = $this->getRequestParams()->getIntOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_NATIONALITY_ID);
+
+        $profileUpdateService = new ProfileUpdateRequestService();
+        if ($profileUpdateService->shouldRequireApproval($empNumber)) {
+            $currentData = $profileUpdateService->snapshotPersonalDetails($employee);
+            $requestedData = [
+                'firstName' => $firstName,
+                'middleName' => $middleName,
+                'lastName' => $lastName,
+                'employeeId' => $employeeId,
+                'birthday' => $birthday ? $birthday->format('Y-m-d') : null,
+                'bloodGroup' => $bloodGroup,
+                'gender' => $gender,
+                'maritalStatus' => $maritalStatus,
+                'nationalityId' => $nationalityId,
+            ];
+            $savedRequest = $profileUpdateService->submitRequest(
+                $employee,
+                EmpProfileUpdateRequest::SECTION_PERSONAL,
+                $currentData,
+                $requestedData,
+                $this->getAuthUser()->getUserId()
+            );
+
+            return new EndpointResourceResult(
+                EmployeePersonalDetailModel::class,
+                $employee,
+                new ParameterBag([
+                    'pendingApproval' => true,
+                    'profileUpdateRequest' => $savedRequest,
+                ])
+            );
+        }
+
+        $employee->setFirstName($firstName);
+        $employee->setMiddleName($middleName);
+        $employee->setLastName($lastName);
+        $employee->setEmployeeId($employeeId);
         $employee->setOtherId(
             $this->getRequestParams()->getString(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_OTHER_ID)
         );
@@ -206,21 +245,11 @@ class EmployeePersonalDetailAPI extends Endpoint implements ResourceEndpoint
                 self::PARAMETER_DRIVING_LICENSE_EXPIRED_DATE
             )
         );
-        $employee->setGender(
-            $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_GENDER)
-        );
-        $employee->setMaritalStatus(
-            $this->getRequestParams()->getString(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_MARTIAL_STATUS)
-        );
-        $employee->setBirthday(
-            $this->getRequestParams()->getDateTimeOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_BIRTHDAY)
-        );
-        $employee->setBloodGroup(
-            $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_BLOOD_GROUP)
-        );
-        $employee->getDecorator()->setNationality(
-            $this->getRequestParams()->getIntOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_NATIONALITY_ID)
-        );
+        $employee->setGender($gender);
+        $employee->setMaritalStatus($maritalStatus);
+        $employee->setBirthday($birthday);
+        $employee->setBloodGroup($bloodGroup);
+        $employee->getDecorator()->setNationality($nationalityId);
 
         $showDeprecatedFields = $this->getConfigService()->showPimDeprecatedFields();
         $showSsn = $this->getConfigService()->showPimSSN();

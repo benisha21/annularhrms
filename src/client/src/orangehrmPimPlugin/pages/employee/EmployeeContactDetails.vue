@@ -18,8 +18,20 @@
  -->
 
 <template>
-  <edit-employee-layout :employee-id="empNumber" screen="contact">
+  <edit-employee-layout
+    :employee-id="empNumber"
+    screen="contact"
+    :edit-label="requiresApproval ? 'Request Update' : 'Edit Profile'"
+  >
     <div class="emp-tab-canvas">
+      <profile-update-request-banner
+        ref="requestBanner"
+        :emp-number="empNumber"
+        section="contact_details"
+        :requires-approval="requiresApproval"
+        :can-approve-requests="canApproveRequests"
+        @reviewed="onRequestReviewed"
+      />
       <div v-if="!isEditMode" class="emp-two-col-cards">
         <div class="emp-view-card">
           <div class="emp-card-head">
@@ -456,6 +468,7 @@
 import {APIService} from '@ohrm/core/util/services/api.service';
 import {navigate} from '@ohrm/core/util/helper/navigation';
 import EditEmployeeLayout from '@/orangehrmPimPlugin/components/EditEmployeeLayout';
+import ProfileUpdateRequestBanner from '@/orangehrmPimPlugin/components/ProfileUpdateRequestBanner.vue';
 import useEmployeeEditMode from '@/orangehrmPimPlugin/util/composable/useEmployeeEditMode';
 import {
   shouldNotExceedCharLength,
@@ -489,6 +502,7 @@ export default {
   components: {
     'oxd-icon': OxdIcon,
     'edit-employee-layout': EditEmployeeLayout,
+    'profile-update-request-banner': ProfileUpdateRequestBanner,
   },
 
   props: {
@@ -499,6 +513,14 @@ export default {
     countries: {
       type: Array,
       default: () => [],
+    },
+    requiresApproval: {
+      type: Boolean,
+      default: false,
+    },
+    canApproveRequests: {
+      type: Boolean,
+      default: false,
     },
   },
 
@@ -584,13 +606,40 @@ export default {
           },
         })
         .then((response) => {
+          const isPending = Boolean(response.data?.meta?.pendingApproval);
           this.updateModel(response);
+          if (isPending) {
+            this.setEditMode(false);
+            this.$refs.requestBanner?.refresh();
+            return this.$toast.success({
+              title: 'Sent for Approval',
+              message:
+                'Your address & contact update request was sent to Admin. Changes will apply once approved.',
+            });
+          }
           return this.$toast.updateSuccess();
         })
         .then(() => {
           this.isLoading = false;
-          navigate('/pim/viewEmployeeList');
+          if (
+            !this.requiresApproval &&
+            typeof window !== 'undefined' &&
+            !window.location.pathname.includes('viewMyDetails')
+          ) {
+            navigate('/pim/viewEmployeeList');
+          }
+        })
+        .finally(() => {
+          this.isLoading = false;
         });
+    },
+
+    onRequestReviewed(action) {
+      if (action === 'APPROVE') {
+        this.http.getAll().then((response) => {
+          this.updateModel(response);
+        });
+      }
     },
 
     onToggleSameAsAbove() {

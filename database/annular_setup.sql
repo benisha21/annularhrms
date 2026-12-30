@@ -409,9 +409,60 @@ WHERE NOT EXISTS (SELECT 1 FROM `ohrm_leave_type` WHERE `deleted` = 0 AND (LOWER
 -- 9c. Employee (ESS) Self-Service & Leave Policy Adjustments
 UPDATE `ohrm_user_role_data_group` urdg
 JOIN `ohrm_data_group` dg ON urdg.`data_group_id` = dg.`id`
-SET urdg.`can_update` = 0
+SET urdg.`can_update` = 1
 WHERE urdg.`user_role_id` = 2
   AND dg.`name` IN ('personal_information', 'apiv2_pim_employee_personal_detail', 'personal_custom_fields');
+
+-- 9d. Employee Profile Update Requests (Admin Approval Workflow)
+CREATE TABLE IF NOT EXISTS `ohrm_emp_profile_update_request` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `emp_number` INT NOT NULL,
+    `section` VARCHAR(40) NOT NULL DEFAULT 'personal_details',
+    `current_data` LONGTEXT NOT NULL,
+    `requested_data` LONGTEXT NOT NULL,
+    `status` VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    `requested_by` INT NULL,
+    `reviewed_by` INT NULL,
+    `review_comment` VARCHAR(500) NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `reviewed_at` DATETIME NULL,
+    PRIMARY KEY (`id`),
+    KEY `idx_emp_status` (`emp_number`, `status`),
+    KEY `idx_status_created` (`status`, `created_at`),
+    CONSTRAINT `fk_epur_emp` FOREIGN KEY (`emp_number`) REFERENCES `hs_hr_employee` (`emp_number`) ON DELETE CASCADE,
+    CONSTRAINT `fk_epur_req_by` FOREIGN KEY (`requested_by`) REFERENCES `ohrm_user` (`id`) ON DELETE SET NULL,
+    CONSTRAINT `fk_epur_rev_by` FOREIGN KEY (`reviewed_by`) REFERENCES `ohrm_user` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `ohrm_api_permission` (`api_name`, `module_id`, `data_group_id`)
+SELECT 'OrangeHRM\\Pim\\Api\\ProfileUpdateRequestAPI', (SELECT `id` FROM `ohrm_module` WHERE `name` = 'pim' LIMIT 1), (SELECT `data_group_id` FROM `ohrm_api_permission` WHERE `api_name` = 'OrangeHRM\\Pim\\Api\\EmployeePersonalDetailAPI' LIMIT 1)
+WHERE NOT EXISTS (SELECT 1 FROM `ohrm_api_permission` WHERE `api_name` = 'OrangeHRM\\Pim\\Api\\ProfileUpdateRequestAPI');
+
+INSERT INTO `ohrm_user_role_data_group` (`user_role_id`, `data_group_id`, `can_read`, `can_create`, `can_update`, `can_delete`, `self`)
+SELECT r.id, dg.id, 1, 0, 1, 0, 1
+FROM `ohrm_user_role` r
+JOIN `ohrm_data_group` dg ON dg.name IN ('personal_information', 'apiv2_pim_employee_personal_detail', 'contact_details', 'apiv2_pim_employee_contact_detail')
+WHERE r.is_predefined = 0
+  AND EXISTS (
+      SELECT 1 FROM `ohrm_user_role_screen` urs
+      JOIN `ohrm_screen` s ON urs.screen_id = s.id
+      WHERE urs.user_role_id = r.id AND s.action_url = 'viewMyDetails'
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM `ohrm_user_role_data_group` ex
+      WHERE ex.user_role_id = r.id AND ex.data_group_id = dg.id
+  );
+UPDATE `ohrm_user_role_data_group` urdg
+JOIN `ohrm_user_role` r ON urdg.user_role_id = r.id
+JOIN `ohrm_data_group` dg ON urdg.data_group_id = dg.id
+SET urdg.can_read = 1, urdg.can_update = 1
+WHERE r.is_predefined = 0
+  AND dg.name IN ('personal_information', 'apiv2_pim_employee_personal_detail', 'contact_details', 'apiv2_pim_employee_contact_detail')
+  AND EXISTS (
+      SELECT 1 FROM `ohrm_user_role_screen` urs
+      JOIN `ohrm_screen` s ON urs.screen_id = s.id
+      WHERE urs.user_role_id = r.id AND s.action_url = 'viewMyDetails'
+  );
 
 UPDATE `ohrm_module_default_page`
 SET `action` = 'leave/applyLeave'

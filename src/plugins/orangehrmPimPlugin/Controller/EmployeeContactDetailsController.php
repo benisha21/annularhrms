@@ -25,6 +25,7 @@ use OrangeHRM\Core\Vue\Component;
 use OrangeHRM\Core\Vue\Prop;
 use OrangeHRM\Framework\Http\Request;
 use OrangeHRM\Framework\Services;
+use OrangeHRM\Pim\Service\ProfileUpdateRequestService;
 
 class EmployeeContactDetailsController extends BaseViewEmployeeController
 {
@@ -40,6 +41,21 @@ class EmployeeContactDetailsController extends BaseViewEmployeeController
             /** @var CountryService $countryService */
             $countryService = $this->getContainer()->get(Services::COUNTRY_SERVICE);
             $component->addProp(new Prop('countries', Prop::TYPE_ARRAY, $countryService->getCountryArray()));
+            $profileUpdateService = new ProfileUpdateRequestService();
+            $component->addProp(
+                new Prop(
+                    'requires-approval',
+                    Prop::TYPE_BOOLEAN,
+                    $profileUpdateService->shouldRequireApproval((int)$empNumber)
+                )
+            );
+            $component->addProp(
+                new Prop(
+                    'can-approve-requests',
+                    Prop::TYPE_BOOLEAN,
+                    $profileUpdateService->isAdminUser()
+                )
+            );
             $this->setComponent($component);
 
             $this->setPermissionsForEmployee(

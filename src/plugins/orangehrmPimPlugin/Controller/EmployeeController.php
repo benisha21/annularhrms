@@ -27,6 +27,7 @@ use OrangeHRM\Core\Vue\Prop;
 use OrangeHRM\Entity\Employee;
 use OrangeHRM\Entity\WorkflowStateMachine;
 use OrangeHRM\Framework\Http\Request;
+use OrangeHRM\Pim\Service\ProfileUpdateRequestService;
 use OrangeHRM\Pim\Traits\Service\EmployeeServiceTrait;
 
 class EmployeeController extends AbstractVueController
@@ -45,6 +46,13 @@ class EmployeeController extends AbstractVueController
                 'unselectable-emp-numbers',
                 Prop::TYPE_ARRAY,
                 $this->getEmployeeService()->getUndeletableEmpNumbers()
+            )
+        );
+        $component->addProp(
+            new Prop(
+                'can-approve-requests',
+                Prop::TYPE_BOOLEAN,
+                (new ProfileUpdateRequestService())->isAdminUser()
             )
         );
         $this->setComponent($component);

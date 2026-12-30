@@ -28,6 +28,7 @@ use OrangeHRM\Core\Vue\Component;
 use OrangeHRM\Core\Vue\Prop;
 use OrangeHRM\Framework\Http\Request;
 use OrangeHRM\OpenidAuthentication\Traits\Service\SocialMediaAuthenticationServiceTrait;
+use OrangeHRM\Pim\Service\ProfileUpdateRequestService;
 
 class EmployeePersonalDetailController extends BaseViewEmployeeController
 {
@@ -71,6 +72,22 @@ class EmployeePersonalDetailController extends BaseViewEmployeeController
 
             $nationalities = $this->getNationalityService()->getNationalityArray();
             $component->addProp(new Prop('nationalities', Prop::TYPE_ARRAY, $nationalities));
+
+            $profileUpdateService = new ProfileUpdateRequestService();
+            $component->addProp(
+                new Prop(
+                    'requires-approval',
+                    Prop::TYPE_BOOLEAN,
+                    $profileUpdateService->shouldRequireApproval((int)$empNumber)
+                )
+            );
+            $component->addProp(
+                new Prop(
+                    'can-approve-requests',
+                    Prop::TYPE_BOOLEAN,
+                    $profileUpdateService->isAdminUser()
+                )
+            );
 
             $isOwnProfile = (int)$this->getAuthUser()->getEmpNumber() === (int)$empNumber;
             $canManageUserRoles = !$isOwnProfile && $this->getUserRoleManager()

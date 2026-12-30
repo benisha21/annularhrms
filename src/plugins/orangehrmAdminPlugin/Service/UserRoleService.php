@@ -208,6 +208,7 @@ class UserRoleService
                 'OrangeHRM\\Pim\\Api\\EmployeeWorkShiftAPI',
                 'OrangeHRM\\Pim\\Api\\ValidationEmployeeEmailAPI',
                 'OrangeHRM\\Pim\\Api\\ValidationEmployeeOtherEmailAPI',
+                'OrangeHRM\\Pim\\Api\\ProfileUpdateRequestAPI',
             ],
             'uiDataGroups' => [
                 'personal_information', 'personal_attachment', 'personal_custom_fields', 'personal_sensitive_information',
@@ -529,6 +530,7 @@ class UserRoleService
                 'OrangeHRM\\Pim\\Api\\MyInfoAPI',
                 'OrangeHRM\\Pim\\Api\\ValidationEmployeeEmailAPI',
                 'OrangeHRM\\Pim\\Api\\ValidationEmployeeOtherEmailAPI',
+                'OrangeHRM\\Pim\\Api\\ProfileUpdateRequestAPI',
             ],
             'uiDataGroups' => [
                 'personal_information',

@@ -26,18 +26,23 @@ use OrangeHRM\Core\Api\V2\EndpointCollectionResult;
 use OrangeHRM\Core\Api\V2\EndpointResourceResult;
 use OrangeHRM\Core\Api\V2\Exception\BadRequestException;
 use OrangeHRM\Core\Api\V2\Exception\RecordNotFoundException;
+use OrangeHRM\Core\Api\V2\ParameterBag;
 use OrangeHRM\Core\Api\V2\RequestParams;
 use OrangeHRM\Core\Api\V2\Validator\ParamRule;
 use OrangeHRM\Core\Api\V2\Validator\ParamRuleCollection;
 use OrangeHRM\Core\Api\V2\Validator\Rule;
 use OrangeHRM\Core\Api\V2\Validator\Rules;
+use OrangeHRM\Core\Traits\Auth\AuthUserTrait;
+use OrangeHRM\Entity\EmpProfileUpdateRequest;
 use OrangeHRM\Entity\Employee;
 use OrangeHRM\Pim\Api\Model\EmployeeContactDetailsModel;
 use OrangeHRM\Pim\Service\EmployeeService;
+use OrangeHRM\Pim\Service\ProfileUpdateRequestService;
 use OrangeHRM\Pim\Traits\Service\EmployeeServiceTrait;
 
 class EmployeeContactDetailsAPI extends Endpoint implements CrudEndpoint
 {
+    use AuthUserTrait;
     use EmployeeServiceTrait;
 
     public const PARAMETER_EMP_NUMBER = 'empNumber';
@@ -259,6 +264,85 @@ class EmployeeContactDetailsAPI extends Endpoint implements CrudEndpoint
      */
     public function update(): EndpointResourceResult
     {
+        $empNumber = $this->getRequestParams()->getString(
+            RequestParams::PARAM_TYPE_ATTRIBUTE,
+            self::PARAMETER_EMP_NUMBER
+        );
+        $employee = $this->getEmployeeService()->getEmployeeByEmpNumber($empNumber);
+        $this->throwRecordNotFoundExceptionIfNotExist($employee, Employee::class);
+
+        $street1 = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_STREET_1);
+        $street2 = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_STREET_2);
+        $city = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_CITY);
+        $province = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_PROVINCE);
+        $zipcode = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_ZIP_CODE);
+        $country = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_COUNTRY);
+        $permStreet1 = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_PERM_STREET_1);
+        $permStreet2 = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_PERM_STREET_2);
+        $permCity = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_PERM_CITY);
+        $permProvince = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_PERM_PROVINCE);
+        $permZipcode = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_PERM_ZIP_CODE);
+        $permCountry = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_PERM_COUNTRY);
+        $permSameAsCurrent = $this->getRequestParams()->getBoolean(
+            RequestParams::PARAM_TYPE_BODY,
+            self::PARAMETER_PERM_SAME_AS_CURRENT,
+            false
+        );
+        $homeTelephone = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_HOME_TELEPHONE);
+        $workTelephone = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_WORK_TELEPHONE);
+        $mobile = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_MOBILE);
+        $workEmail = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_WORK_EMAIL);
+        $otherEmail = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_OTHER_EMAIL);
+
+        if (!$this->isValidEmailRecipient($workEmail)) {
+            throw $this->getBadRequestException('Work Email contains invalid characters.');
+        }
+
+        if (!empty($workEmail) && !empty($otherEmail) && $workEmail === $otherEmail) {
+            throw $this->getBadRequestException('Work Email and Other Email Cannot Be The Same');
+        }
+
+        $profileUpdateService = new ProfileUpdateRequestService();
+        if ($profileUpdateService->shouldRequireApproval((int)$empNumber)) {
+            $currentData = $profileUpdateService->snapshotContactDetails($employee);
+            $requestedData = [
+                'permStreet1' => $permStreet1,
+                'permStreet2' => $permStreet2,
+                'permZipCode' => $permZipcode,
+                'permCity' => $permCity,
+                'permProvince' => $permProvince,
+                'permCountryCode' => $permCountry,
+                'permSameAsCurrent' => $permSameAsCurrent,
+                'street1' => $street1,
+                'street2' => $street2,
+                'zipCode' => $zipcode,
+                'city' => $city,
+                'province' => $province,
+                'countryCode' => $country,
+                'homeTelephone' => $homeTelephone,
+                'workTelephone' => $workTelephone,
+                'mobile' => $mobile,
+                'workEmail' => $workEmail,
+                'otherEmail' => $otherEmail,
+            ];
+            $savedRequest = $profileUpdateService->submitRequest(
+                $employee,
+                EmpProfileUpdateRequest::SECTION_CONTACT,
+                $currentData,
+                $requestedData,
+                $this->getAuthUser()->getUserId()
+            );
+
+            return new EndpointResourceResult(
+                EmployeeContactDetailsModel::class,
+                $employee,
+                new ParameterBag([
+                    'pendingApproval' => true,
+                    'profileUpdateRequest' => $savedRequest,
+                ])
+            );
+        }
+
         $employee = $this->saveContactDetails();
 
         return new EndpointResourceResult(EmployeeContactDetailsModel::class, $employee);

@@ -79,6 +79,22 @@
           </button>
 
           <button
+            v-if="canApproveRequests"
+            type="button"
+            class="emp-btn --outline"
+            :class="{
+              '--active': showApprovalPanel || pendingRequests.length > 0,
+            }"
+            @click="showApprovalPanel = !showApprovalPanel"
+          >
+            <oxd-icon name="bell" class="emp-btn-icon" />
+            <span>Profile Requests</span>
+            <span v-if="pendingRequests.length > 0" class="emp-req-badge">
+              {{ pendingRequests.length }}
+            </span>
+          </button>
+
+          <button
             v-if="$can.create('employee_list')"
             type="button"
             class="emp-btn --primary"
@@ -189,6 +205,125 @@
               <oxd-icon name="grid" class="emp-view-icon" />
               <span>Cards</span>
             </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Admin Profile Update Approval Queue -->
+    <div
+      v-if="
+        canApproveRequests && (showApprovalPanel || pendingRequests.length > 0)
+      "
+      class="emp-approval-card"
+    >
+      <div class="emp-approval-head">
+        <div>
+          <h4 class="emp-approval-title">
+            Employee Profile Update Requests
+            <span v-if="pendingRequests.length > 0" class="emp-req-badge">
+              {{ pendingRequests.length }} Pending
+            </span>
+          </h4>
+          <p class="emp-filter-sub">
+            Review requested changes from employees before applying them to the
+            live directory
+          </p>
+        </div>
+        <div class="emp-approval-controls">
+          <button
+            type="button"
+            class="emp-link-btn"
+            @click="loadProfileRequests"
+          >
+            Refresh
+          </button>
+          <button
+            type="button"
+            class="emp-link-btn"
+            @click="showApprovalPanel = !showApprovalPanel"
+          >
+            {{ showApprovalPanel ? 'Collapse' : 'Review All' }}
+          </button>
+        </div>
+      </div>
+
+      <div
+        v-if="showApprovalPanel || pendingRequests.length > 0"
+        class="emp-approval-list"
+      >
+        <div v-if="pendingRequests.length === 0" class="emp-approval-empty">
+          No pending employee profile update requests.
+        </div>
+        <div
+          v-for="reqItem in pendingRequests"
+          :key="reqItem.id"
+          class="emp-req-item"
+        >
+          <div class="emp-req-item-top">
+            <div class="emp-req-emp">
+              <strong class="emp-req-name">
+                {{ reqItem.employeeName }}
+              </strong>
+              <span v-if="reqItem.employeeId" class="emp-req-id">
+                ID {{ reqItem.employeeId }}
+              </span>
+              <span class="emp-req-section">{{ reqItem.sectionLabel }}</span>
+              <span class="emp-req-time">
+                {{ String(reqItem.createdAt || '').slice(0, 16) }}
+              </span>
+            </div>
+            <div class="emp-req-btns">
+              <button
+                type="button"
+                class="emp-btn --outline"
+                :disabled="reviewingId === reqItem.id"
+                @click="reviewProfileRequest(reqItem.id, 'REJECT')"
+              >
+                Reject
+              </button>
+              <button
+                type="button"
+                class="emp-btn --primary"
+                :disabled="reviewingId === reqItem.id"
+                @click="reviewProfileRequest(reqItem.id, 'APPROVE')"
+              >
+                {{
+                  reviewingId === reqItem.id ? 'Applying...' : 'Approve & Apply'
+                }}
+              </button>
+            </div>
+          </div>
+
+          <div
+            v-if="reqItem.changes && reqItem.changes.length > 0"
+            class="emp-req-diff-wrap"
+          >
+            <table class="emp-req-diff-table">
+              <thead>
+                <tr>
+                  <th>Field</th>
+                  <th>Current Value</th>
+                  <th>Requested Value</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="ch in reqItem.changes" :key="ch.field">
+                  <td class="emp-req-diff-field">{{ ch.label }}</td>
+                  <td class="emp-req-diff-old">{{ ch.oldValue }}</td>
+                  <td class="emp-req-diff-new">{{ ch.newValue }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="emp-req-comment-row">
+            <input
+              v-model.trim="requestComments[reqItem.id]"
+              type="text"
+              class="emp-req-comment-input"
+              placeholder="Optional comment / rejection reason..."
+              maxlength="500"
+            />
           </div>
         </div>
       </div>
@@ -652,11 +787,19 @@ export default {
       type: Array,
       default: () => [],
     },
+    canApproveRequests: {
+      type: Boolean,
+      default: false,
+    },
   },
 
   setup(props) {
     const {$t} = usei18n();
     const showFilters = ref(false);
+    const showApprovalPanel = ref(false);
+    const pendingRequests = ref([]);
+    const reviewingId = ref(null);
+    const requestComments = ref({});
     const quickSearch = ref('');
     const checkedIds = ref([]);
     const savedMode =
@@ -797,9 +940,34 @@ export default {
         selectableRowIds.value.every((id) => checkedIds.value.includes(id)),
     );
 
+    const loadProfileRequests = () => {
+      if (!props.canApproveRequests) return Promise.resolve();
+      return http
+        .request({
+          method: 'GET',
+          url: '/api/v2/pim/profile-update-requests',
+          params: {status: 'PENDING'},
+        })
+        .then((res) => {
+          pendingRequests.value = res.data?.data || [];
+        })
+        .catch(() => {
+          pendingRequests.value = [];
+        });
+    };
+
+    if (props.canApproveRequests) {
+      loadProfileRequests();
+    }
+
     return {
       http,
       showFilters,
+      showApprovalPanel,
+      pendingRequests,
+      reviewingId,
+      requestComments,
+      loadProfileRequests,
       quickSearch,
       checkedIds,
       viewMode,
@@ -865,6 +1033,33 @@ export default {
       updated[field] = next;
       this.sortDefinition = updated;
     },
+    reviewProfileRequest(id, action) {
+      if (this.reviewingId) return;
+      this.reviewingId = id;
+      this.http
+        .request({
+          method: 'PUT',
+          url: `/api/v2/pim/profile-update-requests/${id}`,
+          data: {
+            action,
+            comment: this.requestComments[id] || null,
+          },
+        })
+        .then(() => {
+          this.$toast.success({
+            title: action === 'APPROVE' ? 'Approved' : 'Rejected',
+            message:
+              action === 'APPROVE'
+                ? 'Employee profile updated with requested changes.'
+                : 'Profile update request rejected.',
+          });
+          return Promise.all([this.loadProfileRequests(), this.execQuery()]);
+        })
+        .finally(() => {
+          this.reviewingId = null;
+        });
+    },
+
     onQuickSortChange(val) {
       const [field, order] = String(val || '').split(':');
       if (!field || !order) return;
@@ -1946,5 +2141,178 @@ export default {
     outline: none;
     border-color: #0284c7;
   }
+}
+
+.emp-req-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background-color: #f59e0b;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.emp-approval-card {
+  border-radius: 14px;
+  border: 1px solid #fde68a;
+  background-color: #fffbeb;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.emp-approval-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.emp-approval-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.emp-approval-controls {
+  display: flex;
+  gap: 0.9rem;
+}
+
+.emp-approval-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.emp-approval-empty {
+  font-size: 13px;
+  color: #64748b;
+  padding: 0.4rem 0;
+}
+
+.emp-req-item {
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.emp-req-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.emp-req-emp {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.emp-req-name {
+  font-size: 13.5px;
+  color: #0f172a;
+}
+
+.emp-req-id,
+.emp-req-section {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background-color: #f1f5f9;
+  color: #334155;
+}
+
+.emp-req-section {
+  background-color: #e0f2fe;
+  color: #0369a1;
+}
+
+.emp-req-time {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.emp-req-btns {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.emp-req-diff-wrap {
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.emp-req-diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+
+  th {
+    text-align: left;
+    padding: 0.4rem 0.65rem;
+    background-color: #f8fafc;
+    color: #475569;
+    font-size: 11.5px;
+    font-weight: 600;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  td {
+    padding: 0.4rem 0.65rem;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+}
+
+.emp-req-diff-field {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.emp-req-diff-old {
+  color: #64748b;
+}
+
+.emp-req-diff-new {
+  color: #0369a1;
+  font-weight: 600;
+}
+
+.emp-req-comment-row {
+  display: flex;
+}
+
+.emp-req-comment-input {
+  width: 100%;
+  height: 32px;
+  padding: 0 0.65rem;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  font-size: 12.5px;
+  color: #0f172a;
 }
 </style>
