@@ -21,6 +21,7 @@ namespace OrangeHRM\Leave\Service;
 
 use DateTime;
 use OrangeHRM\Core\Traits\ClassHelperTrait;
+use OrangeHRM\Core\Traits\ORM\EntityManagerHelperTrait;
 use OrangeHRM\Core\Traits\Service\DateTimeHelperTrait;
 use OrangeHRM\Core\Traits\UserRoleManagerTrait;
 use OrangeHRM\Entity\LeaveEntitlement;
@@ -37,6 +38,7 @@ class LeaveEntitlementService
     use UserRoleManagerTrait;
     use DateTimeHelperTrait;
     use ClassHelperTrait;
+    use EntityManagerHelperTrait;
 
     /**
      * @var LeaveEntitlementDao|null
