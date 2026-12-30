@@ -60,6 +60,13 @@ class LeaveType
     private bool $deleted = false;
 
     /**
+     * @var bool
+     *
+     * @ORM\Column(name="is_lop", type="boolean", options={"default" : 0})
+     */
+    private bool $isLop = false;
+
+    /**
      * @var OperationalCountry|null
      *
      * @ORM\ManyToOne(targetEntity="OrangeHRM\Entity\OperationalCountry")
@@ -117,6 +124,20 @@ class LeaveType
     public function isSituational(): bool
     {
         return $this->situational;
+    }
+
+    public function isLop(): bool
+    {
+        if ($this->isLop) {
+            return true;
+        }
+        $normalized = strtolower(trim($this->name));
+        return $normalized === 'lop' || str_contains($normalized, 'loss of pay') || str_contains($normalized, '(lop)');
+    }
+
+    public function setIsLop(bool $isLop): void
+    {
+        $this->isLop = $isLop;
     }
 
     /**

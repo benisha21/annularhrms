@@ -48,9 +48,7 @@
               </span>
             </div>
             <div class="emp-view-item">
-              <span class="emp-view-label">{{
-                $t('general.other_email')
-              }}</span>
+              <span class="emp-view-label">Personal Email</span>
               <span
                 class="emp-view-value"
                 :class="{'--muted': !contact.otherEmail}"
@@ -95,16 +93,91 @@
                 <oxd-icon name="geo-alt" />
               </span>
               <div>
-                <h6 class="emp-view-card-title">{{ $t('admin.address') }}</h6>
+                <h6 class="emp-view-card-title">Permanent Address</h6>
                 <p class="emp-view-card-sub">
-                  Street address, city, state, postal code, and country
+                  Address lines, pin code, city, state, and country
                 </p>
               </div>
             </div>
           </div>
           <div class="emp-view-grid">
             <div class="emp-view-item">
-              <span class="emp-view-label">{{ $t('pim.street1') }}</span>
+              <span class="emp-view-label">Address Line 1</span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !contact.permStreet1}"
+              >
+                {{ contact.permStreet1 || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">Address Line 2</span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !contact.permStreet2}"
+              >
+                {{ contact.permStreet2 || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">Pin Code</span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !contact.permZipCode}"
+              >
+                {{ contact.permZipCode || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">City</span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !contact.permCity}"
+              >
+                {{ contact.permCity || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">State</span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !contact.permProvince}"
+              >
+                {{ contact.permProvince || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">Country</span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !contact.permCountryCode?.label}"
+              >
+                {{ contact.permCountryCode?.label || '—' }}
+              </span>
+            </div>
+          </div>
+
+          <oxd-divider />
+          <div class="emp-card-head" style="margin-top: 0.75rem">
+            <div class="emp-card-head-left">
+              <span class="emp-card-icon --blue">
+                <oxd-icon name="house" />
+              </span>
+              <div>
+                <h6 class="emp-view-card-title">Current Address</h6>
+                <p class="emp-view-card-sub">
+                  {{
+                    contact.permSameAsCurrent
+                      ? 'Same as Permanent Address'
+                      : 'Present residential address'
+                  }}
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="emp-view-grid">
+            <div class="emp-view-item">
+              <span class="emp-view-label">Address Line 1</span>
               <span
                 class="emp-view-value"
                 :class="{'--muted': !contact.street1}"
@@ -113,7 +186,7 @@
               </span>
             </div>
             <div class="emp-view-item">
-              <span class="emp-view-label">{{ $t('pim.street2') }}</span>
+              <span class="emp-view-label">Address Line 2</span>
               <span
                 class="emp-view-value"
                 :class="{'--muted': !contact.street2}"
@@ -122,26 +195,7 @@
               </span>
             </div>
             <div class="emp-view-item">
-              <span class="emp-view-label">{{ $t('general.city') }}</span>
-              <span class="emp-view-value" :class="{'--muted': !contact.city}">
-                {{ contact.city || '—' }}
-              </span>
-            </div>
-            <div class="emp-view-item">
-              <span class="emp-view-label">
-                {{ $t('general.state_province') }}
-              </span>
-              <span
-                class="emp-view-value"
-                :class="{'--muted': !contact.province}"
-              >
-                {{ contact.province || '—' }}
-              </span>
-            </div>
-            <div class="emp-view-item">
-              <span class="emp-view-label">
-                {{ $t('general.zip_postal_code') }}
-              </span>
+              <span class="emp-view-label">Pin Code</span>
               <span
                 class="emp-view-value"
                 :class="{'--muted': !contact.zipCode}"
@@ -150,7 +204,22 @@
               </span>
             </div>
             <div class="emp-view-item">
-              <span class="emp-view-label">{{ $t('general.country') }}</span>
+              <span class="emp-view-label">City</span>
+              <span class="emp-view-value" :class="{'--muted': !contact.city}">
+                {{ contact.city || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">State</span>
+              <span
+                class="emp-view-value"
+                :class="{'--muted': !contact.province}"
+              >
+                {{ contact.province || '—' }}
+              </span>
+            </div>
+            <div class="emp-view-item">
+              <span class="emp-view-label">Country</span>
               <span
                 class="emp-view-value"
                 :class="{'--muted': !contact.countryCode?.label}"
@@ -169,60 +238,147 @@
               <oxd-icon name="pencil-fill" />
             </span>
             <div>
-              <h6 class="emp-view-card-title">Edit Contact Details</h6>
+              <h6 class="emp-view-card-title">Edit Address &amp; Contact</h6>
               <p class="emp-view-card-sub">
-                Update address, telephone numbers, and email addresses
+                Update permanent/current address, phone numbers, and emails
               </p>
             </div>
           </div>
         </div>
         <oxd-form :loading="isLoading" @submit-valid="onSave">
-          <oxd-text class="orangehrm-sub-title" tag="h6">{{
-            $t('admin.address')
-          }}</oxd-text>
+          <oxd-text class="orangehrm-sub-title" tag="h6">
+            Permanent Address
+          </oxd-text>
+          <oxd-divider />
+          <oxd-form-row>
+            <oxd-grid :cols="3" class="orangehrm-full-width-grid">
+              <oxd-grid-item>
+                <oxd-input-field
+                  v-model="contact.permStreet1"
+                  label="Address Line 1"
+                  :rules="rules.street1"
+                />
+              </oxd-grid-item>
+              <oxd-grid-item>
+                <oxd-input-field
+                  v-model="contact.permStreet2"
+                  label="Address Line 2"
+                  :rules="rules.street2"
+                />
+              </oxd-grid-item>
+              <oxd-grid-item>
+                <oxd-input-field
+                  v-model="contact.permZipCode"
+                  label="Pin Code"
+                  :rules="rules.zipCode"
+                />
+              </oxd-grid-item>
+              <oxd-grid-item>
+                <oxd-input-field
+                  v-model="contact.permCity"
+                  label="City"
+                  :rules="rules.city"
+                />
+              </oxd-grid-item>
+              <oxd-grid-item>
+                <oxd-input-field
+                  v-model="contact.permProvince"
+                  label="State"
+                  :rules="rules.province"
+                />
+              </oxd-grid-item>
+              <oxd-grid-item>
+                <searchable-select
+                  v-model="contact.permCountryCode"
+                  label="Country"
+                  :options="countries"
+                />
+              </oxd-grid-item>
+            </oxd-grid>
+          </oxd-form-row>
+
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              flex-wrap: wrap;
+              gap: 0.75rem;
+              margin-top: 0.5rem;
+            "
+          >
+            <oxd-text class="orangehrm-sub-title" tag="h6">
+              Current Address
+            </oxd-text>
+            <label
+              style="
+                display: inline-flex;
+                align-items: center;
+                gap: 0.45rem;
+                font-size: 12.5px;
+                font-weight: 500;
+                color: #0369a1;
+                cursor: pointer;
+              "
+            >
+              <input
+                v-model="contact.permSameAsCurrent"
+                type="checkbox"
+                style="accent-color: #0284c7"
+                @change="onToggleSameAsAbove"
+              />
+              Same as above (Permanent Address)
+            </label>
+          </div>
           <oxd-divider />
           <oxd-form-row>
             <oxd-grid :cols="3" class="orangehrm-full-width-grid">
               <oxd-grid-item>
                 <oxd-input-field
                   v-model="contact.street1"
-                  :label="$t('pim.street1')"
+                  label="Address Line 1"
                   :rules="rules.street1"
+                  :disabled="contact.permSameAsCurrent"
                 />
               </oxd-grid-item>
               <oxd-grid-item>
                 <oxd-input-field
                   v-model="contact.street2"
-                  :label="$t('pim.street2')"
+                  label="Address Line 2"
                   :rules="rules.street2"
-                />
-              </oxd-grid-item>
-              <oxd-grid-item>
-                <oxd-input-field
-                  v-model="contact.city"
-                  :label="$t('general.city')"
-                  :rules="rules.city"
-                />
-              </oxd-grid-item>
-              <oxd-grid-item>
-                <oxd-input-field
-                  v-model="contact.province"
-                  :label="$t('general.state_province')"
-                  :rules="rules.province"
+                  :disabled="contact.permSameAsCurrent"
                 />
               </oxd-grid-item>
               <oxd-grid-item>
                 <oxd-input-field
                   v-model="contact.zipCode"
-                  :label="$t('general.zip_postal_code')"
+                  label="Pin Code"
                   :rules="rules.zipCode"
+                  :disabled="contact.permSameAsCurrent"
+                />
+              </oxd-grid-item>
+              <oxd-grid-item>
+                <oxd-input-field
+                  v-model="contact.city"
+                  label="City"
+                  :rules="rules.city"
+                  :disabled="contact.permSameAsCurrent"
+                />
+              </oxd-grid-item>
+              <oxd-grid-item>
+                <oxd-input-field
+                  v-model="contact.province"
+                  label="State"
+                  :rules="rules.province"
+                  :disabled="contact.permSameAsCurrent"
                 />
               </oxd-grid-item>
               <oxd-grid-item>
                 <searchable-select
                   v-model="contact.countryCode"
-                  :label="$t('general.country')"
+                  label="Country"
                   :options="countries"
+                  :disabled="contact.permSameAsCurrent"
                 />
               </oxd-grid-item>
             </oxd-grid>
@@ -274,7 +430,7 @@
               <oxd-grid-item>
                 <oxd-input-field
                   v-model="contact.otherEmail"
-                  :label="$t('general.other_email')"
+                  label="Personal Email"
                   :rules="rules.otherEmail"
                 />
               </oxd-grid-item>
@@ -298,6 +454,7 @@
 
 <script>
 import {APIService} from '@ohrm/core/util/services/api.service';
+import {navigate} from '@ohrm/core/util/helper/navigation';
 import EditEmployeeLayout from '@/orangehrmPimPlugin/components/EditEmployeeLayout';
 import useEmployeeEditMode from '@/orangehrmPimPlugin/util/composable/useEmployeeEditMode';
 import {
@@ -314,6 +471,13 @@ const contactDetailsModel = {
   province: '',
   countryCode: [],
   zipCode: '',
+  permStreet1: '',
+  permStreet2: '',
+  permCity: '',
+  permProvince: '',
+  permCountryCode: [],
+  permZipCode: '',
+  permSameAsCurrent: false,
   homeTelephone: '',
   workTelephone: '',
   mobile: '',
@@ -405,6 +569,9 @@ export default {
 
   methods: {
     onSave() {
+      if (this.contact.permSameAsCurrent) {
+        this.syncPermanentToCurrent();
+      }
       this.isLoading = true;
       this.http
         .request({
@@ -412,6 +579,8 @@ export default {
           data: {
             ...this.contact,
             countryCode: this.contact.countryCode?.id,
+            permCountryCode: this.contact.permCountryCode?.id,
+            permSameAsCurrent: Boolean(this.contact.permSameAsCurrent),
           },
         })
         .then((response) => {
@@ -420,8 +589,23 @@ export default {
         })
         .then(() => {
           this.isLoading = false;
-          this.setEditMode(false);
+          navigate('/pim/viewEmployeeList');
         });
+    },
+
+    onToggleSameAsAbove() {
+      if (this.contact.permSameAsCurrent) {
+        this.syncPermanentToCurrent();
+      }
+    },
+
+    syncPermanentToCurrent() {
+      this.contact.street1 = this.contact.permStreet1;
+      this.contact.street2 = this.contact.permStreet2;
+      this.contact.city = this.contact.permCity;
+      this.contact.province = this.contact.permProvince;
+      this.contact.zipCode = this.contact.permZipCode;
+      this.contact.countryCode = this.contact.permCountryCode;
     },
 
     validateWorkEmail(contact) {
@@ -507,6 +691,10 @@ export default {
       this.contact.countryCode = this.countries.find(
         (item) => item.id === data.countryCode,
       );
+      this.contact.permCountryCode = this.countries.find(
+        (item) => item.id === data.permCountryCode,
+      );
+      this.contact.permSameAsCurrent = Boolean(data.permSameAsCurrent);
     },
 
     isValidEmailRecipient(email) {

@@ -174,7 +174,11 @@ import {
   endDateShouldBeAfterStartDate,
 } from '@/core/util/validation/rules';
 import {yearRange} from '@ohrm/core/util/helper/year-range';
-import {diffInDays} from '@ohrm/core/util/helper/datefns';
+import {
+  diffInDays,
+  freshDate,
+  formatDate,
+} from '@ohrm/core/util/helper/datefns';
 import {APIService} from '@ohrm/core/util/services/api.service';
 import LeaveTypeDropdown from '@/orangehrmLeavePlugin/components/LeaveTypeDropdown';
 import LeaveDurationInput from '@/orangehrmLeavePlugin/components/LeaveDurationInput';
@@ -186,11 +190,13 @@ import useLeaveValidators from '@/orangehrmLeavePlugin/util/composable/useLeaveV
 import useForm from '@ohrm/core/util/composable/useForm';
 import useDateFormat from '@/core/util/composable/useDateFormat';
 
+const getTodayYmd = () => formatDate(freshDate(), 'yyyy-MM-dd');
+
 const leaveModel = {
   employee: null,
   type: null,
-  fromDate: null,
-  toDate: null,
+  fromDate: getTodayYmd(),
+  toDate: getTodayYmd(),
   comment: '',
   partialOptions: null,
   duration: {
@@ -246,7 +252,7 @@ export default {
   data() {
     return {
       isLoading: false,
-      leave: {...leaveModel},
+      leave: {...leaveModel, fromDate: getTodayYmd(), toDate: getTodayYmd()},
       rules: {
         type: [required],
         fromDate: [required, validDateFormat(this.userDateFormat)],
@@ -331,7 +337,14 @@ export default {
 
       this.validateLeaveBalance(this.leave)
         .then(async ({balance}) => {
-          if (balance <= 0) {
+          const t = this.leave.type;
+          const lbl = String(t?.label || '').toLowerCase();
+          const isLop =
+            t?.isLop === true ||
+            lbl === 'lop' ||
+            lbl.includes('loss of pay') ||
+            lbl.includes('(lop)');
+          if (!isLop && balance <= 0) {
             const confirmation = await this.$refs.confirmDialog.showDialog();
             if (confirmation !== 'ok') {
               return Promise.reject();

@@ -232,16 +232,18 @@ class LeaveEntitlementService
             'pending' => 0.0,
             'used' => 0.0,
             'remaining' => 0.0,
+            'lopDays' => 0.0,
         ];
 
         foreach ($leaveTypes as $leaveType) {
             $balance = $this->getLeaveBalance($empNumber, $leaveType->getId());
+            $isLop = $leaveType->isLop();
             $allocated = round($balance->getEntitled(), 2);
             $taken = round($balance->getTaken(), 2);
             $scheduled = round($balance->getScheduled(), 2);
             $pending = round($balance->getPending(), 2);
             $used = round($taken + $scheduled, 2);
-            $remaining = round($balance->getBalance(), 2);
+            $remaining = $isLop ? 0.0 : round($balance->getBalance(), 2);
 
             if ($allocated == 0.0 && $taken == 0.0 && $scheduled == 0.0 && $pending == 0.0) {
                 continue;
@@ -250,6 +252,7 @@ class LeaveEntitlementService
             $byType[] = [
                 'leaveTypeId' => $leaveType->getId(),
                 'leaveTypeName' => $leaveType->getName(),
+                'isLop' => $isLop,
                 'allocated' => $allocated,
                 'taken' => $taken,
                 'scheduled' => $scheduled,
@@ -258,12 +261,16 @@ class LeaveEntitlementService
                 'remaining' => $remaining,
             ];
 
-            $totals['allocated'] = round($totals['allocated'] + $allocated, 2);
+            if ($isLop) {
+                $totals['lopDays'] = round($totals['lopDays'] + $used + $pending, 2);
+            } else {
+                $totals['allocated'] = round($totals['allocated'] + $allocated, 2);
+                $totals['remaining'] = round($totals['remaining'] + $remaining, 2);
+            }
             $totals['taken'] = round($totals['taken'] + $taken, 2);
             $totals['scheduled'] = round($totals['scheduled'] + $scheduled, 2);
             $totals['pending'] = round($totals['pending'] + $pending, 2);
             $totals['used'] = round($totals['used'] + $used, 2);
-            $totals['remaining'] = round($totals['remaining'] + $remaining, 2);
         }
 
         return [

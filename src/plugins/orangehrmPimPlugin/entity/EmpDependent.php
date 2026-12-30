@@ -35,6 +35,7 @@ class EmpDependent
 {
     use DecoratorTrait;
 
+    public const RELATIONSHIP_TYPE_SPOUSE = 'spouse';
     public const RELATIONSHIP_TYPE_CHILD = 'child';
     public const RELATIONSHIP_TYPE_OTHER = 'other';
 
@@ -84,6 +85,13 @@ class EmpDependent
      * @ORM\Column(name="ed_date_of_birth", type="date", nullable=true)
      */
     private ?DateTime $dateOfBirth = null;
+
+    /**
+     * @var string|null
+     *
+     * @ORM\Column(name="ed_gender", type="string", length=20, nullable=true)
+     */
+    private ?string $gender = null;
 
     /**
      * @return Employee
@@ -146,10 +154,24 @@ class EmpDependent
      */
     public function setRelationshipType(?string $relationshipType): void
     {
-        if (!in_array($relationshipType, [self::RELATIONSHIP_TYPE_CHILD, self::RELATIONSHIP_TYPE_OTHER])) {
+        if (!in_array($relationshipType, [
+            self::RELATIONSHIP_TYPE_SPOUSE,
+            self::RELATIONSHIP_TYPE_CHILD,
+            self::RELATIONSHIP_TYPE_OTHER,
+        ])) {
             throw new InvalidArgumentException('Invalid `relationshipType`');
         }
         $this->relationshipType = $relationshipType;
+    }
+
+    public function getGender(): ?string
+    {
+        return $this->gender;
+    }
+
+    public function setGender(?string $gender): void
+    {
+        $this->gender = $gender;
     }
 
     /**

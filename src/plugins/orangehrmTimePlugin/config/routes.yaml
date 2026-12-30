@@ -250,6 +250,13 @@ time_edit_project:
   controller: OrangeHRM\Time\Controller\SaveProjectController::handle
   methods: [ GET ]
 
+apiv2_time_master_list:
+  path: /api/v2/time/master-list
+  controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
+  methods: [ GET ]
+  defaults:
+    _api: OrangeHRM\Time\Api\TimeSheetMasterAPI
+
 time_employee_timesheet:
   path: /time/viewEmployeeTimesheet
   controller: OrangeHRM\Time\Controller\EmployeeTimesheetController::handle

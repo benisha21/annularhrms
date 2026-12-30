@@ -43,7 +43,8 @@ export default function useSort(sortParams: SortParams) {
     return sortDefinition.value[sortField.value];
   });
 
-  const onSort = (func: () => void) => watch(sortDefinition, func);
+  const onSort = (func: () => void) =>
+    watch(sortDefinition, func, {deep: true});
 
   return {
     sortDefinition,

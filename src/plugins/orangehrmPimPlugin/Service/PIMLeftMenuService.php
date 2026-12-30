@@ -53,17 +53,12 @@ class PIMLeftMenuService
         'contactDetails' => [
             'module' => 'pim',
             'data_groups' => ['contact_details', 'contact_attachment', 'contact_custom_fields'],
-            'label' => 'Contact Details'
+            'label' => 'Address & Contact'
         ],
         'viewEmergencyContacts' => [
             'module' => 'pim',
             'data_groups' => ['emergency_contacts', 'emergency_attachment', 'emergency_custom_fields'],
             'label' => 'Emergency Contacts'
-        ],
-        'viewDependents' => [
-            'module' => 'pim',
-            'data_groups' => ['dependents', 'dependents_attachment', 'dependents_custom_fields'],
-            'label' => 'Dependents'
         ],
         'viewJobDetails' => [
             'module' => 'pim',

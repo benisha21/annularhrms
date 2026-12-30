@@ -31,7 +31,14 @@
         />
       </div>
     </template>
-    <oxd-text v-if="balance >= 0" class="orangehrm-leave-balance-text" tag="p">
+    <oxd-text v-if="isLopType" class="orangehrm-leave-balance-text" tag="p">
+      No entitlement limit (Loss of Pay)
+    </oxd-text>
+    <oxd-text
+      v-else-if="balance >= 0"
+      class="orangehrm-leave-balance-text"
+      tag="p"
+    >
       {{ leaveBalance }}
     </oxd-text>
     <oxd-text v-else class="orangehrm-leave-balance-text --error" tag="p">
@@ -83,6 +90,16 @@ export default {
     http.setIgnorePath('/api/v2/leave/leave-balance/leave-type');
     const {validateLeaveBalance} = useLeaveValidators(http);
 
+    const isLopType = computed(() => {
+      const t = props.leaveData.type;
+      if (!t) return false;
+      if (t.isLop === true) return true;
+      const lbl = String(t.label || t.name || '').toLowerCase();
+      return (
+        lbl === 'lop' || lbl.includes('loss of pay') || lbl.includes('(lop)')
+      );
+    });
+
     const leaveBalance = computed(() => {
       return props.leaveData.type?.id
         ? `${state.balance.toFixed(2)} Day(s)`
@@ -121,6 +138,7 @@ export default {
 
     return {
       ...toRefs(state),
+      isLopType,
       leaveBalance,
       onModalOpen,
       onModalClose,

@@ -212,14 +212,21 @@ class UserRoleAPI extends Endpoint implements CrudEndpoint
     public function delete(): EndpointResult
     {
         $ids = $this->getRequestParams()->getArray(RequestParams::PARAM_TYPE_BODY, CommonParams::PARAMETER_IDS);
-        $deleted = $this->getUserRoleService()->deleteCustomRoles($ids);
+        $reassignRoleId = $this->getRequestParams()->getIntOrNull(
+            RequestParams::PARAM_TYPE_BODY,
+            'reassignRoleId'
+        );
+        $deleted = $this->getUserRoleService()->deleteCustomRoles($ids, $reassignRoleId);
         return new EndpointResourceResult(ArrayModel::class, $deleted);
     }
 
     public function getValidationRuleForDelete(): ParamRuleCollection
     {
         return new ParamRuleCollection(
-            new ParamRule(CommonParams::PARAMETER_IDS, new Rule(Rules::INT_ARRAY))
+            new ParamRule(CommonParams::PARAMETER_IDS, new Rule(Rules::INT_ARRAY)),
+            $this->getValidationDecorator()->notRequiredParamRule(
+                new ParamRule('reassignRoleId', new Rule(Rules::POSITIVE))
+            )
         );
     }
 

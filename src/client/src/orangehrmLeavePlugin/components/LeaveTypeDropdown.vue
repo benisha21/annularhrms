@@ -84,6 +84,7 @@ export default {
               id: item.id,
               label: item.name,
               isDeleted: item.deleted,
+              isLop: Boolean(item.isLop),
             };
           });
           if (!props.showEmptySelector && options.value.length > 0) {

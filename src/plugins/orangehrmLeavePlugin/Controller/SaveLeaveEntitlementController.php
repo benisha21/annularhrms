@@ -119,6 +119,10 @@ class SaveLeaveEntitlementController extends AbstractVueController
                     'name' => $fullName,
                     'locationIds' => $locationIds,
                     'locationName' => implode(', ', $locationNames),
+                    'jobTitleId' => $employee->getJobTitle() ? $employee->getJobTitle()->getId() : null,
+                    'jobTitleName' => $employee->getJobTitle() ? $employee->getJobTitle()->getJobTitleName() : '',
+                    'subunitId' => $employee->getSubDivision() ? $employee->getSubDivision()->getId() : null,
+                    'subunitName' => $employee->getSubDivision() ? $employee->getSubDivision()->getName() : '',
                 ];
             }
             $component->addProp(new Prop('employees', Prop::TYPE_ARRAY, $employees));

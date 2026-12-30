@@ -98,18 +98,60 @@
 
           <div v-else class="alloc-bulk-section">
             <div class="alloc-bulk-filters">
-              <div class="alloc-bulk-loc">
-                <oxd-input-field
-                  v-model="leaveEntitlement.location"
-                  type="select"
-                  :label="$t('general.location')"
-                  :options="locations"
-                />
+              <div class="alloc-filter-grid">
+                <div class="alloc-bulk-loc">
+                  <oxd-input-field
+                    v-model="leaveEntitlement.location"
+                    type="select"
+                    :label="$t('general.location')"
+                    :options="locations"
+                  />
+                </div>
+                <div class="alloc-bulk-loc">
+                  <oxd-input-field
+                    v-model="filterJobTitle"
+                    type="select"
+                    label="Job Title"
+                    :options="jobTitleOptions"
+                  />
+                </div>
+                <div class="alloc-bulk-loc">
+                  <oxd-input-field
+                    v-model="filterSubunit"
+                    type="select"
+                    label="Department"
+                    :options="subunits"
+                  />
+                </div>
+                <div class="alloc-fill-box">
+                  <label class="alloc-field-label">Quick Fill Selected</label>
+                  <div class="alloc-fill-row">
+                    <input
+                      v-model="bulkFillDays"
+                      type="number"
+                      min="0"
+                      max="1000"
+                      step="0.5"
+                      class="alloc-fill-input"
+                      placeholder="Days (e.g. 2)"
+                    />
+                    <button
+                      type="button"
+                      class="alloc-fill-btn"
+                      @click="applyBulkFillToSelected"
+                    >
+                      Fill Checked
+                    </button>
+                  </div>
+                </div>
               </div>
               <div class="alloc-bulk-summary">
                 <span class="alloc-count-pill">
                   {{ selectedEmpNumbers.length }} of
-                  {{ filteredByLocationEmployees.length }} selected
+                  {{ visibleBulkEmployees.length }} visible ({{
+                    employees.length
+                  }}
+                  total)
                 </span>
               </div>
             </div>
@@ -123,7 +165,7 @@
                       :checked="isAllFilteredSelected"
                       @change="toggleSelectAll"
                     />
-                    <span>Select All Employees</span>
+                    <span>Select All Filtered</span>
                   </label>
                   <span class="bulk-emp-visible-count">
                     ({{ selectedVisibleCount }} /
@@ -137,7 +179,7 @@
                     v-model="employeeSearch"
                     type="text"
                     class="bulk-emp-search"
-                    placeholder="Search name, ID, or location..."
+                    placeholder="Quick search name, ID, job, or location..."
                   />
                   <button
                     v-if="employeeSearch"
@@ -159,8 +201,11 @@
                     <tr>
                       <th class="col-check"></th>
                       <th>Employee Name</th>
-                      <th class="col-id">Employee ID</th>
+                      <th class="col-id">Emp ID</th>
+                      <th>Job Title</th>
+                      <th>Department</th>
                       <th class="col-loc">Location</th>
+                      <th class="col-days">Days (Editable Cell)</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -173,7 +218,6 @@
                           emp.empNumber,
                         ),
                       }"
-                      @click="toggleEmployeeSelection(emp.empNumber)"
                     >
                       <td class="col-check" @click.stop>
                         <input
@@ -183,7 +227,10 @@
                           :value="emp.empNumber"
                         />
                       </td>
-                      <td class="col-name">
+                      <td
+                        class="col-name"
+                        @click="toggleEmployeeSelection(emp.empNumber)"
+                      >
                         <span class="bulk-emp-name">{{ emp.name }}</span>
                       </td>
                       <td class="col-id">
@@ -192,11 +239,35 @@
                         </span>
                         <span v-else class="bulk-emp-muted">&mdash;</span>
                       </td>
+                      <td>
+                        <span v-if="emp.jobTitleName">
+                          {{ emp.jobTitleName }}
+                        </span>
+                        <span v-else class="bulk-emp-muted">&mdash;</span>
+                      </td>
+                      <td>
+                        <span v-if="emp.subunitName">
+                          {{ emp.subunitName }}
+                        </span>
+                        <span v-else class="bulk-emp-muted">&mdash;</span>
+                      </td>
                       <td class="col-loc">
                         <span v-if="emp.locationName" class="bulk-emp-loc">
                           {{ emp.locationName }}
                         </span>
                         <span v-else class="bulk-emp-muted">&mdash;</span>
+                      </td>
+                      <td class="col-days" @click.stop>
+                        <input
+                          v-model="spreadsheetDays[emp.empNumber]"
+                          type="number"
+                          min="0"
+                          max="1000"
+                          step="0.5"
+                          class="sheet-days-input"
+                          placeholder="0"
+                          @input="ensureSelectedOnEdit(emp.empNumber)"
+                        />
                       </td>
                     </tr>
                   </tbody>
@@ -255,7 +326,7 @@
           <!-- Allocated Days + Window -->
           <oxd-form-row>
             <oxd-grid :cols="3" class="orangehrm-full-width-grid">
-              <oxd-grid-item>
+              <oxd-grid-item v-if="leaveEntitlement.bulkAssign == 0">
                 <oxd-input-field
                   v-model="leaveEntitlement.entitlement"
                   :rules="rules.entitlement"
@@ -408,6 +479,10 @@ export default {
       selectedYear: yearOptions.find((y) => y.id === curYear) || yearOptions[1],
       leaveEntitlement: {...leaveEntitlementModel},
       employeeSearch: '',
+      filterJobTitle: null,
+      filterSubunit: null,
+      bulkFillDays: '',
+      spreadsheetDays: {},
       selectedEmpNumbers: [],
       rules: {
         employee: [required],
@@ -437,13 +512,33 @@ export default {
         label: emp.name,
       }));
     },
+    jobTitleOptions() {
+      const seen = new Map();
+      this.employees.forEach((emp) => {
+        if (emp.jobTitleId && emp.jobTitleName && !seen.has(emp.jobTitleId)) {
+          seen.set(emp.jobTitleId, {
+            id: emp.jobTitleId,
+            label: emp.jobTitleName,
+          });
+        }
+      });
+      return Array.from(seen.values());
+    },
     filteredByLocationEmployees() {
       const locId = this.leaveEntitlement.location?.id;
-      if (!locId) return this.employees;
-      return this.employees.filter(
-        (emp) =>
-          Array.isArray(emp.locationIds) && emp.locationIds.includes(locId),
-      );
+      const jobId = this.filterJobTitle?.id;
+      const subId = this.filterSubunit?.id;
+      return this.employees.filter((emp) => {
+        if (
+          locId &&
+          (!Array.isArray(emp.locationIds) || !emp.locationIds.includes(locId))
+        ) {
+          return false;
+        }
+        if (jobId && emp.jobTitleId !== jobId) return false;
+        if (subId && emp.subunitId !== subId) return false;
+        return true;
+      });
     },
     visibleBulkEmployees() {
       const q = this.employeeSearch.trim().toLowerCase();
@@ -452,6 +547,8 @@ export default {
         (emp) =>
           (emp.name || '').toLowerCase().includes(q) ||
           (emp.employeeId || '').toLowerCase().includes(q) ||
+          (emp.jobTitleName || '').toLowerCase().includes(q) ||
+          (emp.subunitName || '').toLowerCase().includes(q) ||
           (emp.locationName || '').toLowerCase().includes(q),
       );
     },
@@ -523,6 +620,26 @@ export default {
       );
       this.empMatchCount = this.selectedEmpNumbers.length;
     },
+    applyBulkFillToSelected() {
+      const val = String(this.bulkFillDays ?? '').trim();
+      if (val === '' || Number.isNaN(Number(val))) return;
+      const targets =
+        this.selectedEmpNumbers.length > 0
+          ? this.selectedEmpNumbers
+          : this.visibleBulkEmployees.map((e) => e.empNumber);
+      targets.forEach((empNumber) => {
+        this.spreadsheetDays[empNumber] = val;
+      });
+      if (this.selectedEmpNumbers.length === 0) {
+        this.selectedEmpNumbers = [...targets];
+      }
+    },
+    ensureSelectedOnEdit(empNumber) {
+      const raw = String(this.spreadsheetDays[empNumber] ?? '').trim();
+      if (raw !== '' && !this.selectedEmpNumbers.includes(empNumber)) {
+        this.selectedEmpNumbers.push(empNumber);
+      }
+    },
     toggleEmployeeSelection(empNumber) {
       const idx = this.selectedEmpNumbers.indexOf(empNumber);
       if (idx === -1) {
@@ -553,12 +670,66 @@ export default {
       const isBulkAssign = this.leaveEntitlement.bulkAssign == 1;
 
       if (isBulkAssign) {
-        if (this.selectedEmpNumbers.length === 0) {
+        const validRows = this.selectedEmpNumbers
+          .map((empNumber) => ({
+            empNumber,
+            days: Number(this.spreadsheetDays[empNumber]),
+          }))
+          .filter((r) => !Number.isNaN(r.days) && r.days > 0);
+
+        if (validRows.length === 0) {
           this.isLoading = false;
-          return this.$refs.noMatchModal.showDialog();
+          this.$toast.warn({
+            title: 'Enter Days',
+            message:
+              'Enter allocated days (> 0) for at least one checked employee or use Quick Fill Checked.',
+          });
+          return;
         }
-        this.leaveEntitlement.empNumbers = [...this.selectedEmpNumbers];
+        this.leaveEntitlement.empNumbers = validRows.map((r) => r.empNumber);
+        this.leaveEntitlement.entitlement = String(validRows[0].days);
         confirmation = await this.$refs.bulkUpdateModal.showDialog();
+        if (confirmation !== 'ok') {
+          this.isLoading = false;
+          return;
+        }
+
+        // Group employees sharing the same days count into bulk requests
+        const groups = new Map();
+        validRows.forEach(({empNumber, days}) => {
+          const key = String(days);
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(empNumber);
+        });
+
+        try {
+          const fromDate = this.leaveEntitlement.leavePeriod?.startDate;
+          const toDate = this.leaveEntitlement.leavePeriod?.endDate;
+          const leaveTypeId = this.leaveEntitlement.leaveType?.id;
+          let allocatedCount = 0;
+          for (const [daysKey, empNums] of groups.entries()) {
+            const res = await this.http.create({
+              bulkAssign: true,
+              empNumbers: empNums,
+              leaveTypeId,
+              fromDate,
+              toDate,
+              entitlement: daysKey,
+            });
+            const d = res.data?.data;
+            allocatedCount += Array.isArray(d) ? d.length : empNums.length;
+          }
+          await this.$toast.success({
+            title: this.$t('general.success'),
+            message: this.$t('leave.entitlement_added_to_n_employees', {
+              count: allocatedCount,
+            }),
+          });
+          navigate('/leave/viewLeaveEntitlements');
+        } finally {
+          this.isLoading = false;
+        }
+        return;
       } else {
         confirmation = await this.$refs.updateModal.showDialog();
       }
@@ -627,3 +798,75 @@ export default {
 </script>
 
 <style src="./add-entitlement.scss" lang="scss" scoped></style>
+
+<style lang="scss" scoped>
+.alloc-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+  width: 100%;
+  align-items: end;
+}
+
+.alloc-fill-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.alloc-fill-row {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.alloc-fill-input {
+  height: 38px;
+  width: 110px;
+  padding: 0 0.65rem;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  font-size: 13px;
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.alloc-fill-btn {
+  height: 38px;
+  padding: 0 0.85rem;
+  border-radius: 8px;
+  border: 1px solid #0284c7;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover {
+    background: #bae6fd;
+  }
+}
+
+.col-days {
+  width: 140px;
+}
+
+.sheet-days-input {
+  width: 96px;
+  height: 32px;
+  padding: 0 0.55rem;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  background: #ffffff;
+
+  &:focus {
+    outline: none;
+    border-color: #0284c7;
+    box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.12);
+  }
+}
+</style>

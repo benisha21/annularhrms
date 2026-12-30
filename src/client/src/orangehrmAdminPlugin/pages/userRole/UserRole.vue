@@ -242,7 +242,6 @@
                     <oxd-icon name="pencil-fill" />
                   </button>
                   <button
-                    v-if="row.userCount === 0"
                     type="button"
                     class="adm-icon-act --danger"
                     title="Delete Role"
@@ -420,6 +419,45 @@
     </oxd-dialog>
 
     <delete-confirmation ref="deleteDialog" />
+
+    <oxd-dialog
+      v-if="showReassignModal"
+      :style="{width: '92%', maxWidth: '460px'}"
+      @update:show="showReassignModal = false"
+    >
+      <div class="adm-reassign-modal">
+        <h6 class="adm-reassign-title">Reassign Users &amp; Delete Role</h6>
+        <p class="adm-reassign-desc">
+          Role <strong>{{ reassignTargetRole?.displayName }}</strong> currently
+          has <strong>{{ reassignTargetRole?.userCount }}</strong> assigned
+          user(s). Choose a replacement role for those accounts before deleting:
+        </p>
+        <div class="adm-reassign-field">
+          <label class="adm-reassign-label">Replacement Role</label>
+          <select v-model="reassignRoleId" class="adm-reassign-select">
+            <option
+              v-for="opt in reassignOptions"
+              :key="opt.id"
+              :value="opt.id"
+            >
+              {{ opt.label }}
+            </option>
+          </select>
+        </div>
+        <div class="adm-reassign-actions">
+          <oxd-button
+            display-type="ghost"
+            label="Cancel"
+            @click="showReassignModal = false"
+          />
+          <oxd-button
+            display-type="danger"
+            label="Reassign &amp; Delete"
+            @click="confirmReassignDelete"
+          />
+        </div>
+      </div>
+    </oxd-dialog>
   </div>
 </template>
 
@@ -465,6 +503,9 @@ export default {
     const editingId = ref(null);
     const isSaving = ref(false);
     const deleteDialog = ref(null);
+    const showReassignModal = ref(false);
+    const reassignTargetRole = ref(null);
+    const reassignRoleId = ref(2);
 
     const screenMetaMap = {};
     const moduleScreensMap = {};
@@ -589,7 +630,7 @@ export default {
             modulesLabel: accessChips
               .map((c) => (c.detail ? `${c.module} ${c.detail}` : c.module))
               .join(' '),
-            isSelectable: !item.isPredefined && item.userCount === 0,
+            isSelectable: !item.isPredefined,
           };
         }),
     });
@@ -719,9 +760,23 @@ export default {
         });
     };
 
+    const reassignOptions = computed(() => {
+      const targetId = reassignTargetRole.value?.id;
+      const customOpts = rows.value
+        .filter((r) => !r.isPredefined && r.id !== targetId)
+        .map((r) => ({id: r.id, label: r.displayName}));
+      return [{id: 2, label: 'ESS (Default Employee Access)'}, ...customOpts];
+    });
+
     const onDeleteOne = (item) => {
-      if (item.isPredefined || item.userCount > 0) {
+      if (item.isPredefined) {
         toast.cannotDelete();
+        return;
+      }
+      if (item.userCount > 0) {
+        reassignTargetRole.value = item;
+        reassignRoleId.value = 2;
+        showReassignModal.value = true;
         return;
       }
       deleteDialog.value.showDialog().then((confirmation) => {
@@ -741,6 +796,26 @@ export default {
       });
     };
 
+    const confirmReassignDelete = () => {
+      const item = reassignTargetRole.value;
+      if (!item) return;
+      isLoading.value = true;
+      showReassignModal.value = false;
+      http
+        .deleteAll({
+          ids: [item.id],
+          reassignRoleId: reassignRoleId.value || 2,
+        })
+        .then(() => {
+          checkedIds.value = [];
+          toast.deleteSuccess();
+          execQuery();
+        })
+        .finally(() => {
+          isLoading.value = false;
+        });
+    };
+
     const onClickDeleteSelected = () => {
       const ids = [...checkedIds.value];
       if (ids.length === 0) {
@@ -751,7 +826,7 @@ export default {
         if (confirmation === 'ok') {
           isLoading.value = true;
           http
-            .deleteAll({ids})
+            .deleteAll({ids, reassignRoleId: 2})
             .then(() => {
               checkedIds.value = [];
               toast.deleteSuccess();
@@ -782,6 +857,11 @@ export default {
       form,
       rules,
       deleteDialog,
+      showReassignModal,
+      reassignTargetRole,
+      reassignRoleId,
+      reassignOptions,
+      confirmReassignDelete,
       totalScreensCount,
       selectedScreensCount,
       countSelectedInModule,
@@ -1614,5 +1694,55 @@ export default {
 
 .scope-radio {
   accent-color: #0284c7;
+}
+
+.adm-reassign-modal {
+  padding: 0.4rem 0.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.adm-reassign-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.adm-reassign-desc {
+  margin: 0;
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.adm-reassign-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.adm-reassign-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.adm-reassign-select {
+  height: 38px;
+  padding: 0 0.7rem;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  font-size: 13px;
+  color: #0f172a;
+  background-color: #ffffff;
+}
+
+.adm-reassign-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
 }
 </style>

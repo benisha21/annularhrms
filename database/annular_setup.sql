@@ -343,12 +343,50 @@ AND NOT EXISTS (
 
 -- 9. Menus (Side panel & Topbar)
 UPDATE `ohrm_menu_item` SET `menu_title` = 'Employee Details' WHERE `menu_title` = 'PIM' AND `level` = 1;
+UPDATE `ohrm_menu_item` SET `menu_title` = 'Admin & Config', `order_hint` = 20 WHERE `menu_title` IN ('Admin', 'Admin & Config') AND `level` = 1;
+UPDATE `ohrm_menu_item` SET `menu_title` = 'Time sheet' WHERE `menu_title` IN ('Time', 'Time sheet') AND `level` = 1;
 UPDATE `ohrm_menu_item` SET `order_hint` = 10 WHERE `menu_title` = 'Dashboard' AND `level` = 1;
-UPDATE `ohrm_menu_item` SET `order_hint` = 20 WHERE `menu_title` = 'Admin' AND `level` = 1;
 UPDATE `ohrm_menu_item` SET `order_hint` = 30 WHERE `menu_title` = 'Employee Details' AND `level` = 1;
-UPDATE `ohrm_menu_item` SET `status` = 0 WHERE `menu_title` = 'Pay Grades' AND `level` = 3;
-UPDATE `ohrm_menu_item` SET `status` = 0 WHERE `menu_title` = 'My Leave' AND `level` = 2;
+UPDATE `ohrm_menu_item` SET `status` = 0 WHERE `menu_title` IN ('Users', 'Pay Grades', 'Job Categories', 'Work Shifts') AND `level` = 3;
+UPDATE `ohrm_menu_item` SET `status` = 0 WHERE `menu_title` = 'Qualifications' AND `level` = 2;
+UPDATE `ohrm_menu_item` SET `status` = 0 WHERE `menu_title` IN ('My Leave', 'Leave List') AND `level` = 2;
+UPDATE `ohrm_menu_item` SET `order_hint` = 800 WHERE `menu_title` = 'Configure' AND `level` = 2 AND `parent_id` = (SELECT `id` FROM (SELECT `id` FROM `ohrm_menu_item` WHERE `menu_title` = 'Leave' AND `level` = 1 LIMIT 1) AS `l`);
+UPDATE `ohrm_menu_item` SET `menu_title` = 'Leave Dashboard' WHERE `menu_title` IN ('Leave Entitlements and Usage Report', 'Leave Dashboard') AND `level` = 3;
+UPDATE `ohrm_module_default_page` SET `action` = 'admin/viewUserRoles' WHERE `user_role_id` = 1 AND `action` = 'admin/viewSystemUsers';
+UPDATE `ohrm_module_default_page` SET `action` = 'leave/viewLeaveBalanceReport' WHERE `user_role_id` = 1 AND `action` = 'leave/viewLeaveList';
 UPDATE `ohrm_document_approval` SET `status` = 'ACCEPTED' WHERE `status` = 'APPROVED';
+
+INSERT INTO `ohrm_api_permission` (`api_name`, `module_id`, `data_group_id`)
+SELECT 'OrangeHRM\\Leave\\Api\\LeaveDashboardAPI', (SELECT `id` FROM `ohrm_module` WHERE `name` = 'leave' LIMIT 1), (SELECT `data_group_id` FROM `ohrm_api_permission` WHERE `api_name` = 'OrangeHRM\\Leave\\Api\\LeaveReportDataAPI' LIMIT 1)
+WHERE NOT EXISTS (SELECT 1 FROM `ohrm_api_permission` WHERE `api_name` = 'OrangeHRM\\Leave\\Api\\LeaveDashboardAPI');
+
+INSERT INTO `ohrm_api_permission` (`api_name`, `module_id`, `data_group_id`)
+SELECT 'OrangeHRM\\Time\\Api\\TimeSheetMasterAPI', (SELECT `id` FROM `ohrm_module` WHERE `name` = 'time' LIMIT 1), (SELECT `data_group_id` FROM `ohrm_api_permission` WHERE `api_name` = 'OrangeHRM\\Time\\Api\\EmployeeTimesheetListAPI' LIMIT 1)
+WHERE NOT EXISTS (SELECT 1 FROM `ohrm_api_permission` WHERE `api_name` = 'OrangeHRM\\Time\\Api\\TimeSheetMasterAPI');
+
+-- 9b. Extended Employee Profile, Dependents & LOP Schema
+ALTER TABLE `hs_hr_employee`
+    ADD COLUMN IF NOT EXISTS `emp_blood_group` VARCHAR(10) NULL DEFAULT NULL,
+    ADD COLUMN IF NOT EXISTS `perm_street1` VARCHAR(100) NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS `perm_street2` VARCHAR(100) NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS `perm_zipcode` VARCHAR(20) NULL DEFAULT NULL,
+    ADD COLUMN IF NOT EXISTS `perm_city` VARCHAR(100) NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS `perm_province` VARCHAR(100) NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS `perm_country` VARCHAR(100) NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS `perm_same_as_current` TINYINT(1) NOT NULL DEFAULT 0;
+
+ALTER TABLE `hs_hr_emp_dependents`
+    MODIFY COLUMN `ed_relationship_type` VARCHAR(20) NULL DEFAULT NULL,
+    ADD COLUMN IF NOT EXISTS `ed_gender` VARCHAR(20) NULL DEFAULT NULL;
+
+ALTER TABLE `ohrm_leave_type`
+    ADD COLUMN IF NOT EXISTS `is_lop` TINYINT(1) NOT NULL DEFAULT 0;
+UPDATE `ohrm_leave_type`
+    SET `is_lop` = 1, `exclude_in_reports_if_no_entitlement` = 1
+    WHERE LOWER(`name`) LIKE '%lop%' OR LOWER(`name`) LIKE '%loss of pay%';
+INSERT INTO `ohrm_leave_type` (`name`, `deleted`, `exclude_in_reports_if_no_entitlement`, `operational_country_id`, `is_lop`)
+SELECT 'Loss of Pay (LOP)', 0, 1, NULL, 1
+WHERE NOT EXISTS (SELECT 1 FROM `ohrm_leave_type` WHERE `deleted` = 0 AND `is_lop` = 1);
 
 -- Side panel: Punch Report
 SET @scr_punch_mod := (SELECT `id` FROM `ohrm_screen` WHERE `module_id` = @mod_punch AND `action_url` = 'viewPunchReportModule' LIMIT 1);

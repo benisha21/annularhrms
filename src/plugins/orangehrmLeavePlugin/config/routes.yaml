@@ -315,6 +315,13 @@ edit_holiday:
   controller: OrangeHRM\Leave\Controller\SaveHolidayController::handle
   methods: [ GET ]
 
+apiv2_leave_dashboard:
+  path: /api/v2/leave/dashboard
+  controller: OrangeHRM\Core\Controller\Rest\V2\GenericRestController::handle
+  methods: [ GET ]
+  defaults:
+    _api: OrangeHRM\Leave\Api\LeaveDashboardAPI
+
 leave_view_leave_entitlement_report:
   path: /leave/viewLeaveBalanceReport
   controller: OrangeHRM\Leave\Controller\LeaveEntitlementReport::handle

@@ -387,11 +387,7 @@ export default {
         .then(() => {
           this.employee = {...employeeModel};
           this.user = {...userModel};
-          if (this.empNumber) {
-            navigate(`/pim/viewPersonalDetails/empNumber/${this.empNumber}`);
-          } else {
-            this.onCancel();
-          }
+          navigate('/pim/viewEmployeeList');
         });
     },
   },

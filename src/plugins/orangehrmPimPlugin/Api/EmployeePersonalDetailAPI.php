@@ -48,6 +48,7 @@ class EmployeePersonalDetailAPI extends Endpoint implements ResourceEndpoint
     public const PARAMETER_GENDER = 'gender';
     public const PARAMETER_MARTIAL_STATUS = 'maritalStatus';
     public const PARAMETER_BIRTHDAY = 'birthday';
+    public const PARAMETER_BLOOD_GROUP = 'bloodGroup';
     public const PARAMETER_NATIONALITY_ID = 'nationalityId';
 
     // Deprecated Fields
@@ -208,6 +209,9 @@ class EmployeePersonalDetailAPI extends Endpoint implements ResourceEndpoint
         $employee->setBirthday(
             $this->getRequestParams()->getDateTimeOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_BIRTHDAY)
         );
+        $employee->setBloodGroup(
+            $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_BLOOD_GROUP)
+        );
         $employee->getDecorator()->setNationality(
             $this->getRequestParams()->getIntOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_NATIONALITY_ID)
         );
@@ -333,6 +337,14 @@ class EmployeePersonalDetailAPI extends Endpoint implements ResourceEndpoint
                     self::PARAMETER_BIRTHDAY,
                     new Rule(Rules::API_DATE),
                 )
+            ),
+            $this->getValidationDecorator()->notRequiredParamRule(
+                new ParamRule(
+                    self::PARAMETER_BLOOD_GROUP,
+                    new Rule(Rules::STRING_TYPE),
+                    new Rule(Rules::LENGTH, [null, 10]),
+                ),
+                true
             ),
             $this->getValidationDecorator()->notRequiredParamRule(
                 new ParamRule(

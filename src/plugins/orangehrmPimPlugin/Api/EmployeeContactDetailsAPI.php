@@ -47,6 +47,13 @@ class EmployeeContactDetailsAPI extends Endpoint implements CrudEndpoint
     public const PARAMETER_PROVINCE = 'province';
     public const PARAMETER_ZIP_CODE = 'zipCode';
     public const PARAMETER_COUNTRY = 'countryCode';
+    public const PARAMETER_PERM_STREET_1 = 'permStreet1';
+    public const PARAMETER_PERM_STREET_2 = 'permStreet2';
+    public const PARAMETER_PERM_CITY = 'permCity';
+    public const PARAMETER_PERM_PROVINCE = 'permProvince';
+    public const PARAMETER_PERM_ZIP_CODE = 'permZipCode';
+    public const PARAMETER_PERM_COUNTRY = 'permCountryCode';
+    public const PARAMETER_PERM_SAME_AS_CURRENT = 'permSameAsCurrent';
     public const PARAMETER_HOME_TELEPHONE = 'homeTelephone';
     public const PARAMETER_WORK_TELEPHONE = 'workTelephone';
     public const PARAMETER_MOBILE = 'mobile';
@@ -317,6 +324,61 @@ class EmployeeContactDetailsAPI extends Endpoint implements CrudEndpoint
             ),
             $this->getValidationDecorator()->notRequiredParamRule(
                 new ParamRule(
+                    self::PARAMETER_PERM_STREET_1,
+                    new Rule(Rules::STRING_TYPE),
+                    new Rule(Rules::LENGTH, [null, self::PARAM_RULE_STREET_1_MAX_LENGTH]),
+                ),
+                true
+            ),
+            $this->getValidationDecorator()->notRequiredParamRule(
+                new ParamRule(
+                    self::PARAMETER_PERM_STREET_2,
+                    new Rule(Rules::STRING_TYPE),
+                    new Rule(Rules::LENGTH, [null, self::PARAM_RULE_STREET_2_MAX_LENGTH]),
+                ),
+                true
+            ),
+            $this->getValidationDecorator()->notRequiredParamRule(
+                new ParamRule(
+                    self::PARAMETER_PERM_CITY,
+                    new Rule(Rules::STRING_TYPE),
+                    new Rule(Rules::LENGTH, [null, self::PARAM_RULE_CITY_MAX_LENGTH]),
+                ),
+                true
+            ),
+            $this->getValidationDecorator()->notRequiredParamRule(
+                new ParamRule(
+                    self::PARAMETER_PERM_PROVINCE,
+                    new Rule(Rules::STRING_TYPE),
+                    new Rule(Rules::LENGTH, [null, self::PARAM_RULE_PROVINCE_MAX_LENGTH]),
+                ),
+                true
+            ),
+            $this->getValidationDecorator()->notRequiredParamRule(
+                new ParamRule(
+                    self::PARAMETER_PERM_ZIP_CODE,
+                    new Rule(Rules::STRING_TYPE),
+                    new Rule(Rules::LENGTH, [null, self::PARAM_RULE_ZIP_CODE_MAX_LENGTH]),
+                ),
+                true
+            ),
+            $this->getValidationDecorator()->notRequiredParamRule(
+                new ParamRule(
+                    self::PARAMETER_PERM_COUNTRY,
+                    new Rule(Rules::LENGTH, [null, self::PARAM_RULE_COUNTRY_MAX_LENGTH]),
+                    new Rule(Rules::COUNTRY_CODE),
+                ),
+                true
+            ),
+            $this->getValidationDecorator()->notRequiredParamRule(
+                new ParamRule(
+                    self::PARAMETER_PERM_SAME_AS_CURRENT,
+                    new Rule(Rules::BOOL_TYPE),
+                ),
+                true
+            ),
+            $this->getValidationDecorator()->notRequiredParamRule(
+                new ParamRule(
                     self::PARAMETER_HOME_TELEPHONE,
                     new Rule(Rules::STRING_TYPE),
                     new Rule(Rules::PHONE),
@@ -472,6 +534,31 @@ class EmployeeContactDetailsAPI extends Endpoint implements CrudEndpoint
         $employee->setProvince($province);
         $employee->setZipcode($zipcode);
         $employee->setCountry($country);
+        $employee->setPermStreet1(
+            $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_PERM_STREET_1)
+        );
+        $employee->setPermStreet2(
+            $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_PERM_STREET_2)
+        );
+        $employee->setPermCity(
+            $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_PERM_CITY)
+        );
+        $employee->setPermProvince(
+            $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_PERM_PROVINCE)
+        );
+        $employee->setPermZipcode(
+            $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_PERM_ZIP_CODE)
+        );
+        $employee->setPermCountry(
+            $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_PERM_COUNTRY)
+        );
+        $employee->setPermSameAsCurrent(
+            $this->getRequestParams()->getBoolean(
+                RequestParams::PARAM_TYPE_BODY,
+                self::PARAMETER_PERM_SAME_AS_CURRENT,
+                false
+            )
+        );
         $employee->setWorkTelephone($workTelephone);
         $employee->setHomeTelephone($homeTelephone);
         $employee->setMobile($mobile);

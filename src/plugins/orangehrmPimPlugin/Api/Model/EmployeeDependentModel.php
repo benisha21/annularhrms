@@ -51,6 +51,7 @@ class EmployeeDependentModel implements Normalizable
                 'relationshipType',
                 'relationship',
                 ['getDecorator', 'getDateOfBirth'],
+                'gender',
             ]
         );
         $this->setAttributeNames(
@@ -60,6 +61,7 @@ class EmployeeDependentModel implements Normalizable
                 'relationshipType',
                 'relationship',
                 'dateOfBirth',
+                'gender',
             ]
         );
     }

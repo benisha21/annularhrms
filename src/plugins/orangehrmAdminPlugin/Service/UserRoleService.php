@@ -31,10 +31,10 @@ class UserRoleService
     use MenuServiceTrait;
 
     public const CONFIGURABLE_MODULES = [
-        ['id' => 'admin', 'label' => 'Admin (Users, Job, Organization, Branding)'],
-        ['id' => 'pim', 'label' => 'Employee Details (Employees, Salary, Reporting Methods)'],
-        ['id' => 'leave', 'label' => 'Leave (Approve, Entitlements, Configure)'],
-        ['id' => 'time', 'label' => 'Time & Attendance (Timesheets, Projects, Attendance)'],
+        ['id' => 'admin', 'label' => 'Admin & Config (Roles, Job, Organization, Branding)'],
+        ['id' => 'pim', 'label' => 'Employee Details (Employees, Reporting Methods)'],
+        ['id' => 'leave', 'label' => 'Leave (Dashboard, Entitlements, Configure)'],
+        ['id' => 'time', 'label' => 'Time sheet (Master List, Projects, Attendance)'],
         ['id' => 'documents', 'label' => 'Documents (Manage Documents, Approvals)'],
         ['id' => 'punchReport', 'label' => 'Punch Report (Daily Punch Report)'],
         ['id' => 'self', 'label' => 'Self-Service (My Info, Apply Leave, Punch In/Out, My Documents)'],
@@ -108,22 +108,6 @@ class UserRoleService
             'uiDataGroups' => [],
             'defaultAction' => 'admin/employmentStatus',
             'needsEmployeeLookup' => false,
-        ],
-        'admin:work_shifts' => [
-            'module' => 'admin',
-            'label' => 'Work Shifts',
-            'description' => 'Manage work shifts and assigned employees',
-            'screens' => [
-                ['admin', 'workShift'],
-                ['admin', 'saveWorkShifts'],
-            ],
-            'apis' => [
-                'OrangeHRM\\Admin\\Api\\WorkShiftAPI',
-                'OrangeHRM\\Admin\\Api\\WorkShiftEmployeeAPI',
-            ],
-            'uiDataGroups' => [],
-            'defaultAction' => 'admin/workShift',
-            'needsEmployeeLookup' => true,
         ],
         'admin:org_info' => [
             'module' => 'admin',
@@ -336,6 +320,7 @@ class UserRoleService
             'apis' => [
                 'OrangeHRM\\Leave\\Api\\LeaveReportAPI',
                 'OrangeHRM\\Leave\\Api\\LeaveReportDataAPI',
+                'OrangeHRM\\Leave\\Api\\LeaveDashboardAPI',
                 'OrangeHRM\\Leave\\Api\\LeaveTypeAPI',
                 'OrangeHRM\\Leave\\Api\\LeavePeriodAPI',
             ],
@@ -385,6 +370,7 @@ class UserRoleService
                 'OrangeHRM\\Time\\Api\\EmployeeTimesheetAPI',
                 'OrangeHRM\\Time\\Api\\EmployeeTimesheetItemAPI',
                 'OrangeHRM\\Time\\Api\\EmployeeTimesheetListAPI',
+                'OrangeHRM\\Time\\Api\\TimeSheetMasterAPI',
                 'OrangeHRM\\Time\\Api\\DefaultTimesheetAPI',
                 'OrangeHRM\\Time\\Api\\TimeConfigPeriodAPI',
                 'OrangeHRM\\Time\\Api\\TimesheetActionLogAPI',
@@ -868,7 +854,7 @@ class UserRoleService
      * @param int[] $ids
      * @return int[]
      */
-    public function deleteCustomRoles(array $ids): array
+    public function deleteCustomRoles(array $ids, ?int $reassignRoleId = null): array
     {
         if (empty($ids)) {
             return [];
@@ -877,8 +863,7 @@ class UserRoleService
         $deletable = $conn->fetchFirstColumn(
             'SELECT r.id FROM ohrm_user_role r
              WHERE r.id IN (?)
-               AND r.is_predefined = 0
-               AND NOT EXISTS (SELECT 1 FROM ohrm_user u WHERE u.user_role_id = r.id AND u.deleted = 0)',
+               AND r.is_predefined = 0',
             [$ids],
             [Connection::PARAM_INT_ARRAY]
         );
@@ -887,13 +872,25 @@ class UserRoleService
             return [];
         }
 
+        $targetRoleId = $reassignRoleId ?: 2;
+        if (in_array($targetRoleId, $deletable, true)) {
+            $targetRoleId = 2;
+        }
+        $targetExists = (int)$conn->fetchOne(
+            'SELECT COUNT(*) FROM ohrm_user_role WHERE id = ?',
+            [$targetRoleId]
+        );
+        if ($targetExists === 0) {
+            $targetRoleId = 2;
+        }
+
         $this->beginTransaction();
         try {
-            // Reassign soft-deleted users before removing the role to satisfy FK constraints
+            // Reassign any active or soft-deleted users before removing the role to satisfy FK constraints
             $conn->executeStatement(
-                'UPDATE ohrm_user SET user_role_id = 2 WHERE deleted = 1 AND user_role_id IN (?)',
-                [$deletable],
-                [Connection::PARAM_INT_ARRAY]
+                'UPDATE ohrm_user SET user_role_id = ? WHERE user_role_id IN (?)',
+                [$targetRoleId, $deletable],
+                [\PDO::PARAM_INT, Connection::PARAM_INT_ARRAY]
             );
             $conn->executeStatement(
                 'DELETE FROM ohrm_user_role_screen WHERE user_role_id IN (?)',

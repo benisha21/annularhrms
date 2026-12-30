@@ -310,9 +310,72 @@ function patchSidepanelAndLayout(): void {
     }
   };
 
+  const mainMenuComponent =
+    layout?.components?.['oxd-side-panel']?.components?.['oxd-main-menu'];
+
+  if (mainMenuComponent) {
+    type SideMenuSubItem = {name?: string; url?: string};
+    type SideMenuItem = {
+      name?: string;
+      url?: string;
+      icon?: string;
+      active?: boolean;
+      subItems?: SideMenuSubItem[];
+    };
+    type MainMenuVm = {
+      searchTerm?: string;
+      menuItems?: SideMenuItem[];
+    };
+    const origComputed = (
+      mainMenuComponent as {
+        computed?: Record<string, (this: MainMenuVm) => unknown>;
+      }
+    ).computed;
+    if (origComputed) {
+      origComputed.filteredMenuItems = function (this: MainMenuVm) {
+        const items = Array.isArray(this.menuItems) ? this.menuItems : [];
+        const term = String(this.searchTerm || '')
+          .trim()
+          .toLowerCase();
+        if (!term) {
+          return items;
+        }
+        const results: SideMenuItem[] = [];
+        const seenUrls = new Set<string>();
+        items.forEach((mod) => {
+          const modName = String(mod.name || '');
+          const modMatches = modName.toLowerCase().includes(term);
+          if (modMatches) {
+            results.push(mod);
+            if (mod.url) seenUrls.add(mod.url);
+          }
+          const subItems = Array.isArray(mod.subItems) ? mod.subItems : [];
+          subItems.forEach((sub) => {
+            const subName = String(sub.name || '');
+            const subUrl = String(sub.url || '');
+            if (
+              subUrl &&
+              subUrl !== '#' &&
+              !seenUrls.has(subUrl) &&
+              subName.toLowerCase().includes(term)
+            ) {
+              seenUrls.add(subUrl);
+              results.push({
+                name: `${modName} › ${subName}`,
+                url: subUrl,
+                icon: mod.icon || 'chevron-right',
+                active: false,
+              });
+            }
+          });
+        });
+        return results;
+      };
+    }
+  }
+
   const menuItemComponent =
-    layout?.components?.['oxd-side-panel']?.components?.['oxd-main-menu']
-      ?.components?.['oxd-main-menu-item'];
+    mainMenuComponent?.components?.['oxd-main-menu-item'];
 
   if (menuItemComponent) {
     const syncMenuItemA11y = (vm: MainMenuItemInstance) => {
@@ -338,57 +401,78 @@ function patchSidepanelAndLayout(): void {
 function patchPasswordVisibilityToggle(): void {
   if (typeof document === 'undefined') return;
 
-  const enhancePasswordInput = (input: HTMLInputElement) => {
-    if (input.dataset.ohrmPwdToggle === '1') return;
+  const ensurePasswordStyles = (input: HTMLInputElement) => {
     const parent = input.parentElement;
     if (!parent) return;
+    if (!input.classList.contains('ohrm-pwd-input')) {
+      input.classList.add('ohrm-pwd-input');
+    }
+    if (!parent.classList.contains('ohrm-pwd-parent')) {
+      parent.classList.add('ohrm-pwd-parent');
+    }
+    if (parent.style.position !== 'relative') {
+      parent.style.position = 'relative';
+    }
+    if (!input.style.paddingRight) {
+      input.style.setProperty('padding-right', '2.6rem', 'important');
+    }
+  };
+
+  const enhancePasswordInput = (input: HTMLInputElement) => {
+    const parent = input.parentElement;
+    if (!parent) return;
+    ensurePasswordStyles(input);
+
+    const existingBtn = parent.querySelector<HTMLButtonElement>(
+      ':scope > button.ohrm-pwd-eye-btn',
+    );
+    if (input.dataset.ohrmPwdToggle === '1' && existingBtn) {
+      return;
+    }
 
     input.dataset.ohrmPwdToggle = '1';
-    input.classList.add('ohrm-pwd-input');
-    parent.classList.add('ohrm-pwd-parent');
 
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'ohrm-pwd-eye-btn';
-    btn.tabIndex = -1;
-    btn.setAttribute('aria-label', 'Show password');
-    btn.setAttribute('aria-pressed', 'false');
-    btn.setAttribute('title', 'Show password');
+    const btn = existingBtn || document.createElement('button');
+    if (!existingBtn) {
+      btn.type = 'button';
+      btn.className = 'ohrm-pwd-eye-btn';
+      btn.tabIndex = -1;
+      btn.setAttribute('aria-label', 'Show password');
+      btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('title', 'Show password');
 
-    const icon = document.createElement('i');
-    icon.className = 'oxd-icon bi-eye';
-    btn.appendChild(icon);
+      const icon = document.createElement('i');
+      icon.className = 'oxd-icon bi-eye';
+      btn.appendChild(icon);
 
-    const syncIcon = (revealed: boolean) => {
-      icon.className = revealed ? 'oxd-icon bi-eye-slash' : 'oxd-icon bi-eye';
-      const label = revealed ? 'Hide password' : 'Show password';
-      btn.setAttribute('aria-label', label);
-      btn.setAttribute('aria-pressed', revealed ? 'true' : 'false');
-      btn.setAttribute('title', label);
-    };
+      const syncIcon = (revealed: boolean) => {
+        icon.className = revealed ? 'oxd-icon bi-eye-slash' : 'oxd-icon bi-eye';
+        const label = revealed ? 'Hide password' : 'Show password';
+        btn.setAttribute('aria-label', label);
+        btn.setAttribute('aria-pressed', revealed ? 'true' : 'false');
+        btn.setAttribute('title', label);
+      };
 
-    btn.addEventListener('mousedown', (e) => {
-      e.preventDefault();
-    });
+      btn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+      });
 
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const revealed = input.dataset.ohrmPwdRevealed !== '1';
-      input.dataset.ohrmPwdRevealed = revealed ? '1' : '0';
-      input.type = revealed ? 'text' : 'password';
-      syncIcon(revealed);
-    });
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const revealed = input.dataset.ohrmPwdRevealed !== '1';
+        input.dataset.ohrmPwdRevealed = revealed ? '1' : '0';
+        input.type = revealed ? 'text' : 'password';
+        syncIcon(revealed);
+        ensurePasswordStyles(input);
+      });
 
-    input.insertAdjacentElement('afterend', btn);
+      input.insertAdjacentElement('afterend', btn);
+    }
   };
 
   const scanRoot = (root: ParentNode | Element | Document) => {
-    if (
-      root instanceof HTMLInputElement &&
-      root.type === 'password' &&
-      root.dataset.ohrmPwdToggle !== '1'
-    ) {
+    if (root instanceof HTMLInputElement && root.type === 'password') {
       enhancePasswordInput(root);
       return;
     }
@@ -396,6 +480,9 @@ function patchPasswordVisibilityToggle(): void {
       root
         .querySelectorAll<HTMLInputElement>('input[type="password"]')
         .forEach(enhancePasswordInput);
+      root
+        .querySelectorAll<HTMLInputElement>('input[data-ohrm-pwd-toggle="1"]')
+        .forEach(ensurePasswordStyles);
     }
   };
 
@@ -404,6 +491,8 @@ function patchPasswordVisibilityToggle(): void {
     document.addEventListener('DOMContentLoaded', () => scanRoot(document), {
       once: true,
     });
+  } else {
+    requestAnimationFrame(() => scanRoot(document));
   }
 
   const observer = new MutationObserver((mutations) => {
@@ -414,22 +503,29 @@ function patchPasswordVisibilityToggle(): void {
             scanRoot(node);
           }
         });
-      } else if (
-        mutation.type === 'attributes' &&
-        mutation.target instanceof HTMLInputElement
-      ) {
-        const target = mutation.target;
-        if (
-          target.dataset.ohrmPwdToggle === '1' &&
-          target.dataset.ohrmPwdRevealed === '1' &&
-          target.type === 'password'
-        ) {
-          target.type = 'text';
-        } else if (
-          target.type === 'password' &&
-          target.dataset.ohrmPwdToggle !== '1'
-        ) {
-          enhancePasswordInput(target);
+      } else if (mutation.type === 'attributes') {
+        if (mutation.target instanceof HTMLInputElement) {
+          const target = mutation.target;
+          if (
+            target.dataset.ohrmPwdToggle === '1' &&
+            target.dataset.ohrmPwdRevealed === '1' &&
+            target.type === 'password'
+          ) {
+            target.type = 'text';
+          }
+          if (
+            target.type === 'password' ||
+            target.dataset.ohrmPwdToggle === '1'
+          ) {
+            enhancePasswordInput(target);
+          }
+        } else if (mutation.target instanceof Element) {
+          const pwdInput = mutation.target.querySelector<HTMLInputElement>(
+            ':scope > input[data-ohrm-pwd-toggle="1"], :scope > input[type="password"]',
+          );
+          if (pwdInput) {
+            enhancePasswordInput(pwdInput);
+          }
         }
       }
     }
@@ -441,7 +537,7 @@ function patchPasswordVisibilityToggle(): void {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['type'],
+      attributeFilter: ['type', 'class'],
     });
   }
 }

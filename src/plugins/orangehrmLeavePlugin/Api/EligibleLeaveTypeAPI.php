@@ -113,6 +113,14 @@ class EligibleLeaveTypeAPI extends Endpoint implements CollectionEndpoint
             }
         }
 
+        // Always allow Loss of Pay (LOP) leave types even when 0 entitlements are allocated
+        $existingIds = array_map(fn ($lt) => $lt->getId(), $leaveTypes);
+        foreach ($this->getLeaveTypeService()->getLeaveTypeDao()->getLeaveTypeList() as $candidateType) {
+            if ($candidateType->isLop() && !in_array($candidateType->getId(), $existingIds, true)) {
+                $leaveTypes[] = $candidateType;
+            }
+        }
+
         return new EndpointCollectionResult(
             LeaveTypeModel::class,
             $leaveTypes,

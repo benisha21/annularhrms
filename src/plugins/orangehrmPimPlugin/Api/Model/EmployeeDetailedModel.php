@@ -92,6 +92,7 @@ class EmployeeDetailedModel implements Normalizable
                 ['getEmpStatus', 'getId'],
                 ['getEmpStatus', 'getName'],
                 ['getSupervisors', ['getEmpNumber', 'getLastName', 'getFirstName', 'getMiddleName']],
+                'primaryUserInfo',
             ]
         );
         $this->setAttributeNames(
@@ -109,7 +110,8 @@ class EmployeeDetailedModel implements Normalizable
                 ['subunit', 'name'],
                 ['empStatus', 'id'],
                 ['empStatus', 'name'],
-                ['supervisors', ['empNumber', 'lastName', 'firstName', 'middleName']]
+                ['supervisors', ['empNumber', 'lastName', 'firstName', 'middleName']],
+                'userAccount',
             ]
         );
     }

@@ -183,6 +183,62 @@ class Employee
     private ?string $militaryService = '';
 
     /**
+     * @var string|null
+     *
+     * @ORM\Column(name="emp_blood_group", type="string", length=10, nullable=true)
+     */
+    private ?string $bloodGroup = null;
+
+    /**
+     * @var string|null
+     *
+     * @ORM\Column(name="perm_street1", type="string", length=100, nullable=true, options={"default" : ""})
+     */
+    private ?string $permStreet1 = '';
+
+    /**
+     * @var string|null
+     *
+     * @ORM\Column(name="perm_street2", type="string", length=100, nullable=true, options={"default" : ""})
+     */
+    private ?string $permStreet2 = '';
+
+    /**
+     * @var string|null
+     *
+     * @ORM\Column(name="perm_zipcode", type="string", length=20, nullable=true)
+     */
+    private ?string $permZipcode = null;
+
+    /**
+     * @var string|null
+     *
+     * @ORM\Column(name="perm_city", type="string", length=100, nullable=true, options={"default" : ""})
+     */
+    private ?string $permCity = '';
+
+    /**
+     * @var string|null
+     *
+     * @ORM\Column(name="perm_province", type="string", length=100, nullable=true, options={"default" : ""})
+     */
+    private ?string $permProvince = '';
+
+    /**
+     * @var string|null
+     *
+     * @ORM\Column(name="perm_country", type="string", length=100, nullable=true, options={"default" : ""})
+     */
+    private ?string $permCountry = '';
+
+    /**
+     * @var bool
+     *
+     * @ORM\Column(name="perm_same_as_current", type="boolean", options={"default" : 0})
+     */
+    private bool $permSameAsCurrent = false;
+
+    /**
      * @var EmploymentStatus|null
      *
      * @ORM\ManyToOne(targetEntity="OrangeHRM\Entity\EmploymentStatus", inversedBy="employees")
@@ -1565,5 +1621,104 @@ class Employee
     public function setSupervisors(iterable $supervisors): void
     {
         $this->supervisors = $supervisors;
+    }
+
+    public function getBloodGroup(): ?string
+    {
+        return $this->bloodGroup;
+    }
+
+    public function setBloodGroup(?string $bloodGroup): void
+    {
+        $this->bloodGroup = $bloodGroup;
+    }
+
+    public function getPermStreet1(): ?string
+    {
+        return $this->permStreet1;
+    }
+
+    public function setPermStreet1(?string $permStreet1): void
+    {
+        $this->permStreet1 = $permStreet1;
+    }
+
+    public function getPermStreet2(): ?string
+    {
+        return $this->permStreet2;
+    }
+
+    public function setPermStreet2(?string $permStreet2): void
+    {
+        $this->permStreet2 = $permStreet2;
+    }
+
+    public function getPermZipcode(): ?string
+    {
+        return $this->permZipcode;
+    }
+
+    public function setPermZipcode(?string $permZipcode): void
+    {
+        $this->permZipcode = $permZipcode;
+    }
+
+    public function getPermCity(): ?string
+    {
+        return $this->permCity;
+    }
+
+    public function setPermCity(?string $permCity): void
+    {
+        $this->permCity = $permCity;
+    }
+
+    public function getPermProvince(): ?string
+    {
+        return $this->permProvince;
+    }
+
+    public function setPermProvince(?string $permProvince): void
+    {
+        $this->permProvince = $permProvince;
+    }
+
+    public function getPermCountry(): ?string
+    {
+        return $this->permCountry;
+    }
+
+    public function setPermCountry(?string $permCountry): void
+    {
+        $this->permCountry = $permCountry;
+    }
+
+    public function isPermSameAsCurrent(): bool
+    {
+        return $this->permSameAsCurrent;
+    }
+
+    public function setPermSameAsCurrent(bool $permSameAsCurrent): void
+    {
+        $this->permSameAsCurrent = $permSameAsCurrent;
+    }
+
+    public function getPrimaryUserInfo(): ?array
+    {
+        foreach ($this->users as $user) {
+            if (!$user->isDeleted()) {
+                return [
+                    'id' => $user->getId(),
+                    'username' => $user->getUserName(),
+                    'status' => $user->getStatus(),
+                    'userRole' => $user->getUserRole() ? [
+                        'id' => $user->getUserRole()->getId(),
+                        'name' => $user->getUserRole()->getName(),
+                        'displayName' => $user->getUserRole()->getDisplayName(),
+                    ] : null,
+                ];
+            }
+        }
+        return null;
     }
 }

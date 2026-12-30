@@ -20,7 +20,7 @@
 <template>
   <div class="orangehrm-horizontal-padding orangehrm-top-padding">
     <oxd-text tag="h6" class="orangehrm-main-title">
-      {{ $t('general.edit_license') }}
+      Edit Certification
     </oxd-text>
     <oxd-divider />
     <oxd-form :loading="isLoading" @submit-valid="onSave">
@@ -29,7 +29,7 @@
           <oxd-grid-item>
             <oxd-input-field
               v-model="license.name"
-              :label="$t('pim.license_type')"
+              label="Certification Type"
               required
               readonly
               disabled
@@ -38,7 +38,7 @@
           <oxd-grid-item>
             <oxd-input-field
               v-model="license.licenseNo"
-              :label="$t('pim.license_number')"
+              label="Certification Number"
               :rules="rules.licenseNo"
             />
           </oxd-grid-item>

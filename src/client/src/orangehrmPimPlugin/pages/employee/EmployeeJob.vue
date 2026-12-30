@@ -25,280 +25,262 @@
     :allowed-file-types="allowedFileTypes"
   >
     <div class="emp-tab-canvas">
-      <div v-if="!isEditMode" class="emp-two-col-cards">
-        <div
-          v-if="
-            hasUpdatePermissions ||
-            contract.startDate ||
-            contract.endDate ||
-            contract.oldAttachment
-          "
-          class="emp-view-card"
-        >
+      <div class="emp-profile-split" :class="{'--single': !canManageUserRoles}">
+        <div v-if="!isEditMode" class="emp-view-sections">
+          <div class="emp-two-col-cards">
+            <div
+              v-if="
+                hasUpdatePermissions ||
+                contract.startDate ||
+                contract.endDate ||
+                contract.oldAttachment
+              "
+              class="emp-view-card"
+            >
+              <div class="emp-card-head">
+                <div class="emp-card-head-left">
+                  <span class="emp-card-icon --indigo">
+                    <oxd-icon name="briefcase" />
+                  </span>
+                  <div>
+                    <h6 class="emp-view-card-title">
+                      Role &amp; Employment Summary
+                    </h6>
+                    <p class="emp-view-card-sub">
+                      Current position, joining date, and office location
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div class="emp-view-grid">
+                <div class="emp-view-item">
+                  <span class="emp-view-label">{{
+                    $t('general.job_title')
+                  }}</span>
+                  <span
+                    class="emp-view-value"
+                    :class="{'--muted': !job.jobTitleId?.label}"
+                  >
+                    {{ job.jobTitleId?.label || '—' }}
+                  </span>
+                </div>
+                <div class="emp-view-item">
+                  <span class="emp-view-label">
+                    {{ $t('general.employment_status') }}
+                  </span>
+                  <span
+                    class="emp-view-value"
+                    :class="{'--muted': !job.empStatusId?.label}"
+                  >
+                    {{ job.empStatusId?.label || '—' }}
+                  </span>
+                </div>
+                <div class="emp-view-item">
+                  <span class="emp-view-label">Date of Joining (DOJ)</span>
+                  <span
+                    class="emp-view-value"
+                    :class="{'--muted': !job.joinedDate}"
+                  >
+                    {{ job.joinedDate || '—' }}
+                  </span>
+                </div>
+                <div class="emp-view-item">
+                  <span class="emp-view-label">{{
+                    $t('general.location')
+                  }}</span>
+                  <span
+                    class="emp-view-value"
+                    :class="{'--muted': !job.locationId?.label}"
+                  >
+                    {{ job.locationId?.label || '—' }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div
+              v-if="
+                hasUpdatePermissions ||
+                contract.startDate ||
+                contract.endDate ||
+                contract.oldAttachment
+              "
+              class="emp-view-card"
+            >
+              <div class="emp-card-head">
+                <div class="emp-card-head-left">
+                  <span class="emp-card-icon --emerald">
+                    <oxd-icon name="file-earmark-check" />
+                  </span>
+                  <div>
+                    <h6 class="emp-view-card-title">Employment Contract</h6>
+                    <p class="emp-view-card-sub">Contract validity duration</p>
+                  </div>
+                </div>
+              </div>
+              <div class="emp-view-grid">
+                <div class="emp-view-item">
+                  <span class="emp-view-label">
+                    {{ $t('pim.contract_start_date') }}
+                  </span>
+                  <span
+                    class="emp-view-value"
+                    :class="{'--muted': !contract.startDate}"
+                  >
+                    {{ contract.startDate || '—' }}
+                  </span>
+                </div>
+                <div class="emp-view-item">
+                  <span class="emp-view-label">
+                    {{ $t('pim.contract_end_date') }}
+                  </span>
+                  <span
+                    class="emp-view-value"
+                    :class="{'--muted': !contract.endDate}"
+                  >
+                    {{ contract.endDate || '—' }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div v-else class="emp-edit-card">
           <div class="emp-card-head">
             <div class="emp-card-head-left">
               <span class="emp-card-icon --indigo">
-                <oxd-icon name="briefcase" />
+                <oxd-icon name="pencil-fill" />
               </span>
               <div>
-                <h6 class="emp-view-card-title">
-                  Role &amp; Employment Summary
-                </h6>
+                <h6 class="emp-view-card-title">Job Details</h6>
                 <p class="emp-view-card-sub">
-                  Current position, department category, and office location
+                  Assign job title, date of joining, location, and contract
                 </p>
               </div>
             </div>
           </div>
-          <div class="emp-view-grid">
-            <div class="emp-view-item">
-              <span class="emp-view-label">{{ $t('general.job_title') }}</span>
-              <span
-                class="emp-view-value"
-                :class="{'--muted': !job.jobTitleId?.label}"
-              >
-                {{ job.jobTitleId?.label || '—' }}
-              </span>
-            </div>
-            <div class="emp-view-item">
-              <span class="emp-view-label">
-                {{ $t('general.employment_status') }}
-              </span>
-              <span
-                class="emp-view-value"
-                :class="{'--muted': !job.empStatusId?.label}"
-              >
-                {{ job.empStatusId?.label || '—' }}
-              </span>
-            </div>
-            <div class="emp-view-item">
-              <span class="emp-view-label">{{
-                $t('general.joined_date')
-              }}</span>
-              <span
-                class="emp-view-value"
-                :class="{'--muted': !job.joinedDate}"
-              >
-                {{ job.joinedDate || '—' }}
-              </span>
-            </div>
-            <div class="emp-view-item">
-              <span class="emp-view-label">
-                {{ $t('general.job_category') }}
-              </span>
-              <span
-                class="emp-view-value"
-                :class="{'--muted': !job.jobCategoryId?.label}"
-              >
-                {{ job.jobCategoryId?.label || '—' }}
-              </span>
-            </div>
-            <div class="emp-view-item">
-              <span class="emp-view-label">{{ $t('general.location') }}</span>
-              <span
-                class="emp-view-value"
-                :class="{'--muted': !job.locationId?.label}"
-              >
-                {{ job.locationId?.label || '—' }}
-              </span>
-            </div>
-            <div class="emp-view-item">
-              <span class="emp-view-label">Job Specification</span>
-              <job-spec-download
-                :key="`jobspec-view-${selectedJobTitleId}`"
-                :resource-id="selectedJobTitleId"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div
-          v-if="
-            hasUpdatePermissions ||
-            contract.startDate ||
-            contract.endDate ||
-            contract.oldAttachment
-          "
-          class="emp-view-card"
-        >
-          <div class="emp-card-head">
-            <div class="emp-card-head-left">
-              <span class="emp-card-icon --emerald">
-                <oxd-icon name="file-earmark-check" />
-              </span>
-              <div>
-                <h6 class="emp-view-card-title">Employment Contract</h6>
-                <p class="emp-view-card-sub">Contract validity duration</p>
-              </div>
-            </div>
-          </div>
-          <div class="emp-view-grid">
-            <div class="emp-view-item">
-              <span class="emp-view-label">
-                {{ $t('pim.contract_start_date') }}
-              </span>
-              <span
-                class="emp-view-value"
-                :class="{'--muted': !contract.startDate}"
-              >
-                {{ contract.startDate || '—' }}
-              </span>
-            </div>
-            <div class="emp-view-item">
-              <span class="emp-view-label">
-                {{ $t('pim.contract_end_date') }}
-              </span>
-              <span
-                class="emp-view-value"
-                :class="{'--muted': !contract.endDate}"
-              >
-                {{ contract.endDate || '—' }}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div v-else class="emp-edit-card">
-        <div class="emp-card-head">
-          <div class="emp-card-head-left">
-            <span class="emp-card-icon --indigo">
-              <oxd-icon name="pencil-fill" />
-            </span>
-            <div>
-              <h6 class="emp-view-card-title">Edit Job Details</h6>
-              <p class="emp-view-card-sub">
-                Assign job title, joined date, location, and contract
-              </p>
-            </div>
-          </div>
-        </div>
-        <oxd-form :loading="isLoading" @submit-valid="onSave">
-          <oxd-form-row>
-            <oxd-grid :cols="3" class="orangehrm-full-width-grid">
-              <oxd-grid-item>
-                <date-input
-                  v-model="job.joinedDate"
-                  :label="$t('general.joined_date')"
-                  :rules="rules.joinedDate"
-                  :disabled="!hasUpdatePermissions"
-                />
-              </oxd-grid-item>
-              <oxd-grid-item>
-                <oxd-input-field
-                  v-model="job.jobTitleId"
-                  type="select"
-                  :label="$t('general.job_title')"
-                  :options="normalizedJobTitles"
-                  :disabled="!hasUpdatePermissions"
-                />
-              </oxd-grid-item>
-              <oxd-grid-item>
-                <job-spec-download
-                  :key="`jobspec-${selectedJobTitleId}`"
-                  :resource-id="selectedJobTitleId"
-                />
-              </oxd-grid-item>
-              <oxd-grid-item>
-                <oxd-input-field
-                  v-model="job.jobCategoryId"
-                  type="select"
-                  :label="$t('general.job_category')"
-                  :options="jobCategories"
-                  :disabled="!hasUpdatePermissions"
-                />
-              </oxd-grid-item>
-              <oxd-grid-item>
-                <oxd-input-field
-                  v-model="job.locationId"
-                  type="select"
-                  :label="$t('general.location')"
-                  :options="locations"
-                  :disabled="!hasUpdatePermissions"
-                />
-              </oxd-grid-item>
-              <oxd-grid-item>
-                <oxd-input-field
-                  v-model="job.empStatusId"
-                  type="select"
-                  :label="$t('general.employment_status')"
-                  :options="employmentStatuses"
-                  :disabled="!hasUpdatePermissions"
-                />
-              </oxd-grid-item>
-            </oxd-grid>
-          </oxd-form-row>
-          <template v-if="hasUpdatePermissions">
-            <oxd-divider />
-
-            <oxd-form-row class="user-form-header">
-              <oxd-text class="user-form-header-text" tag="p">
-                {{ $t('pim.include_employment_contract_details') }}
-              </oxd-text>
-              <oxd-switch-input
-                v-model="showContractDetails"
-                :disabled="!hasUpdatePermissions"
-              />
+          <oxd-form :loading="isLoading" @submit-valid="onSave">
+            <oxd-form-row>
+              <oxd-grid :cols="2" class="orangehrm-full-width-grid">
+                <oxd-grid-item>
+                  <date-input
+                    v-model="job.joinedDate"
+                    label="Date of Joining (DOJ)"
+                    :rules="rules.joinedDate"
+                    :disabled="!hasUpdatePermissions"
+                  />
+                </oxd-grid-item>
+                <oxd-grid-item>
+                  <oxd-input-field
+                    v-model="job.jobTitleId"
+                    type="select"
+                    :label="$t('general.job_title')"
+                    :options="normalizedJobTitles"
+                    :disabled="!hasUpdatePermissions"
+                  />
+                </oxd-grid-item>
+                <oxd-grid-item>
+                  <oxd-input-field
+                    v-model="job.locationId"
+                    type="select"
+                    :label="$t('general.location')"
+                    :options="locations"
+                    :disabled="!hasUpdatePermissions"
+                  />
+                </oxd-grid-item>
+                <oxd-grid-item>
+                  <oxd-input-field
+                    v-model="job.empStatusId"
+                    type="select"
+                    :label="$t('general.employment_status')"
+                    :options="employmentStatuses"
+                    :disabled="!hasUpdatePermissions"
+                  />
+                </oxd-grid-item>
+              </oxd-grid>
             </oxd-form-row>
+            <template v-if="hasUpdatePermissions">
+              <oxd-divider />
 
-            <template v-if="showContractDetails">
-              <oxd-form-row>
-                <oxd-grid :cols="3" class="orangehrm-full-width-grid">
-                  <oxd-grid-item>
-                    <date-input
-                      v-model="contract.startDate"
-                      :label="$t('pim.contract_start_date')"
-                      :rules="rules.startDate"
-                      :disabled="!hasUpdatePermissions"
-                    />
-                  </oxd-grid-item>
+              <oxd-form-row class="user-form-header">
+                <oxd-text class="user-form-header-text" tag="p">
+                  {{ $t('pim.include_employment_contract_details') }}
+                </oxd-text>
+                <oxd-switch-input
+                  v-model="showContractDetails"
+                  :disabled="!hasUpdatePermissions"
+                />
+              </oxd-form-row>
 
-                  <oxd-grid-item>
-                    <date-input
-                      v-model="contract.endDate"
-                      :label="$t('pim.contract_end_date')"
-                      :rules="rules.endDate"
-                      :disabled="!hasUpdatePermissions"
-                    />
-                  </oxd-grid-item>
-                </oxd-grid>
-              </oxd-form-row>
-              <oxd-form-row>
-                <oxd-grid :cols="2" class="orangehrm-full-width-grid">
-                  <oxd-grid-item>
-                    <file-upload-input
-                      v-model:newFile="contract.newAttachment"
-                      v-model:method="contract.method"
-                      :label="$t('pim.contract_details')"
-                      :button-label="$t('general.browse')"
-                      :file="contract.oldAttachment"
-                      :rules="rules.contractAttachment"
-                      :url="`pim/viewAttachment/empNumber/${empNumber}/attachId`"
-                      :hint="
-                        $t('general.accepts_up_to_n_mb', {
-                          count: formattedFileSize,
-                        })
-                      "
-                      :disabled="!hasUpdatePermissions"
-                    />
-                  </oxd-grid-item>
-                </oxd-grid>
-              </oxd-form-row>
+              <template v-if="showContractDetails">
+                <oxd-form-row>
+                  <oxd-grid :cols="3" class="orangehrm-full-width-grid">
+                    <oxd-grid-item>
+                      <date-input
+                        v-model="contract.startDate"
+                        :label="$t('pim.contract_start_date')"
+                        :rules="rules.startDate"
+                        :disabled="!hasUpdatePermissions"
+                      />
+                    </oxd-grid-item>
+
+                    <oxd-grid-item>
+                      <date-input
+                        v-model="contract.endDate"
+                        :label="$t('pim.contract_end_date')"
+                        :rules="rules.endDate"
+                        :disabled="!hasUpdatePermissions"
+                      />
+                    </oxd-grid-item>
+                  </oxd-grid>
+                </oxd-form-row>
+                <oxd-form-row>
+                  <oxd-grid :cols="2" class="orangehrm-full-width-grid">
+                    <oxd-grid-item>
+                      <file-upload-input
+                        v-model:newFile="contract.newAttachment"
+                        v-model:method="contract.method"
+                        :label="$t('pim.contract_details')"
+                        :button-label="$t('general.browse')"
+                        :file="contract.oldAttachment"
+                        :rules="rules.contractAttachment"
+                        :url="`pim/viewAttachment/empNumber/${empNumber}/attachId`"
+                        :hint="
+                          $t('general.accepts_up_to_n_mb', {
+                            count: formattedFileSize,
+                          })
+                        "
+                        :disabled="!hasUpdatePermissions"
+                      />
+                    </oxd-grid-item>
+                  </oxd-grid>
+                </oxd-form-row>
+              </template>
             </template>
-          </template>
 
-          <template v-if="hasUpdatePermissions">
-            <oxd-divider />
-            <oxd-form-actions>
-              <oxd-button
-                display-type="ghost"
-                :label="$t('general.cancel')"
-                @click="setEditMode(false)"
-              />
-              <submit-button />
-            </oxd-form-actions>
-          </template>
-        </oxd-form>
+            <template v-if="hasUpdatePermissions">
+              <oxd-divider />
+              <oxd-form-actions>
+                <oxd-button
+                  display-type="ghost"
+                  :label="$t('general.cancel')"
+                  @click="setEditMode(false)"
+                />
+                <submit-button />
+              </oxd-form-actions>
+            </template>
+          </oxd-form>
+        </div>
+
+        <employee-user-role-card
+          v-if="canManageUserRoles"
+          :emp-number="empNumber"
+          :user-roles="userRoles"
+          :role-details="roleDetails"
+          :permission-tree="permissionTree"
+          :is-password-required="isPasswordRequired"
+        />
       </div>
     </div>
 
@@ -339,9 +321,10 @@
 
 <script>
 import {APIService} from '@ohrm/core/util/services/api.service';
+import {navigate} from '@ohrm/core/util/helper/navigation';
 import FileUploadInput from '@/core/components/inputs/FileUploadInput';
 import EditEmployeeLayout from '@/orangehrmPimPlugin/components/EditEmployeeLayout';
-import JobSpecDownload from '@/orangehrmPimPlugin/components/JobSpecDownload';
+import EmployeeUserRoleCard from '@/orangehrmPimPlugin/components/EmployeeUserRoleCard.vue';
 import ProfileActionHeader from '@/orangehrmPimPlugin/components/ProfileActionHeader';
 import TerminateModal from '@/orangehrmPimPlugin/components/TerminateModal';
 import useEmployeeEditMode from '@/orangehrmPimPlugin/util/composable/useEmployeeEditMode';
@@ -379,7 +362,7 @@ export default {
     'oxd-icon': OxdIcon,
     'edit-employee-layout': EditEmployeeLayout,
     'oxd-switch-input': OxdSwitchInput,
-    'job-spec-download': JobSpecDownload,
+    'employee-user-role-card': EmployeeUserRoleCard,
     'file-upload-input': FileUploadInput,
     'profile-action-header': ProfileActionHeader,
     'terminate-modal': TerminateModal,
@@ -421,6 +404,26 @@ export default {
     maxFileSize: {
       type: Number,
       required: true,
+    },
+    canManageUserRoles: {
+      type: Boolean,
+      default: false,
+    },
+    userRoles: {
+      type: Array,
+      default: () => [],
+    },
+    roleDetails: {
+      type: Array,
+      default: () => [],
+    },
+    permissionTree: {
+      type: Array,
+      default: () => [],
+    },
+    isPasswordRequired: {
+      type: Boolean,
+      default: true,
     },
   },
 
@@ -572,7 +575,7 @@ export default {
         })
         .then(() => {
           this.isLoading = false;
-          this.setEditMode(false);
+          navigate('/pim/viewEmployeeList');
         });
     },
 

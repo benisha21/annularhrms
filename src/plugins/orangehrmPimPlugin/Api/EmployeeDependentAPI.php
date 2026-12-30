@@ -362,6 +362,9 @@ class EmployeeDependentAPI extends Endpoint implements CrudEndpoint
         $empDependent->setDateOfBirth(
             $this->getRequestParams()->getDateTimeOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_DATE_OF_BIRTH)
         );
+        $empDependent->setGender(
+            $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, 'gender')
+        );
 
         return $this->getEmployeeDependentService()->saveEmployeeDependent($empDependent);
     }
@@ -379,7 +382,11 @@ class EmployeeDependentAPI extends Endpoint implements CrudEndpoint
             ),
             new ParamRule(
                 self::PARAMETER_RELATIONSHIP_TYPE,
-                new Rule(Rules::IN, [[EmpDependent::RELATIONSHIP_TYPE_CHILD, EmpDependent::RELATIONSHIP_TYPE_OTHER]]),
+                new Rule(Rules::IN, [[
+                    EmpDependent::RELATIONSHIP_TYPE_SPOUSE,
+                    EmpDependent::RELATIONSHIP_TYPE_CHILD,
+                    EmpDependent::RELATIONSHIP_TYPE_OTHER,
+                ]]),
             ),
             $this->getValidationDecorator()->notRequiredParamRule(
                 new ParamRule(
@@ -394,6 +401,14 @@ class EmployeeDependentAPI extends Endpoint implements CrudEndpoint
                     self::PARAMETER_DATE_OF_BIRTH,
                     new Rule(Rules::API_DATE),
                 )
+            ),
+            $this->getValidationDecorator()->notRequiredParamRule(
+                new ParamRule(
+                    'gender',
+                    new Rule(Rules::STRING_TYPE),
+                    new Rule(Rules::LENGTH, [null, 20]),
+                ),
+                true
             ),
         ];
     }

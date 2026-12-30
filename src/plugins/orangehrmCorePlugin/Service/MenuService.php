@@ -229,7 +229,15 @@ class MenuService
         $normalizedSidePanelMenuItems = [];
         $selectedSidePanelMenuId = null;
 
+        $isAdmin = $this->isAdminUser();
         foreach ($detailedSidePanelMenuItems as $detailedSidePanelMenuItem) {
+            if (
+                $isAdmin &&
+                $detailedSidePanelMenuItem->getModule() === 'pim' &&
+                $detailedSidePanelMenuItem->getScreen() === 'viewMyDetails'
+            ) {
+                continue;
+            }
             $active = false;
             if (is_null($selectedSidePanelMenuId) && $active = $this->isActiveSidePanelMenuItem(
                 $detailedSidePanelMenuItem,
@@ -238,7 +246,14 @@ class MenuService
             )) {
                 $selectedSidePanelMenuId = $detailedSidePanelMenuItem->getId();
             }
-            $normalizedSidePanelMenuItems[] = $this->normalizeMenuItem($detailedSidePanelMenuItem, $baseUrl, $active);
+            $normalizedSide = $this->normalizeMenuItem($detailedSidePanelMenuItem, $baseUrl, $active);
+            $normalizedSide['subItems'] = $this->collectSearchableSubItems(
+                $detailedSidePanelMenuItem->getId(),
+                $baseUrl,
+                $configuratorMenuItems,
+                $currentModuleAndScreen
+            );
+            $normalizedSidePanelMenuItems[] = $normalizedSide;
         }
 
         $hideTopMenuForEmployeeProfile = $screen instanceof Screen
@@ -330,9 +345,21 @@ class MenuService
         if (!empty($detailedMenuItem->getScreen()) && !empty($detailedMenuItem->getModule())) {
             $url = $baseUrl . '/' . $detailedMenuItem->getModule() . '/' . $detailedMenuItem->getScreen();
         }
+        $menuTitle = $detailedMenuItem->getMenuTitle();
+        $displayTitle = $this->getI18NHelper()->transBySource($menuTitle);
+        if ($detailedMenuItem->getModule() === 'admin' && $detailedMenuItem->getScreen() === 'viewAdminModule') {
+            $displayTitle = 'Admin & Config';
+        } elseif ($detailedMenuItem->getModule() === 'time' && $detailedMenuItem->getScreen() === 'viewTimeModule') {
+            $displayTitle = 'Time sheet';
+        } elseif ($detailedMenuItem->getModule() === 'leave' && $detailedMenuItem->getScreen() === 'viewLeaveBalanceReport') {
+            $displayTitle = 'Leave Dashboard';
+        } elseif ($detailedMenuItem->getModule() === 'time' && $detailedMenuItem->getScreen() === 'viewEmployeeTimesheet') {
+            $displayTitle = 'Master List';
+        }
+
         $menuItem = [
             'id' => $detailedMenuItem->getId(),
-            'name' => $this->getI18NHelper()->transBySource($detailedMenuItem->getMenuTitle()),
+            'name' => $displayTitle,
             'url' => $url,
         ];
 
@@ -352,6 +379,34 @@ class MenuService
         'viewMyLeaveList',
         'viewMyLeaveEntitlements',
         'viewMyLeaveBalanceReport',
+        'viewLeaveList',
+    ];
+
+    private const REMOVED_ADMIN_SCREENS = [
+        'viewSystemUsers',
+        'viewPayGrades',
+        'jobCategory',
+        'workShift',
+    ];
+
+    private const ADMIN_HIDDEN_QUALIFICATION_SCREENS = [
+        'viewSkills',
+        'viewEducation',
+        'viewLicenses',
+        'viewLanguages',
+        'membership',
+    ];
+
+    private const ADMIN_HIDDEN_TIME_SCREENS = [
+        'viewMyTimesheet',
+        'displayEmployeeReportCriteria',
+        'displayAttendanceSummaryReportCriteria',
+    ];
+
+    private const ADMIN_HIDDEN_ATTENDANCE_SCREENS = [
+        'viewMyAttendanceRecord',
+        'punchIn',
+        'viewAttendanceRecord',
     ];
 
     /**
@@ -368,6 +423,47 @@ class MenuService
     }
 
     /**
+     * @return array<int, array{name: string, url: string}>
+     */
+    private function collectSearchableSubItems(
+        int $sidePanelMenuItemId,
+        string $baseUrl,
+        array $configuratorMenuItems,
+        ModuleScreen $currentModuleAndScreen
+    ): array {
+        $items = [];
+        $topMenuItems = $this->getTopMenuItemsAlongWithCache($sidePanelMenuItemId);
+        foreach ($topMenuItems as $topMenuItem) {
+            $normalized = $this->normalizeTopMenuItem(
+                $topMenuItem,
+                $baseUrl,
+                $configuratorMenuItems,
+                $currentModuleAndScreen
+            );
+            if ($normalized === null) {
+                continue;
+            }
+            if (!empty($normalized['url']) && $normalized['url'] !== '#') {
+                $items[] = [
+                    'name' => $normalized['name'],
+                    'url' => $normalized['url'],
+                ];
+            }
+            if (!empty($normalized['children']) && is_array($normalized['children'])) {
+                foreach ($normalized['children'] as $child) {
+                    if (!empty($child['url']) && $child['url'] !== '#') {
+                        $items[] = [
+                            'name' => $child['name'],
+                            'url' => $child['url'],
+                        ];
+                    }
+                }
+            }
+        }
+        return $items;
+    }
+
+    /**
      * @param DetailedMenuItem $detailedMenuItem
      * @param string $baseUrl
      * @param array<int, MenuItem> $configuratorMenuItems
@@ -381,24 +477,46 @@ class MenuService
         ?ModuleScreen $currentModuleAndScreen = null,
         bool $leaf = false
     ): ?array {
+        $module = $detailedMenuItem->getModule();
+        $screen = $detailedMenuItem->getScreen();
         if (
-            $detailedMenuItem->getModule() === 'admin' &&
-            $detailedMenuItem->getScreen() === 'viewPayGrades'
+            $module === 'admin' &&
+            in_array($screen, self::REMOVED_ADMIN_SCREENS, true)
         ) {
             return null;
         }
         if (
-            $detailedMenuItem->getModule() === 'leave' &&
-            $detailedMenuItem->getScreen() === 'viewMyLeaveList'
+            $module === 'leave' &&
+            $screen === 'viewMyLeaveList'
         ) {
             return null;
         }
-        if (
-            $this->isAdminUser() &&
-            $detailedMenuItem->getModule() === 'leave' &&
-            in_array($detailedMenuItem->getScreen(), self::ADMIN_HIDDEN_LEAVE_SCREENS, true)
-        ) {
-            return null;
+        if ($this->isAdminUser()) {
+            if (
+                $module === 'admin' &&
+                (in_array($screen, self::ADMIN_HIDDEN_QUALIFICATION_SCREENS, true) ||
+                    $detailedMenuItem->getMenuTitle() === 'Qualifications')
+            ) {
+                return null;
+            }
+            if (
+                $module === 'leave' &&
+                in_array($screen, self::ADMIN_HIDDEN_LEAVE_SCREENS, true)
+            ) {
+                return null;
+            }
+            if (
+                $module === 'time' &&
+                in_array($screen, self::ADMIN_HIDDEN_TIME_SCREENS, true)
+            ) {
+                return null;
+            }
+            if (
+                $module === 'attendance' &&
+                in_array($screen, self::ADMIN_HIDDEN_ATTENDANCE_SCREENS, true)
+            ) {
+                return null;
+            }
         }
         $active = $this->isActiveTopMenuItem($detailedMenuItem, $currentModuleAndScreen, $configuratorMenuItems);
         $menuItem = $this->normalizeMenuItem($detailedMenuItem, $baseUrl, $active);

@@ -149,6 +149,25 @@
             </button>
           </div>
 
+          <select
+            class="emp-quick-sort-select"
+            :value="quickSortValue"
+            aria-label="Quick Sort"
+            @change="onQuickSortChange($event.target.value)"
+          >
+            <option value="employee.firstName:ASC">Sort: Name (A–Z)</option>
+            <option value="employee.firstName:DESC">Sort: Name (Z–A)</option>
+            <option value="employee.employeeId:ASC">Sort: ID (ASC)</option>
+            <option value="employee.employeeId:DESC">Sort: ID (DESC)</option>
+            <option value="jobTitle.jobTitleName:ASC">
+              Sort: Job Title (A–Z)
+            </option>
+            <option value="empStatus.name:ASC">Sort: Status (A–Z)</option>
+            <option value="supervisor.firstName:ASC">
+              Sort: Manager (A–Z)
+            </option>
+          </select>
+
           <div class="emp-view-tabs" role="group" aria-label="View layout">
             <button
               type="button"
@@ -345,6 +364,7 @@
                   {{ sortIndicator('supervisor.firstName') }}
                 </span>
               </th>
+              <th>Login &amp; Role</th>
               <th class="emp-th-actions">Actions</th>
             </tr>
           </thead>
@@ -411,6 +431,16 @@
                   <span class="emp-mgr-name">{{ row.supervisor }}</span>
                 </span>
                 <span v-else class="emp-cell-unassigned">No manager</span>
+              </td>
+              <td class="emp-td-user">
+                <div v-if="row.username" class="emp-job-stack">
+                  <span class="emp-cell-title">{{ row.username }}</span>
+                  <span v-if="row.userRole" class="emp-cell-sub">
+                    {{ row.userRole }}
+                    <template v-if="row.userDisabled"> (Disabled)</template>
+                  </span>
+                </div>
+                <span v-else class="emp-cell-unassigned">No login</span>
               </td>
               <td class="emp-td-actions" @click.stop>
                 <div class="emp-row-actions">
@@ -516,6 +546,16 @@
                   {{ row.supervisor }}
                 </span>
                 <span v-else class="emp-cell-unassigned">No manager</span>
+              </div>
+              <div class="emp-card-meta-row">
+                <span class="emp-card-meta-label">Login / Role</span>
+                <span v-if="row.username" class="emp-card-meta-val">
+                  {{ row.username }}
+                  <template v-if="row.userRole">
+                    ({{ row.userRole }})
+                  </template>
+                </span>
+                <span v-else class="emp-cell-unassigned">No login</span>
               </div>
             </div>
 
@@ -651,6 +691,9 @@ export default {
                 .map((s) => `${s.firstName} ${s.lastName}`)
                 .join(', ')
             : '',
+          username: item.userAccount?.username || '',
+          userRole: item.userAccount?.userRole?.displayName || '',
+          userDisabled: item.userAccount ? !item.userAccount.status : false,
           isSelectable: selectable === -1,
         };
       });
@@ -790,6 +833,14 @@ export default {
     };
   },
 
+  computed: {
+    quickSortValue() {
+      const f = this.sortField || 'employee.firstName';
+      const o = this.sortOrder || 'ASC';
+      return `${f}:${o}`;
+    },
+  },
+
   methods: {
     setViewMode(mode) {
       this.viewMode = mode;
@@ -807,9 +858,22 @@ export default {
     toggleSort(field) {
       const current = this.sortDefinition[field] || 'DEFAULT';
       const next = current === 'ASC' ? 'DESC' : 'ASC';
+      const updated = {};
       Object.keys(this.sortDefinition).forEach((key) => {
-        this.sortDefinition[key] = key === field ? next : 'DEFAULT';
+        updated[key] = key === field ? next : 'DEFAULT';
       });
+      updated[field] = next;
+      this.sortDefinition = updated;
+    },
+    onQuickSortChange(val) {
+      const [field, order] = String(val || '').split(':');
+      if (!field || !order) return;
+      const updated = {};
+      Object.keys(this.sortDefinition).forEach((key) => {
+        updated[key] = key === field ? order : 'DEFAULT';
+      });
+      updated[field] = order;
+      this.sortDefinition = updated;
     },
     sortIndicator(field) {
       const dir = this.sortDefinition[field];
@@ -1865,5 +1929,22 @@ export default {
 ::v-deep(.emp-footer-pager .oxd-pagination-page-item--page.--selected) {
   background-color: #0284c7;
   color: #ffffff;
+}
+
+.emp-quick-sort-select {
+  height: 36px;
+  padding: 0 0.7rem;
+  border-radius: 9px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:focus {
+    outline: none;
+    border-color: #0284c7;
+  }
 }
 </style>

@@ -36,10 +36,14 @@
           type="button"
           class="dash-action-btn"
           @click="
-            goTo(isAdminMonitor ? '/leave/viewLeaveList' : '/leave/applyLeave')
+            goTo(
+              isAdminMonitor
+                ? '/leave/viewLeaveBalanceReport'
+                : '/leave/applyLeave',
+            )
           "
         >
-          {{ isAdminMonitor ? 'Leave List' : 'Apply Leave' }}
+          {{ isAdminMonitor ? 'Leave Dashboard' : 'Apply Leave' }}
         </button>
         <button
           v-if="isAdminMonitor || canAccessPunch"
@@ -48,12 +52,12 @@
           @click="
             goTo(
               isAdminMonitor
-                ? '/attendance/viewAttendanceRecord'
+                ? '/time/viewEmployeeTimesheet'
                 : '/attendance/punchIn',
             )
           "
         >
-          {{ isAdminMonitor ? 'Attendance' : 'Punch In / Out' }}
+          {{ isAdminMonitor ? 'Time sheet' : 'Punch In / Out' }}
         </button>
         <button
           v-if="isAdminMonitor || canAccessDocuments"
@@ -79,7 +83,7 @@
           class="dash-action-btn"
           @click="goTo(adminDefaultPath)"
         >
-          Admin
+          Admin &amp; Config
         </button>
         <button
           v-if="!isAdminMonitor && canAccessPim"
@@ -119,10 +123,10 @@
         @click="
           goTo(
             isAdminMonitor
-              ? '/leave/viewLeaveList'
+              ? '/leave/viewLeaveBalanceReport'
               : empSummary.teamLeavesPending > 0
               ? '/leave/viewLeaveList'
-              : '/leave/viewMyLeaveList',
+              : '/leave/myLeaveList',
           )
         "
       >

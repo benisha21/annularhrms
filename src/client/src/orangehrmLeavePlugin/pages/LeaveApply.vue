@@ -267,7 +267,11 @@ import {
   endDateShouldBeAfterStartDate,
 } from '@/core/util/validation/rules';
 import {yearRange} from '@ohrm/core/util/helper/year-range';
-import {diffInDays} from '@ohrm/core/util/helper/datefns';
+import {
+  diffInDays,
+  freshDate,
+  formatDate,
+} from '@ohrm/core/util/helper/datefns';
 import {APIService} from '@ohrm/core/util/services/api.service';
 import LeaveDurationInput from '@/orangehrmLeavePlugin/components/LeaveDurationInput';
 import LeaveBalance from '@/orangehrmLeavePlugin/components/LeaveBalance';
@@ -279,23 +283,26 @@ import useLeaveValidators from '@/orangehrmLeavePlugin/util/composable/useLeaveV
 import useForm from '@ohrm/core/util/composable/useForm';
 import useDateFormat from '@/core/util/composable/useDateFormat';
 
-const createLeaveModel = () => ({
-  type: null,
-  fromDate: null,
-  toDate: null,
-  comment: '',
-  partialOptions: null,
-  duration: {
+const createLeaveModel = () => {
+  const today = formatDate(freshDate(), 'yyyy-MM-dd');
+  return {
     type: null,
-    fromTime: null,
-    toTime: null,
-  },
-  endDuration: {
-    type: null,
-    fromTime: null,
-    toTime: null,
-  },
-});
+    fromDate: today,
+    toDate: today,
+    comment: '',
+    partialOptions: null,
+    duration: {
+      type: null,
+      fromTime: null,
+      toTime: null,
+    },
+    endDuration: {
+      type: null,
+      fromTime: null,
+      toTime: null,
+    },
+  };
+};
 
 export default {
   name: 'LeaveApply',

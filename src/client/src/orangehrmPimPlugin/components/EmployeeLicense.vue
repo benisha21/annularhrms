@@ -33,7 +33,7 @@
     ></edit-license>
     <div class="orangehrm-horizontal-padding orangehrm-vertical-padding">
       <profile-action-header @click="onClickAdd">
-        {{ $t('pim.license') }}
+        Certifications
       </profile-action-header>
     </div>
     <table-header
@@ -148,7 +148,7 @@ export default {
         {
           name: 'type',
           slot: 'title',
-          title: this.$t('pim.license_type'),
+          title: 'Certification Type',
           style: {flex: 1},
         },
         {

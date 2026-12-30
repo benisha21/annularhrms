@@ -19,9 +19,9 @@
 
 <template>
   <div class="orangehrm-horizontal-padding orangehrm-top-padding">
-    <oxd-text tag="h6" class="orangehrm-main-title">{{
-      $t('general.add_license')
-    }}</oxd-text>
+    <oxd-text tag="h6" class="orangehrm-main-title">
+      Add Certification
+    </oxd-text>
     <oxd-divider />
     <oxd-form :loading="isLoading" @submit-valid="onSave">
       <oxd-form-row>
@@ -29,7 +29,7 @@
           <oxd-grid-item>
             <qualification-dropdown
               v-model="license.licenseId"
-              :label="$t('pim.license_type')"
+              label="Certification Type"
               :rules="rules.licenseId"
               :api="api"
               required
@@ -38,7 +38,7 @@
           <oxd-grid-item>
             <oxd-input-field
               v-model="license.licenseNo"
-              :label="$t('pim.license_number')"
+              label="Certification Number"
               :rules="rules.licenseNo"
             />
           </oxd-grid-item>
