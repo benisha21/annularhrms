@@ -337,8 +337,21 @@ const getStandardTimezone = (timezoneOffset: number) => {
  * @property {string} label - timezone's english formatted label
  * @property {number} offset - timezone's offset in hours
  */
+const LEGACY_TIMEZONE_ALIASES: Record<string, string> = {
+  'Asia/Calcutta': 'Asia/Kolkata',
+  'Asia/Rangoon': 'Asia/Yangon',
+  'Asia/Saigon': 'Asia/Ho_Chi_Minh',
+  'Asia/Katmandu': 'Asia/Kathmandu',
+  'Asia/Dacca': 'Asia/Dhaka',
+  'Europe/Kiev': 'Europe/Kyiv',
+  'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
+};
+
 const guessTimezone = () => {
   let timezoneName = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (timezoneName && LEGACY_TIMEZONE_ALIASES[timezoneName]) {
+    timezoneName = LEGACY_TIMEZONE_ALIASES[timezoneName];
+  }
   // getTimezoneOffset return difference in minutes between UTC and client
   // offset is positive if the local timezone is behind UTC and negative if it is ahead
   const timezoneOffset = (new Date().getTimezoneOffset() / 60) * -1;

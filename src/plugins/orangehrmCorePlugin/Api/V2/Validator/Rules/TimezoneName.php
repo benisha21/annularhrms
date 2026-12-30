@@ -24,6 +24,24 @@ use Exception;
 
 class TimezoneName extends AbstractRule
 {
+    public const LEGACY_ALIASES = [
+        'Asia/Calcutta' => 'Asia/Kolkata',
+        'Asia/Rangoon' => 'Asia/Yangon',
+        'Asia/Saigon' => 'Asia/Ho_Chi_Minh',
+        'Asia/Katmandu' => 'Asia/Kathmandu',
+        'Asia/Dacca' => 'Asia/Dhaka',
+        'Europe/Kiev' => 'Europe/Kyiv',
+        'America/Buenos_Aires' => 'America/Argentina/Buenos_Aires',
+    ];
+
+    /**
+     * Map legacy IANA timezone names (e.g. Asia/Calcutta from browsers) to canonical names.
+     */
+    public static function normalizeTimezoneName(string $timezoneName): string
+    {
+        return self::LEGACY_ALIASES[$timezoneName] ?? $timezoneName;
+    }
+
     /**
      * @inheritDoc
      */
@@ -42,7 +60,7 @@ class TimezoneName extends AbstractRule
     private function isValidTimezone(string $timezoneName): bool
     {
         try {
-            new DateTimeZone($timezoneName);
+            new DateTimeZone(self::normalizeTimezoneName($timezoneName));
             return true;
         } catch (Exception $e) {
             return false;

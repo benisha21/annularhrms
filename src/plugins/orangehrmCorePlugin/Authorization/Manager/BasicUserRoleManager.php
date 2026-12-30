@@ -938,9 +938,12 @@ class BasicUserRoleManager extends AbstractUserRoleManager
                 'leave_report_employee_leave_entitlements_and_usage' => [true, false, false, false],
                 'leave_report_leave_type_leave_entitlements_and_usage' => [true, false, false, false],
             ];
-            if (isset($supervisorDataGroups[$dataGroupName])) {
-                [$r, $c, $u, $d] = $supervisorDataGroups[$dataGroupName];
-                $resourcePermission = $resourcePermission->orWith(new ResourcePermission($r, $c, $u, $d));
+            $dataGroupNames = is_array($dataGroupName) ? $dataGroupName : [$dataGroupName];
+            foreach ($dataGroupNames as $dgName) {
+                if (is_string($dgName) && isset($supervisorDataGroups[$dgName])) {
+                    [$r, $c, $u, $d] = $supervisorDataGroups[$dgName];
+                    $resourcePermission = $resourcePermission->orWith(new ResourcePermission($r, $c, $u, $d));
+                }
             }
         }
 
