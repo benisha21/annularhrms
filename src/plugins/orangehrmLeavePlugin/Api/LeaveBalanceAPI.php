@@ -201,6 +201,10 @@ class LeaveBalanceAPI extends Endpoint implements ResourceEndpoint
         $startDate = $this->getFromDateParam();
         $endDate = $this->getToDateParam();
 
+        if (is_null($this->getLeavePeriodService()->getCurrentLeavePeriod())) {
+            throw $this->getBadRequestException('Leave period is not defined. Please configure the leave period first.');
+        }
+
         $leaveByPeriods = [];
         if ($startDate instanceof DateTime & $endDate instanceof DateTime) {
             $leaveByPeriods = $this->getLeaveBreakdownForAppliedDateRange($empNumber, $leaveTypeId, $startDate);
@@ -218,10 +222,17 @@ class LeaveBalanceAPI extends Endpoint implements ResourceEndpoint
             );
 
             if (is_null($startDate) && is_null($endDate) && $balance->getEntitled() == 0.0) {
-                $currentPeriodStart = $this->getLeavePeriodService()->getCurrentLeavePeriod()->getStartDate();
-                $balance = $this->getLeaveEntitlementService()
-                    ->getLeaveEntitlementDao()
-                    ->getAggregateLeaveBalanceFromDate($empNumber, $leaveTypeId, $currentPeriodStart, $asAtDate);
+                $currentPeriod = $this->getLeavePeriodService()->getCurrentLeavePeriod();
+                if (!is_null($currentPeriod)) {
+                    $balance = $this->getLeaveEntitlementService()
+                        ->getLeaveEntitlementDao()
+                        ->getAggregateLeaveBalanceFromDate(
+                            $empNumber,
+                            $leaveTypeId,
+                            $currentPeriod->getStartDate(),
+                            $asAtDate
+                        );
+                }
             }
 
             $result = [

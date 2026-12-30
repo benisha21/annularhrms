@@ -93,13 +93,21 @@ class EligibleLeaveTypeAPI extends Endpoint implements CollectionEndpoint
             self::PARAMETER_INCLUDE_ALLOCATED,
             false
         );
+        $currentPeriod = $this->getLeavePeriodService()->getCurrentLeavePeriod();
+        if (is_null($currentPeriod)) {
+            // Leave cannot be applied until the leave period is configured
+            return new EndpointCollectionResult(
+                LeaveTypeModel::class,
+                [],
+                new ParameterBag([CommonParams::PARAMETER_TOTAL => 0])
+            );
+        }
         $leaveTypes = $this->getLeaveTypeService()->getEligibleLeaveTypesByEmpNumber($empNumber, $includeAllocated);
 
         // Also include leave types with monthly/custom-period entitlements active in current/upcoming period
-        $currentPeriodStart = $this->getLeavePeriodService()->getCurrentLeavePeriod()->getStartDate();
         $availableIds = $this->getLeaveEntitlementService()
             ->getLeaveEntitlementDao()
-            ->getAvailableLeaveTypeIdsForEmployeeFromDate($empNumber, $currentPeriodStart);
+            ->getAvailableLeaveTypeIdsForEmployeeFromDate($empNumber, $currentPeriod->getStartDate());
 
         if (!empty($availableIds)) {
             $existingIds = array_map(fn ($lt) => $lt->getId(), $leaveTypes);

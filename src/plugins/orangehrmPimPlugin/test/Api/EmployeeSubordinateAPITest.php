@@ -21,6 +21,7 @@ namespace OrangeHRM\Tests\Pim\Api;
 
 use OrangeHRM\Authentication\Auth\User;
 use OrangeHRM\Core\Api\CommonParams;
+use OrangeHRM\Core\Api\V2\Exception\BadRequestException;
 use OrangeHRM\Core\Api\V2\RequestParams;
 use OrangeHRM\Core\Authorization\Manager\BasicUserRoleManager;
 use OrangeHRM\Entity\Employee;
@@ -30,6 +31,7 @@ use OrangeHRM\Framework\Services;
 use OrangeHRM\Pim\Api\EmployeeSubordinateAPI;
 use OrangeHRM\Pim\Dao\EmployeeReportingMethodDao;
 use OrangeHRM\Pim\Service\EmployeeReportingMethodService;
+use OrangeHRM\Pim\Service\EmployeeService;
 use OrangeHRM\Pim\Service\ReportingMethodConfigurationService;
 use OrangeHRM\Tests\Util\EndpointTestCase;
 use OrangeHRM\Tests\Util\MockObject;
@@ -292,6 +294,53 @@ class EmployeeSubordinateAPITest extends EndpointTestCase
         );
     }
 
+    public function testCreateWithSelf(): void
+    {
+        /** @var MockObject&EmployeeSubordinateAPI $api */
+        $api = $this->getApiEndpointMockBuilder(
+            EmployeeSubordinateAPI::class,
+            [
+                RequestParams::PARAM_TYPE_ATTRIBUTE => [CommonParams::PARAMETER_EMP_NUMBER => 1],
+                RequestParams::PARAM_TYPE_BODY => [
+                    EmployeeSubordinateAPI::PARAMETER_REPORTING_METHOD => 1,
+                    CommonParams::PARAMETER_EMP_NUMBER => 1,
+                ],
+            ]
+        )->onlyMethods([])->getMock();
+
+        $this->expectException(BadRequestException::class);
+        $this->expectExceptionMessage('An employee cannot report to themselves.');
+        $api->create();
+    }
+
+    public function testCreateWithCircularReportingLine(): void
+    {
+        $employeeService = $this->getMockBuilder(EmployeeService::class)
+            ->onlyMethods(['getSupervisorIdListBySubordinateId'])
+            ->getMock();
+        $employeeService->expects($this->once())
+            ->method('getSupervisorIdListBySubordinateId')
+            ->with(1, true)
+            ->willReturn([2]);
+        $this->createKernelWithMockServices([Services::EMPLOYEE_SERVICE => $employeeService]);
+
+        /** @var MockObject&EmployeeSubordinateAPI $api */
+        $api = $this->getApiEndpointMockBuilder(
+            EmployeeSubordinateAPI::class,
+            [
+                RequestParams::PARAM_TYPE_ATTRIBUTE => [CommonParams::PARAMETER_EMP_NUMBER => 1],
+                RequestParams::PARAM_TYPE_BODY => [
+                    EmployeeSubordinateAPI::PARAMETER_REPORTING_METHOD => 1,
+                    CommonParams::PARAMETER_EMP_NUMBER => 2,
+                ],
+            ]
+        )->onlyMethods([])->getMock();
+
+        $this->expectException(BadRequestException::class);
+        $this->expectExceptionMessage('This would create a circular reporting line.');
+        $api->create();
+    }
+
     public function testCreate(): void
     {
         $reportingMethod = new ReportingMethod();
@@ -333,6 +382,15 @@ class EmployeeSubordinateAPITest extends EndpointTestCase
             ->method('getEmployeeReportingMethodDao')
             ->willReturn($employeeReportingMethodDao);
 
+
+        $employeeService = $this->getMockBuilder(EmployeeService::class)
+            ->onlyMethods(['getSupervisorIdListBySubordinateId'])
+            ->getMock();
+        $employeeService->expects($this->once())
+            ->method('getSupervisorIdListBySubordinateId')
+            ->with(1, true)
+            ->willReturn([]);
+        $this->createKernelWithMockServices([Services::EMPLOYEE_SERVICE => $employeeService]);
 
         /** @var MockObject&EmployeeSubordinateAPI $api */
         $api = $this->getApiEndpointMockBuilder(

@@ -264,8 +264,7 @@
             <div class="emp-bell-row-info">
               <p class="emp-bell-doc">{{ doc.title }}</p>
               <p class="emp-bell-meta">
-                {{ doc.category || 'Document' }} &middot; Pending Approve /
-                Reject
+                {{ doc.category || 'Document' }} &middot; Pending Acceptance
               </p>
             </div>
             <button type="button" class="emp-bell-act-btn">Review</button>
@@ -454,7 +453,7 @@ export default {
         if (toast) {
           toast.warn({
             title: 'Document Action Required',
-            message: `You have ${count} document(s) pending your Approve or Reject action under Documents → My Documents.`,
+            message: `You have ${count} document(s) waiting for your acceptance under Documents → My Documents.`,
           });
         }
       }

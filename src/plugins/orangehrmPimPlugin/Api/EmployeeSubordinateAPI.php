@@ -39,9 +39,12 @@ use OrangeHRM\Pim\Dto\EmployeeSupervisorSearchFilterParams;
 use OrangeHRM\Pim\Service\EmployeeReportingMethodService;
 use OrangeHRM\Core\Api\V2\ParameterBag;
 use OrangeHRM\Pim\Service\ReportingMethodConfigurationService;
+use OrangeHRM\Pim\Traits\Service\EmployeeServiceTrait;
 
 class EmployeeSubordinateAPI extends Endpoint implements CrudEndpoint
 {
+    use EmployeeServiceTrait;
+
     public const PARAMETER_REPORTING_METHOD = 'reportingMethodId';
 
     /**
@@ -196,6 +199,7 @@ class EmployeeSubordinateAPI extends Endpoint implements CrudEndpoint
     public function create(): EndpointResourceResult
     {
         $subordinate = new ReportTo();
+        $this->checkReportingLine();
         $this->setSubordinateParams($subordinate);
 
         $subordinate = $this->getEmployeeReportingMethodService()->getEmployeeReportingMethodDao()->saveEmployeeReportTo($subordinate);
@@ -457,5 +461,27 @@ class EmployeeSubordinateAPI extends Endpoint implements CrudEndpoint
     private function getSubordinateIdsRule(): ParamRule
     {
         return new ParamRule(CommonParams::PARAMETER_IDS, new Rule(Rules::ARRAY_TYPE));
+    }
+
+    /**
+     * An employee cannot report to themselves, or to someone who already reports to them
+     */
+    private function checkReportingLine(): void
+    {
+        $empNumber = $this->getRequestParams()->getInt(
+            RequestParams::PARAM_TYPE_ATTRIBUTE,
+            CommonParams::PARAMETER_EMP_NUMBER
+        );
+        $otherEmpNumber = $this->getRequestParams()->getInt(
+            RequestParams::PARAM_TYPE_BODY,
+            CommonParams::PARAMETER_EMP_NUMBER
+        );
+        if ($empNumber === $otherEmpNumber) {
+            throw $this->getBadRequestException('An employee cannot report to themselves.');
+        }
+        $managersAbove = $this->getEmployeeService()->getSupervisorIdListBySubordinateId($empNumber, true);
+        if (in_array($otherEmpNumber, array_map('intval', $managersAbove), true)) {
+            throw $this->getBadRequestException('This would create a circular reporting line.');
+        }
     }
 }

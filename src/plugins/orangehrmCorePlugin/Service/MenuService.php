@@ -159,26 +159,12 @@ class MenuService
                 $leaveReportItem = $this->getMenuDao()->getMenuItemByModuleAndScreen('leave', 'viewLeaveBalanceReport');
                 if ($leaveSideItem instanceof MenuItem && $leaveSideItem->getId() === $sidePanelMenuItemId) {
                     if ($leaveListItem instanceof MenuItem) {
-                        $hasLeaveList = false;
-                        foreach ($topMenuItems as $existingTop) {
-                            if ($existingTop->getScreen() === 'viewLeaveList' && $existingTop->getModule() === 'leave') {
-                                $hasLeaveList = true;
-                                break;
-                            }
-                        }
-                        if (!$hasLeaveList) {
+                        if (!$this->hasMenuItemForScreen($topMenuItems, 'leave', 'viewLeaveList')) {
                             $topMenuItems[] = DetailedMenuItem::createFromMenuItem($leaveListItem);
                         }
                     }
                     if ($leaveReportItem instanceof MenuItem) {
-                        $hasLeaveReport = false;
-                        foreach ($topMenuItems as $existingTop) {
-                            if ($existingTop->getScreen() === 'viewLeaveBalanceReport' && $existingTop->getModule() === 'leave') {
-                                $hasLeaveReport = true;
-                                break;
-                            }
-                        }
-                        if (!$hasLeaveReport) {
+                        if (!$this->hasMenuItemForScreen($topMenuItems, 'leave', 'viewLeaveBalanceReport')) {
                             $topMenuItems[] = DetailedMenuItem::createFromMenuItem($leaveReportItem);
                         }
                     }
@@ -193,6 +179,27 @@ class MenuService
         }
 
         return $this->getAuthUser()->getAttribute($cacheKey);
+    }
+
+    /**
+     * Looks at the given items and their sub menu items
+     *
+     * @param DetailedMenuItem[] $menuItems
+     * @param string $module
+     * @param string $screen
+     * @return bool
+     */
+    private function hasMenuItemForScreen(array $menuItems, string $module, string $screen): bool
+    {
+        foreach ($menuItems as $menuItem) {
+            if ($menuItem->getModule() === $module && $menuItem->getScreen() === $screen) {
+                return true;
+            }
+            if ($this->hasMenuItemForScreen($menuItem->getChildMenuItems(), $module, $screen)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

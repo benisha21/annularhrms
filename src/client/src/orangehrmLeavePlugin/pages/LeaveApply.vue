@@ -195,6 +195,7 @@
         :key="`apply-history-${historyRefreshKey}`"
         :leave-statuses="leaveStatuses"
         :my-leave-list="true"
+        :toast-no-records="false"
       >
         <template #default="{filters, filterItems, rules: histRules, onReset}">
           <oxd-table-filter filter-title="My Leave Application History">

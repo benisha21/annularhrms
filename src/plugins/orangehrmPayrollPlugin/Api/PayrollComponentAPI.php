@@ -106,6 +106,7 @@ class PayrollComponentAPI extends Endpoint implements CrudEndpoint
      */
     public function create(): EndpointResult
     {
+        $this->validateComponent();
         $component = new PayrollComponent();
         $this->hydrateComponent($component);
         $this->getPayrollService()->getPayrollDao()->savePayrollComponent($component);
@@ -159,6 +160,7 @@ class PayrollComponentAPI extends Endpoint implements CrudEndpoint
         if ($component === null) {
             throw $this->getRecordNotFoundException();
         }
+        $this->validateComponent($id);
         $this->hydrateComponent($component);
         $this->getPayrollService()->getPayrollDao()->savePayrollComponent($component);
         return new EndpointResourceResult(PayrollComponentModel::class, $component);
@@ -205,6 +207,23 @@ class PayrollComponentAPI extends Endpoint implements CrudEndpoint
                 new ParamRule(self::PARAMETER_IS_ACTIVE, new Rule(Rules::BOOL_TYPE))
             )
         );
+    }
+
+    /**
+     * Component names are unique and a percentage cannot be more than 100
+     */
+    private function validateComponent(?int $id = null): void
+    {
+        $calculationType = $this->getRequestParams()->getString(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_CALCULATION_TYPE);
+        $defaultValue = $this->getRequestParams()->getFloat(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_DEFAULT_VALUE);
+        if ($calculationType === PayrollComponent::CALC_PERCENTAGE && $defaultValue > 100) {
+            throw $this->getBadRequestException('Percentage should not be more than 100.');
+        }
+
+        $name = trim($this->getRequestParams()->getString(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_NAME));
+        if ($this->getPayrollService()->getPayrollDao()->isPayrollComponentNameTaken($name, $id)) {
+            throw $this->getBadRequestException('A salary component with this name already exists.');
+        }
     }
 
     private function hydrateComponent(PayrollComponent $component): void

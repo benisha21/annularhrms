@@ -416,6 +416,13 @@ class EmployeeTimesheetItemAPI extends Endpoint implements CrudEndpoint
                 ->saveAndUpdateTimesheetItemsFromRows($timesheet, $entries);
 
             $detailedTimesheet = $this->getTimesheetService()->getDetailedTimesheet($timesheet->getId());
+            foreach ($detailedTimesheet->getColumns() as $column) {
+                if ($column->getTotal() > 24 * 60 * 60) {
+                    throw $this->getBadRequestException(
+                        'Total time on ' . $column->getDate()->format('Y-m-d') . ' cannot exceed 24 hours.'
+                    );
+                }
+            }
 
             $this->commitTransaction();
             return new EndpointCollectionResult(

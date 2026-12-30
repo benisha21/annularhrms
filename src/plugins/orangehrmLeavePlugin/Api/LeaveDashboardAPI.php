@@ -57,10 +57,16 @@ class LeaveDashboardAPI extends Endpoint implements CollectionEndpoint
     public function getAll(): EndpointResult
     {
         $period = $this->getLeavePeriodService()->getCurrentLeavePeriod();
+        if (is_null($period)) {
+            throw $this->getBadRequestException('Leave period is not defined. Please configure the leave period first.');
+        }
         $fromDate = $this->getRequestParams()->getDateTimeOrNull(RequestParams::PARAM_TYPE_QUERY, 'fromDate')
             ?? $period->getStartDate();
         $toDate = $this->getRequestParams()->getDateTimeOrNull(RequestParams::PARAM_TYPE_QUERY, 'toDate')
             ?? $period->getEndDate();
+        if ($fromDate > $toDate) {
+            throw $this->getInvalidParamException(['toDate']);
+        }
         $leaveTypeIdFilter = $this->getRequestParams()->getIntOrNull(RequestParams::PARAM_TYPE_QUERY, 'leaveTypeId');
         $locationId = $this->getRequestParams()->getIntOrNull(RequestParams::PARAM_TYPE_QUERY, 'locationId');
         $jobTitleId = $this->getRequestParams()->getIntOrNull(RequestParams::PARAM_TYPE_QUERY, 'jobTitleId');

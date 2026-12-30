@@ -80,6 +80,10 @@ $card-padding: $card-padding-top-bottom $card-padding-left-right;
   }
   &-body {
     overflow-x: auto;
+    &.--editable {
+      // room for the project and activity dropdowns, which this scroll area would cut off
+      padding-bottom: 11rem;
+    }
     &-message {
       padding: $card-padding;
     }

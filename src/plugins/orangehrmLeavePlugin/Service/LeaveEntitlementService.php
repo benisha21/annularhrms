@@ -30,11 +30,13 @@ use OrangeHRM\Leave\Entitlement\EntitlementConsumptionStrategy;
 use OrangeHRM\Leave\Entitlement\FIFOEntitlementConsumptionStrategy;
 use OrangeHRM\Leave\Entitlement\LeaveBalance;
 use OrangeHRM\Leave\Traits\Service\LeaveConfigServiceTrait;
+use OrangeHRM\Leave\Traits\Service\LeavePeriodServiceTrait;
 use OrangeHRM\ORM\Exception\TransactionException;
 
 class LeaveEntitlementService
 {
     use LeaveConfigServiceTrait;
+    use LeavePeriodServiceTrait;
     use UserRoleManagerTrait;
     use DateTimeHelperTrait;
     use ClassHelperTrait;
@@ -224,7 +226,10 @@ class LeaveEntitlementService
     public function getEmployeeLeaveOverview(int $empNumber): array
     {
         $profileData = $this->getLeaveEntitlementDao()->getEmployeeProfileAndManagers($empNumber);
-        $leaveTypes = $this->getLeaveEntitlementDao()->getActiveLeaveTypes();
+        // Leave balances cannot be calculated until the leave period is configured
+        $leaveTypes = is_null($this->getLeavePeriodService()->getCurrentLeavePeriod())
+            ? []
+            : $this->getLeaveEntitlementDao()->getActiveLeaveTypes();
 
         $byType = [];
         $totals = [

@@ -106,6 +106,10 @@ export default {
   },
 
   props: {
+    toastNoRecords: {
+      type: Boolean,
+      default: true,
+    },
     myLeaveList: {
       type: Boolean,
       default: false,
@@ -305,6 +309,7 @@ export default {
     } = usePaginate(http, {
       query: serializedFilters,
       normalizer: leavelistNormalizer,
+      toastNoRecords: props.toastNoRecords,
     });
 
     const leaveBulkActions = computed(() => {

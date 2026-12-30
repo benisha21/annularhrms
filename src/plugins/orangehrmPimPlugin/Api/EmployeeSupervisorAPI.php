@@ -38,9 +38,12 @@ use OrangeHRM\Pim\Service\EmployeeReportingMethodService;
 use OrangeHRM\Core\Api\V2\ParameterBag;
 use OrangeHRM\Core\Api\V2\EndpointResourceResult;
 use OrangeHRM\Pim\Service\ReportingMethodConfigurationService;
+use OrangeHRM\Pim\Traits\Service\EmployeeServiceTrait;
 
 class EmployeeSupervisorAPI extends Endpoint implements CrudEndpoint
 {
+    use EmployeeServiceTrait;
+
     public const PARAMETER_REPORTING_METHOD = 'reportingMethodId';
 
     /**
@@ -262,6 +265,7 @@ class EmployeeSupervisorAPI extends Endpoint implements CrudEndpoint
     public function create(): EndpointResourceResult
     {
         $supervisor = new ReportTo();
+        $this->checkReportingLine();
         $this->setSupervisorParams($supervisor);
 
         $supervisor = $this->getEmployeeReportingMethodService()->getEmployeeReportingMethodDao()->saveEmployeeReportTo($supervisor);
@@ -456,5 +460,27 @@ class EmployeeSupervisorAPI extends Endpoint implements CrudEndpoint
     private function getSupervisorIdsRule(): ParamRule
     {
         return new ParamRule(CommonParams::PARAMETER_IDS, new Rule(Rules::ARRAY_TYPE));
+    }
+
+    /**
+     * An employee cannot report to themselves, or to someone who already reports to them
+     */
+    private function checkReportingLine(): void
+    {
+        $empNumber = $this->getRequestParams()->getInt(
+            RequestParams::PARAM_TYPE_ATTRIBUTE,
+            CommonParams::PARAMETER_EMP_NUMBER
+        );
+        $otherEmpNumber = $this->getRequestParams()->getInt(
+            RequestParams::PARAM_TYPE_BODY,
+            CommonParams::PARAMETER_EMP_NUMBER
+        );
+        if ($empNumber === $otherEmpNumber) {
+            throw $this->getBadRequestException('An employee cannot report to themselves.');
+        }
+        $managersAbove = $this->getEmployeeService()->getSupervisorIdListBySubordinateId($otherEmpNumber, true);
+        if (in_array($empNumber, array_map('intval', $managersAbove), true)) {
+            throw $this->getBadRequestException('This would create a circular reporting line.');
+        }
     }
 }

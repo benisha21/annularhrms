@@ -29,6 +29,7 @@ use OrangeHRM\Core\Api\V2\CrudEndpoint;
 use OrangeHRM\Core\Api\V2\Endpoint;
 use OrangeHRM\Core\Api\V2\EndpointCollectionResult;
 use OrangeHRM\Core\Api\V2\EndpointResourceResult;
+use OrangeHRM\Core\Api\V2\Exception\ForbiddenException;
 use OrangeHRM\Core\Api\V2\Model\ArrayModel;
 use OrangeHRM\Core\Api\V2\ParameterBag;
 use OrangeHRM\Core\Api\V2\RequestParams;
@@ -38,14 +39,17 @@ use OrangeHRM\Core\Api\V2\Validator\Rule;
 use OrangeHRM\Core\Api\V2\Validator\Rules;
 use OrangeHRM\Core\Api\V2\Validator\Rules\EntityUniquePropertyOption;
 use OrangeHRM\Core\Traits\Auth\AuthUserTrait;
+use OrangeHRM\Core\Traits\ORM\EntityManagerHelperTrait;
 use OrangeHRM\Core\Traits\Service\DateTimeHelperTrait;
 use OrangeHRM\Entity\User;
+use OrangeHRM\Entity\UserRole;
 use OrangeHRM\OpenidAuthentication\Traits\Service\SocialMediaAuthenticationServiceTrait;
 
 class UserAPI extends Endpoint implements CrudEndpoint
 {
     use UserServiceTrait;
     use DateTimeHelperTrait;
+    use EntityManagerHelperTrait;
     use AuthUserTrait;
     use SocialMediaAuthenticationServiceTrait;
 
@@ -269,6 +273,7 @@ class UserAPI extends Endpoint implements CrudEndpoint
     public function create(): EndpointResourceResult
     {
         $user = new User();
+        $this->checkAdminRolePrivilege($this->getRequestedUserRoleId());
         $this->setUserParams($user);
         $user->setDateEntered($this->getDateTimeHelper()->getNow());
         $user->setCreatedBy($this->getAuthUser()->getUserId());
@@ -413,6 +418,7 @@ class UserAPI extends Endpoint implements CrudEndpoint
         $user = $this->getUserService()->getSystemUser($userId);
         $this->throwRecordNotFoundExceptionIfNotExist($user, User::class);
 
+        $this->checkAdminRolePrivilege($this->getRequestedUserRoleId(), $user->getUserRole()->getId());
         $this->setUserParams($user, $changePassword);
         $user->setDateModified($this->getDateTimeHelper()->getNow());
         $user->setModifiedUserId($this->getAuthUser()->getUserId());
@@ -468,6 +474,9 @@ class UserAPI extends Endpoint implements CrudEndpoint
             $this->getRequestParams()->getArray(RequestParams::PARAM_TYPE_BODY, CommonParams::PARAMETER_IDS)
         );
         $this->throwRecordNotFoundExceptionIfEmptyIds($ids);
+        foreach ($ids as $id) {
+            $this->checkAdminRolePrivilege($this->getUserService()->getSystemUser($id)->getUserRole()->getId());
+        }
         $this->getUserService()->deleteSystemUsers($ids);
         return new EndpointResourceResult(ArrayModel::class, $ids);
     }
@@ -492,5 +501,32 @@ class UserAPI extends Endpoint implements CrudEndpoint
                 )
             ),
         );
+    }
+
+    /**
+     * @return int
+     */
+    private function getRequestedUserRoleId(): int
+    {
+        return $this->getRequestParams()->getInt(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_USER_ROLE_ID);
+    }
+
+    /**
+     * Only an Admin may assign the Admin role, or change and delete Admin users
+     *
+     * @param int ...$userRoleIds
+     * @throws ForbiddenException
+     */
+    private function checkAdminRolePrivilege(int ...$userRoleIds): void
+    {
+        if ($this->getUserService()->isAuthUserAdmin()) {
+            return;
+        }
+        foreach ($userRoleIds as $userRoleId) {
+            $userRole = $this->getRepository(UserRole::class)->find($userRoleId);
+            if ($userRole instanceof UserRole && $userRole->getName() === 'Admin') {
+                throw $this->getForbiddenException('Only an Admin can manage Admin users.');
+            }
+        }
     }
 }

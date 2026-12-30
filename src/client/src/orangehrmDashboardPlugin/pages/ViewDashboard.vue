@@ -529,7 +529,7 @@ export default {
             empSummary.value.docsPendingCount = pending.length;
             empSummary.value.latestDocText =
               pending.length > 0
-                ? `${pending[0].title} requires your Approve / Reject`
+                ? `${pending[0].title} requires your acceptance`
                 : 'No pending documents awaiting action';
           }),
         );

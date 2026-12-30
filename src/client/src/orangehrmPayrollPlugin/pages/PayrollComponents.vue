@@ -187,7 +187,14 @@ export default {
 
     const rules = {
       name: [required, shouldNotExceedCharLength(100)],
-      defaultValue: [required, digitsOnlyWithDecimalPoint],
+      defaultValue: [
+        required,
+        digitsOnlyWithDecimalPoint,
+        (v) =>
+          form.value.calculationType?.id !== 'percentage' ||
+          Number(v) <= 100 ||
+          'Percentage should not be more than 100',
+      ],
     };
 
     const {sortDefinition, sortField, sortOrder, onSort} = useSort({

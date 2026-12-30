@@ -38,6 +38,19 @@ class PayrollDao extends BaseDao
         return $component;
     }
 
+    public function isPayrollComponentNameTaken(string $name, ?int $exceptId = null): bool
+    {
+        $q = $this->createQueryBuilder(PayrollComponent::class, 'component');
+        $q->select('COUNT(component.id)')
+            ->andWhere('component.name = :name')
+            ->setParameter('name', $name);
+        if ($exceptId !== null) {
+            $q->andWhere('component.id != :exceptId')
+                ->setParameter('exceptId', $exceptId);
+        }
+        return (int)$q->getQuery()->getSingleScalarResult() > 0;
+    }
+
     public function getPayrollComponentById(int $id): ?PayrollComponent
     {
         return $this->getRepository(PayrollComponent::class)->find($id);

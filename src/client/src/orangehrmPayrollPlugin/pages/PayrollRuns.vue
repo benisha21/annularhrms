@@ -170,6 +170,7 @@ import useSort from '@ohrm/core/util/composable/useSort';
 import usePaginate from '@ohrm/core/util/composable/usePaginate';
 import {APIService} from '@/core/util/services/api.service';
 import {
+  endDateShouldBeAfterStartDate,
   required,
   shouldNotExceedCharLength,
   validDateFormat,
@@ -236,7 +237,15 @@ export default {
     const rules = {
       title: [required, shouldNotExceedCharLength(150)],
       payPeriodStart: [required, validDateFormat('yyyy-MM-dd')],
-      payPeriodEnd: [required, validDateFormat('yyyy-MM-dd')],
+      payPeriodEnd: [
+        required,
+        validDateFormat('yyyy-MM-dd'),
+        endDateShouldBeAfterStartDate(
+          () => form.value.payPeriodStart,
+          'Period End should be on or after Period Start',
+          {allowSameDate: true},
+        ),
+      ],
     };
 
     const {sortDefinition, sortField, sortOrder, onSort} = useSort({

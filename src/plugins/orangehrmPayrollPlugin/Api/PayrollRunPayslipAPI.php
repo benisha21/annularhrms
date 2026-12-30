@@ -32,6 +32,7 @@ use OrangeHRM\Core\Api\V2\Validator\ParamRule;
 use OrangeHRM\Core\Api\V2\Validator\ParamRuleCollection;
 use OrangeHRM\Core\Api\V2\Validator\Rule;
 use OrangeHRM\Core\Api\V2\Validator\Rules;
+use OrangeHRM\Entity\PayrollRun;
 use OrangeHRM\Payroll\Api\Model\PayslipModel;
 use OrangeHRM\Payroll\Dto\PayslipSearchFilterParams;
 use OrangeHRM\Payroll\Traits\Service\PayrollServiceTrait;
@@ -140,8 +141,17 @@ class PayrollRunPayslipAPI extends Endpoint implements CrudEndpoint
             throw $this->getRecordNotFoundException();
         }
 
+        if ($payslip->getPayrollRun()->getStatus() !== PayrollRun::STATUS_DRAFT) {
+            throw $this->getBadRequestException('Only payslips of a draft payroll run can be changed.');
+        }
+
         $basicSalary = (float)$this->getRequestParams()->getFloat(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_BASIC_SALARY);
         $breakdown = $this->getRequestParams()->getArray(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_BREAKDOWN, []);
+        foreach ($breakdown as $item) {
+            if (!is_array($item) || !is_numeric($item['amount'] ?? null) || $item['amount'] < 0) {
+                throw $this->getInvalidParamException([self::PARAMETER_BREAKDOWN]);
+            }
+        }
         $notes = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_NOTES);
 
         $payslip = $this->getPayrollService()->updatePayslip($payslip, $basicSalary, $breakdown, $notes);

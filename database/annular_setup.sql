@@ -555,6 +555,51 @@ SELECT 'User Roles', @scr_user_roles, @menu_um, 3, 200, 1, NULL
 WHERE @menu_um IS NOT NULL AND @scr_user_roles IS NOT NULL
 AND NOT EXISTS (SELECT 1 FROM `ohrm_menu_item` WHERE `menu_title` = 'User Roles' AND `parent_id` = @menu_um);
 
+-- 9e. Remove Admin-only API access that earlier versions copied into every custom role
+DELETE urdg FROM `ohrm_user_role_data_group` urdg
+JOIN `ohrm_user_role` r ON urdg.user_role_id = r.id
+JOIN `ohrm_api_permission` ap ON ap.data_group_id = urdg.data_group_id
+WHERE r.is_predefined = 0
+  AND ap.api_name IN (
+      'OrangeHRM\\OpenidAuthentication\\Api\\ProviderAPI',
+      'OrangeHRM\\Dashboard\\Api\\AdminAttendanceMonitorAPI',
+      'OrangeHRM\\Dashboard\\Api\\EmployeeOnLeaveTodayConfigAPI'
+  );
+DELETE urdg FROM `ohrm_user_role_data_group` urdg
+JOIN `ohrm_user_role` r ON urdg.user_role_id = r.id
+JOIN `ohrm_data_group` dg ON urdg.data_group_id = dg.id
+WHERE r.is_predefined = 0
+  AND dg.name = 'dashboard_employees_on_leave_today_config';
+
+-- 9f. Give existing custom roles the APIs their granted screens call (missing from earlier role mappings)
+INSERT INTO `ohrm_user_role_data_group` (`user_role_id`, `data_group_id`, `can_read`, `can_create`, `can_update`, `can_delete`, `self`)
+SELECT DISTINCT r.id, src.data_group_id, src.can_read, src.can_create, src.can_update, src.can_delete, src.self
+FROM `ohrm_user_role` r
+JOIN `ohrm_user_role_screen` urs ON urs.user_role_id = r.id AND urs.can_read = 1
+JOIN `ohrm_screen` s ON s.id = urs.screen_id
+JOIN `ohrm_module` m ON m.id = s.module_id
+JOIN `ohrm_api_permission` ap ON (
+       (m.name = 'attendance' AND s.action_url = 'viewAttendanceRecord'
+        AND ap.api_name = 'OrangeHRM\\Attendance\\Api\\EmployeeAttendanceSummaryAPI')
+    OR (m.name = 'leave' AND s.action_url = 'viewLeaveList'
+        AND ap.api_name = 'OrangeHRM\\Leave\\Api\\EmployeeLeaveAPI')
+    OR (m.name = 'leave' AND s.action_url = 'assignLeave'
+        AND ap.api_name IN (
+            'OrangeHRM\\Leave\\Api\\EligibleLeaveTypeAPI',
+            'OrangeHRM\\Leave\\Api\\LeaveBalanceAPI',
+            'OrangeHRM\\Leave\\Api\\LeaveOverlapAPI',
+            'OrangeHRM\\Pim\\Api\\EmployeeWorkShiftAPI'
+        ))
+    OR (m.name = 'leave' AND s.action_url = 'editLeaveEntitlement'
+        AND ap.api_name = 'OrangeHRM\\Leave\\Api\\ValidationLeaveEntitlementValueAPI')
+)
+JOIN `ohrm_user_role_data_group` src ON src.data_group_id = ap.data_group_id AND src.user_role_id = 1
+WHERE r.is_predefined = 0
+  AND NOT EXISTS (
+      SELECT 1 FROM `ohrm_user_role_data_group` ex
+      WHERE ex.user_role_id = r.id AND ex.data_group_id = src.data_group_id AND ex.self = src.self
+  );
+
 -- 10. Annular Blue Corporate Branding Theme
 UPDATE `ohrm_theme`
 SET `variables` = '{"primaryColor":"#0ea5e9","primaryFontColor":"#FFFFFF","secondaryColor":"#0284c7","secondaryFontColor":"#FFFFFF","primaryGradientStartColor":"#0ea5e9","primaryGradientEndColor":"#0284c7"}',

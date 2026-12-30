@@ -49,6 +49,13 @@ class MyPayslipAPI extends Endpoint implements CollectionEndpoint
     public function getAll(): EndpointResult
     {
         $empNumber = $this->getAuthUser()->getEmpNumber();
+        if (is_null($empNumber)) {
+            return new EndpointCollectionResult(
+                PayslipModel::class,
+                [],
+                new ParameterBag([CommonParams::PARAMETER_TOTAL => 0])
+            );
+        }
         $filterParams = new PayslipSearchFilterParams();
         $this->setSortingAndPaginationParams($filterParams);
         $filterParams->setEmpNumber($empNumber);

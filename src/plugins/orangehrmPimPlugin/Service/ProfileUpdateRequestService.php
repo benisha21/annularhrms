@@ -256,6 +256,14 @@ class ProfileUpdateRequestService
             $employee = $request->getEmployee();
             $data = json_decode($request->getRequestedData(), true) ?: [];
 
+            // The employee ID may have been taken by someone else after the request was submitted
+            if ($action === 'APPROVE' && !empty($data['employeeId'])) {
+                $owner = $em->getRepository(Employee::class)->findOneBy(['employeeId' => $data['employeeId']]);
+                if ($owner instanceof Employee && $owner->getEmpNumber() !== $employee->getEmpNumber()) {
+                    throw new BadRequestException('Employee ID is already used by another employee.');
+                }
+            }
+
             if ($action === 'APPROVE') {
                 if ($request->getSection() === EmpProfileUpdateRequest::SECTION_PERSONAL) {
                     $this->applyPersonalDetails($employee, $data);

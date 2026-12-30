@@ -96,6 +96,9 @@ class UserRoleAPI extends Endpoint implements CrudEndpoint
         $screens = $this->filterValidScreens(
             $this->getRequestParams()->getArray(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_SCREENS, [])
         );
+        if (empty($modules) && empty($screens)) {
+            throw $this->getInvalidParamException([self::PARAMETER_SCREENS]);
+        }
         $employeeScope = $this->getRequestParams()->getStringOrNull(
             RequestParams::PARAM_TYPE_BODY,
             self::PARAMETER_EMPLOYEE_SCOPE
@@ -174,6 +177,9 @@ class UserRoleAPI extends Endpoint implements CrudEndpoint
         $screens = $this->filterValidScreens(
             $this->getRequestParams()->getArray(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_SCREENS, [])
         );
+        if (empty($modules) && empty($screens)) {
+            throw $this->getInvalidParamException([self::PARAMETER_SCREENS]);
+        }
         $employeeScope = $this->getRequestParams()->getStringOrNull(
             RequestParams::PARAM_TYPE_BODY,
             self::PARAMETER_EMPLOYEE_SCOPE
@@ -224,6 +230,12 @@ class UserRoleAPI extends Endpoint implements CrudEndpoint
             RequestParams::PARAM_TYPE_BODY,
             'reassignRoleId'
         );
+        if ($reassignRoleId !== null) {
+            $reassignRole = $this->getUserRoleService()->getRoleDetails($reassignRoleId);
+            if ($reassignRole === null || $reassignRole['name'] === 'Admin') {
+                throw $this->getInvalidParamException(['reassignRoleId']);
+            }
+        }
         $deleted = $this->getUserRoleService()->deleteCustomRoles($ids, $reassignRoleId);
         return new EndpointResourceResult(ArrayModel::class, $deleted);
     }

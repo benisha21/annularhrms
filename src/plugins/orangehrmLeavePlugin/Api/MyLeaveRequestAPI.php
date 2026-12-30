@@ -298,7 +298,7 @@ class MyLeaveRequestAPI extends EmployeeLeaveRequestAPI
         $minAllowedDate = (new \DateTime('today'))->modify('-2 days');
         if ($leaveRequestParams->getFromDate() < $minAllowedDate) {
             throw $this->getBadRequestException(
-                'Backdated leave can only be applied within 2 days (until day after tomorrow EOD).'
+                'Backdated leave can only be applied for the last 2 days.'
             );
         }
         try {

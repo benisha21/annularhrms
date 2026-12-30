@@ -519,6 +519,7 @@ import ProfileUpdateRequestBanner from '@/orangehrmPimPlugin/components/ProfileU
 import useEmployeeEditMode from '@/orangehrmPimPlugin/util/composable/useEmployeeEditMode';
 import {
   required,
+  shouldBeCurrentOrPreviousDate,
   shouldNotExceedCharLength,
   validDateFormat,
 } from '@ohrm/core/util/validation/rules';
@@ -635,7 +636,10 @@ export default {
         sinNumber: [shouldNotExceedCharLength(30)],
         nickname: [shouldNotExceedCharLength(30)],
         militaryService: [shouldNotExceedCharLength(30)],
-        birthday: [validDateFormat(this.userDateFormat)],
+        birthday: [
+          validDateFormat(this.userDateFormat),
+          shouldBeCurrentOrPreviousDate(),
+        ],
         drivingLicenseExpiredDate: [validDateFormat(this.userDateFormat)],
       },
       maritalStatuses: [

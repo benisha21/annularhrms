@@ -21,6 +21,7 @@ namespace OrangeHRM\Admin\Service;
 
 use DateTime;
 use Doctrine\DBAL\Connection;
+use OrangeHRM\Admin\Traits\Service\UserServiceTrait;
 use OrangeHRM\Core\Traits\ORM\EntityManagerHelperTrait;
 use OrangeHRM\Core\Traits\Service\MenuServiceTrait;
 use OrangeHRM\Entity\UserRole;
@@ -30,6 +31,7 @@ class UserRoleService
 {
     use EntityManagerHelperTrait;
     use MenuServiceTrait;
+    use UserServiceTrait;
 
     public const CONFIGURABLE_MODULES = [
         ['id' => 'admin', 'label' => 'Admin & Config (Roles, Job, Organization, Branding)'],
@@ -39,6 +41,15 @@ class UserRoleService
         ['id' => 'documents', 'label' => 'Documents (Manage Documents, Approvals)'],
         ['id' => 'punchReport', 'label' => 'Punch Report (Daily Punch Report)'],
         ['id' => 'self', 'label' => 'Self-Service (My Info, Apply Leave, Punch In/Out, My Documents)'],
+    ];
+
+    /**
+     * Admin-only APIs of the base modules (auth, dashboard, ...) that custom roles must never inherit.
+     */
+    private const ADMIN_ONLY_BASE_APIS = [
+        'OrangeHRM\\OpenidAuthentication\\Api\\ProviderAPI',
+        'OrangeHRM\\Dashboard\\Api\\AdminAttendanceMonitorAPI',
+        'OrangeHRM\\Dashboard\\Api\\EmployeeOnLeaveTodayConfigAPI',
     ];
 
     /**
@@ -256,8 +267,7 @@ class UserRoleService
             'apis' => [
                 'OrangeHRM\\Leave\\Api\\EmployeeLeaveRequestAPI',
                 'OrangeHRM\\Leave\\Api\\EmployeeBulkLeaveRequestAPI',
-                'OrangeHRM\\Leave\\Api\\LeaveRequestAPI',
-                'OrangeHRM\\Leave\\Api\\LeaveRequestActionAPI',
+                'OrangeHRM\\Leave\\Api\\EmployeeLeaveAPI',
                 'OrangeHRM\\Leave\\Api\\LeaveRequestCommentAPI',
                 'OrangeHRM\\Leave\\Api\\LeaveAPI',
                 'OrangeHRM\\Leave\\Api\\BulkLeaveAPI',
@@ -285,7 +295,10 @@ class UserRoleService
                 'OrangeHRM\\Leave\\Api\\LeavePeriodAPI',
                 'OrangeHRM\\Leave\\Api\\WorkWeekAPI',
                 'OrangeHRM\\Leave\\Api\\HolidayAPI',
-                'OrangeHRM\\Leave\\Api\\WorkShiftLengthAPI',
+                'OrangeHRM\\Leave\\Api\\EligibleLeaveTypeAPI',
+                'OrangeHRM\\Leave\\Api\\LeaveBalanceAPI',
+                'OrangeHRM\\Leave\\Api\\LeaveOverlapAPI',
+                'OrangeHRM\\Pim\\Api\\EmployeeWorkShiftAPI',
             ],
             'uiDataGroups' => [],
             'defaultAction' => 'leave/assignLeave',
@@ -305,6 +318,7 @@ class UserRoleService
             'apis' => [
                 'OrangeHRM\\Leave\\Api\\EmployeeLeaveEntitlementAPI',
                 'OrangeHRM\\Leave\\Api\\LeaveEntitlementAPI',
+                'OrangeHRM\\Leave\\Api\\ValidationLeaveEntitlementValueAPI',
                 'OrangeHRM\\Leave\\Api\\LeaveTypeAPI',
                 'OrangeHRM\\Leave\\Api\\LeavePeriodAPI',
             ],
@@ -396,8 +410,7 @@ class UserRoleService
             'apis' => [
                 'OrangeHRM\\Attendance\\Api\\EmployeeAttendanceRecordAPI',
                 'OrangeHRM\\Attendance\\Api\\AttendanceRecordAPI',
-                'OrangeHRM\\Attendance\\Api\\EmployeeAttendanceListAPI',
-                'OrangeHRM\\Attendance\\Api\\AttendanceConfigAPI',
+                'OrangeHRM\\Attendance\\Api\\EmployeeAttendanceSummaryAPI',
                 'OrangeHRM\\Attendance\\Api\\AttendanceConfigurationAPI',
                 'OrangeHRM\\Attendance\\Api\\MyAttendanceRecordAPI',
                 'OrangeHRM\\Attendance\\Api\\AttendancePunchInRecordOverlapAPI',
@@ -717,10 +730,17 @@ class UserRoleService
         return $tree;
     }
 
+    /**
+     * Roles the logged in user may assign. Only an Admin gets the Admin role.
+     *
+     * @param bool $excludeEss
+     * @return array
+     */
     public function getAssignableRoleOptions(bool $excludeEss = true): array
     {
         $conn = $this->getEntityManager()->getConnection();
         $extra = $excludeEss ? " AND NOT (r.is_predefined = 1 AND r.name = 'ESS')" : '';
+        $extra .= $this->getUserService()->isAuthUserAdmin() ? '' : " AND NOT (r.is_predefined = 1 AND r.name = 'Admin')";
         $rows = $conn->fetchAllAssociative(
             "SELECT r.id, r.display_name, r.is_predefined
              FROM ohrm_user_role r
@@ -1149,7 +1169,6 @@ class UserRoleService
         $uiGroupNamesBySource = [
             1 => [
                 'dashboard_buzz_widget',
-                'dashboard_employees_on_leave_today_config',
                 'dashboard_leave_widget',
                 'dashboard_location_widget',
                 'dashboard_subunit_widget',
@@ -1244,9 +1263,9 @@ class UserRoleService
              FROM ohrm_user_role_data_group urdg
              JOIN ohrm_api_permission ap ON ap.data_group_id = urdg.data_group_id
              JOIN ohrm_module m ON m.id = ap.module_id
-             WHERE urdg.user_role_id = 1 AND m.name IN (?)',
-            [$roleId, $baseModules],
-            [\PDO::PARAM_INT, Connection::PARAM_STR_ARRAY]
+             WHERE urdg.user_role_id = 1 AND m.name IN (?) AND ap.api_name NOT IN (?)',
+            [$roleId, $baseModules, self::ADMIN_ONLY_BASE_APIS],
+            [\PDO::PARAM_INT, Connection::PARAM_STR_ARRAY, Connection::PARAM_STR_ARRAY]
         );
 
         foreach ([1, 2] as $sourceRoleId) {

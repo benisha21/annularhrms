@@ -19,6 +19,7 @@
 
 namespace OrangeHRM\Dashboard\Controller;
 
+use OrangeHRM\Core\Authorization\Dto\DataGroupPermissionFilterParams;
 use OrangeHRM\Core\Controller\AbstractVueController;
 use OrangeHRM\Core\Helper\VueControllerHelper;
 use OrangeHRM\Core\Traits\Auth\AuthUserTrait;
@@ -50,8 +51,11 @@ class DashboardController extends AbstractVueController
             'dashboard_admin_attendance_monitor',
         ];
 
-        $permissions = $this->getUserRoleManagerHelper()
-            ->geEntityIndependentDataGroupPermissionCollection($dataGroups);
+        // The attendance monitor data group is linked to an API, and those are left out by default
+        $permissionFilterParams = new DataGroupPermissionFilterParams();
+        $permissionFilterParams->setDataGroups($dataGroups);
+        $permissionFilterParams->setWithApiDataGroups(true);
+        $permissions = $this->getUserRoleManager()->getDataGroupPermissionCollection($permissionFilterParams);
 
         $urm = $this->getUserRoleManager();
         $canAccessLeave = $urm->getScreenPermissions('leave', 'viewMyLeaveList')->canRead()

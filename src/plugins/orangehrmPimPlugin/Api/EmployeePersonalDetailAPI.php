@@ -28,8 +28,10 @@ use OrangeHRM\Core\Api\V2\Validator\ParamRule;
 use OrangeHRM\Core\Api\V2\Validator\ParamRuleCollection;
 use OrangeHRM\Core\Api\V2\Validator\Rule;
 use OrangeHRM\Core\Api\V2\Validator\Rules;
+use OrangeHRM\Core\Api\V2\Validator\Rules\EntityUniquePropertyOption;
 use OrangeHRM\Core\Traits\Auth\AuthUserTrait;
 use OrangeHRM\Core\Traits\Service\ConfigServiceTrait;
+use OrangeHRM\Core\Traits\Service\DateTimeHelperTrait;
 use OrangeHRM\Core\Traits\UserRoleManagerTrait;
 use OrangeHRM\Entity\EmpProfileUpdateRequest;
 use OrangeHRM\Entity\Employee;
@@ -42,6 +44,7 @@ class EmployeePersonalDetailAPI extends Endpoint implements ResourceEndpoint
     use AuthUserTrait;
     use EmployeeServiceTrait;
     use ConfigServiceTrait;
+    use DateTimeHelperTrait;
     use UserRoleManagerTrait;
 
     public const PARAMETER_EMP_NUMBER = 'empNumber';
@@ -56,6 +59,7 @@ class EmployeePersonalDetailAPI extends Endpoint implements ResourceEndpoint
     public const PARAMETER_MARTIAL_STATUS = 'maritalStatus';
     public const PARAMETER_BIRTHDAY = 'birthday';
     public const PARAMETER_BLOOD_GROUP = 'bloodGroup';
+    public const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
     public const PARAMETER_NATIONALITY_ID = 'nationalityId';
 
     // Deprecated Fields
@@ -296,6 +300,13 @@ class EmployeePersonalDetailAPI extends Endpoint implements ResourceEndpoint
         $showDeprecatedFields = $this->getConfigService()->showPimDeprecatedFields();
         $showSsn = $this->getConfigService()->showPimSSN();
         $showSin = $this->getConfigService()->showPimSIN();
+        $uniqueOption = new EntityUniquePropertyOption();
+        $uniqueOption->setIgnoreValues([
+            'empNumber' => $this->getRequestParams()->getInt(
+                RequestParams::PARAM_TYPE_ATTRIBUTE,
+                self::PARAMETER_EMP_NUMBER
+            )
+        ]);
         $paramRules = [
             new ParamRule(
                 self::PARAMETER_EMP_NUMBER,
@@ -328,6 +339,7 @@ class EmployeePersonalDetailAPI extends Endpoint implements ResourceEndpoint
                     self::PARAMETER_EMPLOYEE_ID,
                     new Rule(Rules::STRING_TYPE),
                     new Rule(Rules::LENGTH, [null, self::PARAM_RULE_EMPLOYEE_ID_MAX_LENGTH]),
+                    new Rule(Rules::ENTITY_UNIQUE_PROPERTY, [Employee::class, 'employeeId', $uniqueOption])
                 ),
                 true
             ),
@@ -371,13 +383,15 @@ class EmployeePersonalDetailAPI extends Endpoint implements ResourceEndpoint
                 new ParamRule(
                     self::PARAMETER_BIRTHDAY,
                     new Rule(Rules::API_DATE),
+                    new Rule(Rules::CALLBACK, [
+                        fn ($birthday) => $birthday <= $this->getDateTimeHelper()->getNow()->format('Y-m-d')
+                    ]),
                 )
             ),
             $this->getValidationDecorator()->notRequiredParamRule(
                 new ParamRule(
                     self::PARAMETER_BLOOD_GROUP,
-                    new Rule(Rules::STRING_TYPE),
-                    new Rule(Rules::LENGTH, [null, 10]),
+                    new Rule(Rules::IN, [self::BLOOD_GROUPS]),
                 ),
                 true
             ),

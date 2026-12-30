@@ -262,4 +262,13 @@ class UserService
 
         return $undeletableIds;
     }
+
+    /**
+     * @return bool
+     */
+    public function isAuthUserAdmin(): bool
+    {
+        $user = $this->getUserRoleManager()->getUser();
+        return $user instanceof User && $user->getUserRole()->getName() === 'Admin';
+    }
 }

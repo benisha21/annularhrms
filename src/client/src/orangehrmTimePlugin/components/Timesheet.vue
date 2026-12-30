@@ -42,7 +42,11 @@
       ></oxd-alert>
     </div>
 
-    <div v-else class="orangehrm-timesheet-body">
+    <div
+      v-else
+      class="orangehrm-timesheet-body"
+      :class="{'--editable': editable}"
+    >
       <table :class="tableClasses">
         <thead class="orangehrm-timesheet-table-header">
           <tr class="orangehrm-timesheet-table-header-row">

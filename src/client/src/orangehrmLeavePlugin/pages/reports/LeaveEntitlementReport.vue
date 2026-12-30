@@ -102,7 +102,7 @@
 
     <!-- Filters Bar -->
     <div class="ld-card">
-      <div class="ld-filter-grid">
+      <oxd-form class="ld-filter-grid">
         <div class="ld-field">
           <label>Quick Search Employee</label>
           <input
@@ -150,7 +150,7 @@
             />
           </div>
         </div>
-      </div>
+      </oxd-form>
 
       <div class="ld-filter-footer">
         <div class="ld-mode-tabs">
@@ -904,6 +904,10 @@ export default {
   align-items: center;
   justify-content: center;
   font-size: 1.2rem;
+
+  :deep(.oxd-icon) {
+    color: #ffffff;
+  }
 }
 
 .ld-title-row {
@@ -955,6 +959,10 @@ export default {
   &.--primary {
     background: #0284c7;
     color: #ffffff;
+
+    :deep(.oxd-icon) {
+      color: #ffffff;
+    }
   }
 
   &.--outline {
@@ -1048,7 +1056,7 @@ export default {
 }
 
 .ld-input {
-  height: 38px;
+  height: 45px;
   padding: 0 0.75rem;
   border-radius: 8px;
   border: 1px solid #cbd5e1;

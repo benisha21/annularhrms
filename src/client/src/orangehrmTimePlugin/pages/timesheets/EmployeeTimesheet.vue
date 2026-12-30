@@ -89,7 +89,7 @@
 
     <!-- Filters Bar -->
     <div class="tsm-card">
-      <div class="tsm-filter-grid">
+      <oxd-form class="tsm-filter-grid">
         <div class="tsm-field">
           <label>Quick Search</label>
           <input
@@ -142,7 +142,7 @@
             </button>
           </div>
         </div>
-      </div>
+      </oxd-form>
     </div>
 
     <!-- Master Table -->
@@ -510,6 +510,10 @@ export default {
   align-items: center;
   justify-content: center;
   font-size: 1.2rem;
+
+  :deep(.oxd-icon) {
+    color: #ffffff;
+  }
 }
 
 .tsm-title-row {
@@ -632,7 +636,7 @@ export default {
 }
 
 .tsm-input {
-  height: 38px;
+  height: 45px;
   padding: 0 0.75rem;
   border-radius: 8px;
   border: 1px solid #cbd5e1;

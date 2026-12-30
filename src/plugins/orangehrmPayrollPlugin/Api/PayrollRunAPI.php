@@ -57,6 +57,15 @@ class PayrollRunAPI extends Endpoint implements CrudEndpoint
     public const PARAMETER_ACTION = 'action';
 
     /**
+     * Allowed status changes. A paid payroll run is final.
+     */
+    public const STATUS_TRANSITIONS = [
+        PayrollRun::STATUS_DRAFT => [PayrollRun::STATUS_FINALIZED],
+        PayrollRun::STATUS_FINALIZED => [PayrollRun::STATUS_DRAFT, PayrollRun::STATUS_PAID],
+        PayrollRun::STATUS_PAID => [],
+    ];
+
+    /**
      * @OA\Get(
      *     path="/api/v2/payroll/runs",
      *     tags={"Payroll/Runs"},
@@ -115,6 +124,9 @@ class PayrollRunAPI extends Endpoint implements CrudEndpoint
         $end = new DateTime($this->getRequestParams()->getString(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_PAY_PERIOD_END));
         $payDateStr = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_PAY_DATE);
         $payDate = $payDateStr ? new DateTime($payDateStr) : null;
+        if ($start > $end) {
+            throw $this->getInvalidParamException([self::PARAMETER_PAY_PERIOD_END]);
+        }
         $currencyId = $this->getRequestParams()->getString(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_CURRENCY_ID, 'USD');
 
         $userId = $this->getAuthUser()->getUserId();
@@ -193,7 +205,12 @@ class PayrollRunAPI extends Endpoint implements CrudEndpoint
         }
 
         $status = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_STATUS);
-        if ($status !== null) {
+        if ($status !== null && $status !== $run->getStatus()) {
+            if (!in_array($status, self::STATUS_TRANSITIONS[$run->getStatus()] ?? [], true)) {
+                throw $this->getBadRequestException(
+                    "Payroll run cannot be changed from {$run->getStatus()} to $status."
+                );
+            }
             $run = $this->getPayrollService()->updatePayrollRunStatus($run, $status);
         }
 
@@ -225,6 +242,12 @@ class PayrollRunAPI extends Endpoint implements CrudEndpoint
     public function delete(): EndpointResult
     {
         $ids = $this->getRequestParams()->getArray(RequestParams::PARAM_TYPE_BODY, CommonParams::PARAMETER_IDS);
+        foreach ($ids as $id) {
+            $run = $this->getPayrollService()->getPayrollDao()->getPayrollRunById($id);
+            if ($run !== null && $run->getStatus() !== PayrollRun::STATUS_DRAFT) {
+                throw $this->getBadRequestException('Only draft payroll runs can be deleted.');
+            }
+        }
         $this->getPayrollService()->getPayrollDao()->deletePayrollRuns($ids);
         return new EndpointResourceResult(ArrayModel::class, $ids);
     }
