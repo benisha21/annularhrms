@@ -96,11 +96,15 @@ class UserRoleAPI extends Endpoint implements CrudEndpoint
         $screens = $this->filterValidScreens(
             $this->getRequestParams()->getArray(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_SCREENS, [])
         );
-        $employeeScope = $this->getRequestParams()->getString(
+        $employeeScope = $this->getRequestParams()->getStringOrNull(
             RequestParams::PARAM_TYPE_BODY,
-            self::PARAMETER_EMPLOYEE_SCOPE,
-            'team'
+            self::PARAMETER_EMPLOYEE_SCOPE
         );
+        if ($employeeScope === null) {
+            $employeeScope = (in_array('admin:users', $screens, true) || in_array('admin:user_roles', $screens, true))
+                ? 'all'
+                : 'team';
+        }
 
         $role = $this->getUserRoleService()->createCustomRole($displayName, $modules, $screens, $employeeScope);
         return new EndpointResourceResult(ArrayModel::class, $role);
@@ -170,11 +174,15 @@ class UserRoleAPI extends Endpoint implements CrudEndpoint
         $screens = $this->filterValidScreens(
             $this->getRequestParams()->getArray(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_SCREENS, [])
         );
-        $employeeScope = $this->getRequestParams()->getString(
+        $employeeScope = $this->getRequestParams()->getStringOrNull(
             RequestParams::PARAM_TYPE_BODY,
-            self::PARAMETER_EMPLOYEE_SCOPE,
-            'team'
+            self::PARAMETER_EMPLOYEE_SCOPE
         );
+        if ($employeeScope === null) {
+            $employeeScope = (in_array('admin:users', $screens, true) || in_array('admin:user_roles', $screens, true))
+                ? 'all'
+                : 'team';
+        }
 
         $role = $this->getUserRoleService()->updateCustomRole($id, $displayName, $modules, $screens, $employeeScope);
         if ($role === null) {

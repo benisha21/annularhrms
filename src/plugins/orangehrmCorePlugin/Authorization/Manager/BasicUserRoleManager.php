@@ -927,6 +927,19 @@ class BasicUserRoleManager extends AbstractUserRoleManager
                     ResourcePermission::createFromDataGroupPermission($permission)
                 );
             }
+
+            if ($selfPermission && $role->getName() !== 'ESS') {
+                $mgmtPermissions = $this->getDataGroupService()->getDataGroupPermission(
+                    $dataGroupName,
+                    $userRoleId,
+                    false
+                );
+                foreach ($mgmtPermissions as $permission) {
+                    $resourcePermission = $resourcePermission->orWith(
+                        ResourcePermission::createFromDataGroupPermission($permission)
+                    );
+                }
+            }
         }
 
         if ($this->isCustomRoleSupervisor && empty($rolesToInclude)) {
@@ -964,7 +977,29 @@ class BasicUserRoleManager extends AbstractUserRoleManager
             $dataGroupPermissionFilterParams->getEntities()
         );
         $dataGroupPermissionFilterParams->setUserRoles($filteredRoles);
-        return $this->getDataGroupService()->getDataGroupPermissionCollection($dataGroupPermissionFilterParams);
+        $collection = $this->getDataGroupService()->getDataGroupPermissionCollection($dataGroupPermissionFilterParams);
+
+        if ($dataGroupPermissionFilterParams->isSelfPermissions()) {
+            $nonEssRoles = array_values(array_filter(
+                $filteredRoles,
+                static fn (UserRole $r) => $r->getName() !== 'ESS'
+            ));
+            if (!empty($nonEssRoles)) {
+                $mgmtParams = clone $dataGroupPermissionFilterParams;
+                $mgmtParams->setUserRoles($nonEssRoles);
+                $mgmtParams->setSelfPermissions(false);
+                $mgmtCollection = $this->getDataGroupService()->getDataGroupPermissionCollection($mgmtParams);
+                foreach ($mgmtCollection as $dgName => $perm) {
+                    if ($collection->has($dgName)) {
+                        $collection->set($dgName, $collection->get($dgName)->orWith($perm));
+                    } else {
+                        $collection->set($dgName, $perm);
+                    }
+                }
+            }
+        }
+
+        return $collection;
     }
 
     public function getModuleDefaultPage(string $module): ?string
