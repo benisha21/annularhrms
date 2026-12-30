@@ -388,6 +388,45 @@ INSERT INTO `ohrm_leave_type` (`name`, `deleted`, `exclude_in_reports_if_no_enti
 SELECT 'Loss of Pay (LOP)', 0, 1, NULL, 1
 WHERE NOT EXISTS (SELECT 1 FROM `ohrm_leave_type` WHERE `deleted` = 0 AND `is_lop` = 1);
 
+INSERT INTO `ohrm_leave_type` (`name`, `deleted`, `exclude_in_reports_if_no_entitlement`, `operational_country_id`, `is_lop`)
+SELECT 'Maternity Leave', 0, 0, NULL, 0
+WHERE NOT EXISTS (SELECT 1 FROM `ohrm_leave_type` WHERE `deleted` = 0 AND LOWER(`name`) LIKE '%maternity%');
+
+INSERT INTO `ohrm_leave_type` (`name`, `deleted`, `exclude_in_reports_if_no_entitlement`, `operational_country_id`, `is_lop`)
+SELECT 'Paternity Leave', 0, 0, NULL, 0
+WHERE NOT EXISTS (SELECT 1 FROM `ohrm_leave_type` WHERE `deleted` = 0 AND LOWER(`name`) LIKE '%paternity%');
+
+INSERT INTO `ohrm_leave_type` (`name`, `deleted`, `exclude_in_reports_if_no_entitlement`, `operational_country_id`, `is_lop`)
+SELECT 'Comp Off', 0, 0, NULL, 0
+WHERE NOT EXISTS (SELECT 1 FROM `ohrm_leave_type` WHERE `deleted` = 0 AND (LOWER(`name`) LIKE '%comp off%' OR LOWER(`name`) LIKE '%compoff%' OR LOWER(`name`) LIKE '%compensatory%'));
+
+-- 9c. Employee (ESS) Self-Service & Leave Policy Adjustments
+UPDATE `ohrm_user_role_data_group` urdg
+JOIN `ohrm_data_group` dg ON urdg.`data_group_id` = dg.`id`
+SET urdg.`can_update` = 0
+WHERE urdg.`user_role_id` = 2
+  AND dg.`name` IN ('personal_information', 'apiv2_pim_employee_personal_detail', 'personal_custom_fields');
+
+UPDATE `ohrm_module_default_page`
+SET `action` = 'leave/applyLeave'
+WHERE `user_role_id` = 2
+  AND `module_id` = (SELECT `id` FROM `ohrm_module` WHERE `name` = 'leave' LIMIT 1);
+
+UPDATE `ohrm_menu_item`
+SET `menu_title` = 'My Leave & Entitlements'
+WHERE `menu_title` IN ('My Entitlements', 'My Leave & Entitlements') AND `level` = 3;
+
+UPDATE `ohrm_menu_item`
+SET `status` = 0
+WHERE `menu_title` = 'My Leave Entitlements and Usage Report' AND `level` = 3;
+
+INSERT INTO `ohrm_workflow_state_machine` (`workflow`, `state`, `role`, `action`, `resulting_state`, `roles_to_notify`, `priority`)
+SELECT 4, 'TAKEN', 'ESS', 'CANCEL', 'CANCELLED', '', 0
+WHERE NOT EXISTS (
+    SELECT 1 FROM `ohrm_workflow_state_machine`
+    WHERE `workflow` = 4 AND `state` = 'TAKEN' AND `role` = 'ESS' AND `action` = 'CANCEL'
+);
+
 -- Side panel: Punch Report
 SET @scr_punch_mod := (SELECT `id` FROM `ohrm_screen` WHERE `module_id` = @mod_punch AND `action_url` = 'viewPunchReportModule' LIMIT 1);
 SET @scr_punch_daily := (SELECT `id` FROM `ohrm_screen` WHERE `module_id` = @mod_punch AND `action_url` = 'viewDailyPunchReport' LIMIT 1);

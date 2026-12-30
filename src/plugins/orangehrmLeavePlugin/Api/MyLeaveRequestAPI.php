@@ -295,6 +295,12 @@ class MyLeaveRequestAPI extends EmployeeLeaveRequestAPI
     {
         $empNumber = $this->getAuthUser()->getEmpNumber();
         $leaveRequestParams = $this->getLeaveRequestParams($empNumber);
+        $minAllowedDate = (new \DateTime('today'))->modify('-2 days');
+        if ($leaveRequestParams->getFromDate() < $minAllowedDate) {
+            throw $this->getBadRequestException(
+                'Backdated leave can only be applied within 2 days (until day after tomorrow EOD).'
+            );
+        }
         try {
             $leaveRequest = $this->getLeaveApplicationService()->applyLeave($leaveRequestParams);
             $model = $this->getRequestParams()->getString(

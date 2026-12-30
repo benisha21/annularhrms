@@ -113,10 +113,11 @@ class EligibleLeaveTypeAPI extends Endpoint implements CollectionEndpoint
             }
         }
 
-        // Always allow Loss of Pay (LOP) leave types even when 0 entitlements are allocated
+        // Include all active special / uncounted leave types (LOP, Maternity, Paternity, Comp Off)
+        // as well as any active company leave types so employees see all eligible types.
         $existingIds = array_map(fn ($lt) => $lt->getId(), $leaveTypes);
         foreach ($this->getLeaveTypeService()->getLeaveTypeDao()->getLeaveTypeList() as $candidateType) {
-            if ($candidateType->isLop() && !in_array($candidateType->getId(), $existingIds, true)) {
+            if (!in_array($candidateType->getId(), $existingIds, true)) {
                 $leaveTypes[] = $candidateType;
             }
         }

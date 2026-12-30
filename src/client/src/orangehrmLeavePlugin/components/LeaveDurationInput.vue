@@ -133,6 +133,9 @@ export default {
   computed: {
     selectedTimeDuration() {
       const timeDifference = diffInTime(this.fromTime, this.toTime);
+      if (Number.isNaN(timeDifference) || timeDifference <= 0) {
+        return '0.00';
+      }
       return (timeDifference / 3600).toFixed(2);
     },
     options() {

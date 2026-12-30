@@ -271,6 +271,7 @@ import {
   diffInDays,
   freshDate,
   formatDate,
+  parseDate,
 } from '@ohrm/core/util/helper/datefns';
 import {APIService} from '@ohrm/core/util/services/api.service';
 import LeaveDurationInput from '@/orangehrmLeavePlugin/components/LeaveDurationInput';
@@ -357,7 +358,23 @@ export default {
       leave: createLeaveModel(),
       rules: {
         type: [required],
-        fromDate: [required, validDateFormat(this.userDateFormat)],
+        fromDate: [
+          required,
+          validDateFormat(this.userDateFormat),
+          (v) => {
+            if (!v) return true;
+            const picked = parseDate(v, 'yyyy-MM-dd');
+            if (!picked) return true;
+            const today = freshDate();
+            today.setHours(0, 0, 0, 0);
+            const minAllowed = new Date(today);
+            minAllowed.setDate(today.getDate() - 2);
+            if (picked < minAllowed) {
+              return 'Backdated leave can only be applied within 2 days (until day after tomorrow EOD).';
+            }
+            return true;
+          },
+        ],
         toDate: [
           required,
           validDateFormat(this.userDateFormat),
@@ -436,6 +453,8 @@ export default {
           return {
             id: item.id,
             label: item.name,
+            isLop: Boolean(item.isLop),
+            allowWithoutEntitlement: Boolean(item.allowWithoutEntitlement),
           };
         });
       })
@@ -532,12 +551,18 @@ export default {
             this.loadAllocatedPeriods(savedTypeId);
           }
         })
-        .catch(() => {
-          this.showLeaveConflict &&
+        .catch((err) => {
+          if (this.showLeaveConflict) {
             this.$toast.warn({
               title: this.$t('general.warning'),
               message: this.$t('leave.failed_to_submit'),
             });
+          } else if (err?.response?.data?.error?.message) {
+            this.$toast.warn({
+              title: this.$t('general.warning'),
+              message: err.response.data.error.message,
+            });
+          }
         })
         .finally(() => {
           this.isLoading = false;

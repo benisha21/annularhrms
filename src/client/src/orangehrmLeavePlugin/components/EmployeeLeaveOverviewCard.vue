@@ -95,6 +95,14 @@
           <span class="elo-kpi-unit">days</span>
         </div>
       </div>
+
+      <div class="elo-kpi-box">
+        <span class="elo-kpi-label">LOP / Unapproved</span>
+        <div class="elo-kpi-val" :class="{'--warn': (totals.lopDays || 0) > 0}">
+          {{ formatDays(totals.lopDays || 0) }}
+          <span class="elo-kpi-unit">days</span>
+        </div>
+      </div>
     </div>
 
     <div v-if="byType.length > 0" class="elo-types-bar">
@@ -106,7 +114,13 @@
           class="elo-type-pill"
         >
           <span class="elo-type-name">{{ item.leaveTypeName }}:</span>
-          <strong class="elo-type-rem">
+          <strong
+            v-if="item.allowWithoutEntitlement && item.allocated == 0"
+            class="elo-type-rem"
+          >
+            No Limit
+          </strong>
+          <strong v-else class="elo-type-rem">
             {{ formatDays(item.remaining) }} / {{ formatDays(item.allocated) }}
           </strong>
           <span class="elo-type-meta">

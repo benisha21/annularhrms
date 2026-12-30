@@ -21,13 +21,16 @@ namespace OrangeHRM\Leave\Controller;
 
 use OrangeHRM\Core\Traits\Auth\AuthUserTrait;
 use OrangeHRM\Core\Vue\Component;
+use OrangeHRM\Core\Vue\Prop;
 use OrangeHRM\Framework\Http\Request;
+use OrangeHRM\I18N\Traits\Service\I18NHelperTrait;
 use OrangeHRM\Leave\Controller\Traits\PermissionTrait;
 
 class ViewMyLeaveEntitlementController extends ViewLeaveEntitlementController
 {
     use PermissionTrait;
     use AuthUserTrait;
+    use I18NHelperTrait;
 
     /**
      * @inheritDoc
@@ -37,6 +40,30 @@ class ViewMyLeaveEntitlementController extends ViewLeaveEntitlementController
         $component = new Component('leave-view-my-entitlement');
         $this->addLeaveTypeProp($request, $component);
         $this->addLeavePeriodProp($request, $component);
+
+        $empNumber = $this->getAuthUser()->getEmpNumber();
+        if (!is_null($empNumber)) {
+            $component->addProp(
+                new Prop(
+                    'employee-overview',
+                    Prop::TYPE_OBJECT,
+                    $this->getLeaveEntitlementService()->getEmployeeLeaveOverview($empNumber)
+                )
+            );
+        }
+        $component->addProp(
+            new Prop(
+                'leave-statuses',
+                Prop::TYPE_ARRAY,
+                array_map(
+                    fn (array $leaveStatus) => [
+                        'id' => $leaveStatus['id'],
+                        'label' => $this->getI18NHelper()->transBySource($leaveStatus['label']),
+                    ],
+                    LeaveListController::LEAVE_STATUSES
+                )
+            )
+        );
 
         $this->setComponent($component);
         $this->setPermissionsForEmployee(['leave_entitlements'], $this->getAuthUser()->getEmpNumber());

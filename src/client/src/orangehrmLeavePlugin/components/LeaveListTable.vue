@@ -448,7 +448,7 @@ export default {
         }
         if (item.action === 'CANCEL') {
           if (this.myLeaveList) {
-            cancel.props.label = this.$t('general.cancel');
+            cancel.props.label = 'Revoke';
             cancel.props.onClick = () => this.onLeaveAction(row.id, 'CANCEL');
             cellConfig.reject = cancel;
           } else {
@@ -460,9 +460,12 @@ export default {
         }
       });
 
-      more.props.options = dropdownActions;
-      more.props.onClick = ($event) => this.onLeaveDropdownAction($event, row);
-      cellConfig.more = more;
+      if (!this.myLeaveList) {
+        more.props.options = dropdownActions;
+        more.props.onClick = ($event) =>
+          this.onLeaveDropdownAction($event, row);
+        cellConfig.more = more;
+      }
 
       return {
         props: {

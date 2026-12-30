@@ -101,15 +101,15 @@ class LeaveApplicationService extends AbstractLeaveAllocationService
             if (count($nonHolidayLeaveDays) > 0) {
                 $strategy = $this->getLeaveEntitlementService()->getLeaveEntitlementStrategy();
                 $empNumber = $this->getAuthUser()->getEmpNumber();
-                $allowUnlimitedLop = $leaveType->isLop();
+                $allowWithoutEntitlement = $leaveType->isAllowedWithoutEntitlement();
                 $entitlements = $strategy->handleLeaveCreate(
                     $empNumber,
                     $leaveType->getId(),
                     $nonHolidayLeaveDays,
-                    $allowUnlimitedLop
+                    $allowWithoutEntitlement
                 );
 
-                if (!$allowUnlimitedLop && !$this->allowToExceedLeaveBalance() && $entitlements == null) {
+                if (!$allowWithoutEntitlement && !$this->allowToExceedLeaveBalance() && $entitlements == null) {
                     throw LeaveAllocationServiceException::leaveBalanceExceeded();
                 }
             }

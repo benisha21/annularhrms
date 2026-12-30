@@ -28,6 +28,7 @@ use OrangeHRM\Core\Api\V2\Validator\ParamRuleCollection;
 use OrangeHRM\Core\Api\V2\Validator\Rule;
 use OrangeHRM\Core\Api\V2\Validator\Rules;
 use OrangeHRM\Core\Traits\Service\ConfigServiceTrait;
+use OrangeHRM\Core\Traits\UserRoleManagerTrait;
 use OrangeHRM\Entity\Employee;
 use OrangeHRM\Pim\Api\Model\EmployeePersonalDetailModel;
 use OrangeHRM\Pim\Traits\Service\EmployeeServiceTrait;
@@ -36,6 +37,7 @@ class EmployeePersonalDetailAPI extends Endpoint implements ResourceEndpoint
 {
     use EmployeeServiceTrait;
     use ConfigServiceTrait;
+    use UserRoleManagerTrait;
 
     public const PARAMETER_EMP_NUMBER = 'empNumber';
     public const PARAMETER_FIRST_NAME = 'firstName';
@@ -170,6 +172,10 @@ class EmployeePersonalDetailAPI extends Endpoint implements ResourceEndpoint
     public function update(): EndpointResourceResult
     {
         $empNumber = $this->getRequestParams()->getInt(RequestParams::PARAM_TYPE_ATTRIBUTE, self::PARAMETER_EMP_NUMBER);
+        if (!$this->getUserRoleManager()->getDataGroupPermissions('personal_information', [], [], true)->canUpdate()
+            && !$this->getUserRoleManager()->getDataGroupPermissions('personal_information')->canUpdate()) {
+            throw $this->getForbiddenException('Personal details cannot be modified without HR/Admin approval.');
+        }
         $employee = $this->getEmployeeService()->getEmployeeByEmpNumber($empNumber);
         $this->throwRecordNotFoundExceptionIfNotExist($employee, Employee::class);
 

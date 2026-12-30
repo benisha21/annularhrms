@@ -353,8 +353,12 @@ class MenuService
             $displayTitle = 'Time sheet';
         } elseif ($detailedMenuItem->getModule() === 'leave' && $detailedMenuItem->getScreen() === 'viewLeaveBalanceReport') {
             $displayTitle = 'Leave Dashboard';
+        } elseif ($detailedMenuItem->getModule() === 'leave' && $detailedMenuItem->getScreen() === 'viewMyLeaveEntitlements') {
+            $displayTitle = 'My Leave & Entitlements';
         } elseif ($detailedMenuItem->getModule() === 'time' && $detailedMenuItem->getScreen() === 'viewEmployeeTimesheet') {
             $displayTitle = 'Master List';
+        } elseif ($detailedMenuItem->getModule() === 'time' && $detailedMenuItem->getScreen() === 'viewMyTimesheet') {
+            $displayTitle = 'My Time sheet';
         }
 
         $menuItem = [
@@ -407,6 +411,11 @@ class MenuService
         'viewMyAttendanceRecord',
         'punchIn',
         'viewAttendanceRecord',
+    ];
+
+    private const ESS_CONSOLIDATED_HIDDEN_LEAVE_SCREENS = [
+        'viewMyLeaveList',
+        'viewMyLeaveBalanceReport',
     ];
 
     /**
@@ -487,7 +496,7 @@ class MenuService
         }
         if (
             $module === 'leave' &&
-            $screen === 'viewMyLeaveList'
+            in_array($screen, self::ESS_CONSOLIDATED_HIDDEN_LEAVE_SCREENS, true)
         ) {
             return null;
         }
@@ -542,6 +551,20 @@ class MenuService
                 );
                 is_null($normalizedTopMenuItem) ?: $menuItem['children'][] = $normalizedTopMenuItem;
             }
+        }
+
+        // Flatten single-child level-2 folders (e.g., Leave Entitlements -> My Leave & Entitlements,
+        // Time sheet -> My Time sheet / Master List) so no redundant 1-item dropdown is shown.
+        if (
+            !$leaf &&
+            isset($menuItem['children']) &&
+            count($menuItem['children']) === 1 &&
+            ($menuItem['url'] === '#' || in_array($menuItem['name'], ['Entitlements', 'Timesheets', 'Time sheet'], true))
+        ) {
+            $onlyChild = $menuItem['children'][0];
+            $menuItem['name'] = $onlyChild['name'];
+            $menuItem['url'] = $onlyChild['url'];
+            $menuItem['children'] = [];
         }
 
         /**

@@ -89,7 +89,10 @@
           </div>
         </div>
 
-        <div class="emp-hero-actions">
+        <div
+          v-if="screen !== 'personal' || $can.update('personal_information')"
+          class="emp-hero-actions"
+        >
           <div class="emp-mode-switch">
             <button
               type="button"

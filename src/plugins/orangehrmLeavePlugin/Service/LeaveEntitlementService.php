@@ -233,19 +233,23 @@ class LeaveEntitlementService
             'used' => 0.0,
             'remaining' => 0.0,
             'lopDays' => 0.0,
+            'unapprovedLopDays' => 0.0,
         ];
 
         foreach ($leaveTypes as $leaveType) {
             $balance = $this->getLeaveBalance($empNumber, $leaveType->getId());
             $isLop = $leaveType->isLop();
+            $allowWithoutEntitlement = $leaveType->isAllowedWithoutEntitlement();
             $allocated = round($balance->getEntitled(), 2);
             $taken = round($balance->getTaken(), 2);
             $scheduled = round($balance->getScheduled(), 2);
             $pending = round($balance->getPending(), 2);
             $used = round($taken + $scheduled, 2);
-            $remaining = $isLop ? 0.0 : round($balance->getBalance(), 2);
+            $rawRemaining = round($balance->getBalance(), 2);
+            $unapprovedExcess = !$isLop && $rawRemaining < 0 ? round(abs($rawRemaining), 2) : 0.0;
+            $remaining = ($allowWithoutEntitlement && $allocated == 0.0) ? 0.0 : max(0.0, $rawRemaining);
 
-            if ($allocated == 0.0 && $taken == 0.0 && $scheduled == 0.0 && $pending == 0.0) {
+            if ($allocated == 0.0 && $taken == 0.0 && $scheduled == 0.0 && $pending == 0.0 && !$allowWithoutEntitlement) {
                 continue;
             }
 
@@ -253,6 +257,7 @@ class LeaveEntitlementService
                 'leaveTypeId' => $leaveType->getId(),
                 'leaveTypeName' => $leaveType->getName(),
                 'isLop' => $isLop,
+                'allowWithoutEntitlement' => $allowWithoutEntitlement,
                 'allocated' => $allocated,
                 'taken' => $taken,
                 'scheduled' => $scheduled,
@@ -266,11 +271,29 @@ class LeaveEntitlementService
             } else {
                 $totals['allocated'] = round($totals['allocated'] + $allocated, 2);
                 $totals['remaining'] = round($totals['remaining'] + $remaining, 2);
+                if ($unapprovedExcess > 0) {
+                    $totals['unapprovedLopDays'] = round($totals['unapprovedLopDays'] + $unapprovedExcess, 2);
+                    $totals['lopDays'] = round($totals['lopDays'] + $unapprovedExcess, 2);
+                }
             }
             $totals['taken'] = round($totals['taken'] + $taken, 2);
             $totals['scheduled'] = round($totals['scheduled'] + $scheduled, 2);
             $totals['pending'] = round($totals['pending'] + $pending, 2);
             $totals['used'] = round($totals['used'] + $used, 2);
+        }
+
+        // Include any unapproved / rejected leave days as LOP awareness
+        $conn = $this->getEntityManager()->getConnection();
+        $rejectedDays = (float)$conn->fetchOne(
+            'SELECT COALESCE(SUM(l.length_days), 0)
+             FROM ohrm_leave l
+             WHERE l.emp_number = ?
+               AND l.status IN (-1)',
+            [$empNumber]
+        );
+        if ($rejectedDays > 0) {
+            $totals['unapprovedLopDays'] = round($totals['unapprovedLopDays'] + $rejectedDays, 2);
+            $totals['lopDays'] = round($totals['lopDays'] + $rejectedDays, 2);
         }
 
         return [

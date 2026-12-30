@@ -93,10 +93,17 @@ export default {
     const isLopType = computed(() => {
       const t = props.leaveData.type;
       if (!t) return false;
-      if (t.isLop === true) return true;
+      if (t.isLop === true || t.allowWithoutEntitlement === true) return true;
       const lbl = String(t.label || t.name || '').toLowerCase();
       return (
-        lbl === 'lop' || lbl.includes('loss of pay') || lbl.includes('(lop)')
+        lbl === 'lop' ||
+        lbl.includes('loss of pay') ||
+        lbl.includes('(lop)') ||
+        lbl.includes('maternity') ||
+        lbl.includes('paternity') ||
+        lbl.includes('comp off') ||
+        lbl.includes('compoff') ||
+        lbl.includes('compensatory')
       );
     });
 

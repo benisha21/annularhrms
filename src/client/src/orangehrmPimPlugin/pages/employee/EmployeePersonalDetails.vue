@@ -31,10 +31,17 @@
                 <div>
                   <h6 class="emp-view-card-title">Basic Information</h6>
                   <p class="emp-view-card-sub">
-                    Legal name, employee ID, and demographic profile
+                    {{
+                      hasUpdatePermissions
+                        ? 'Legal name, employee ID, and demographic profile'
+                        : 'Personal details are read-only — contact HR / Admin for any changes'
+                    }}
                   </p>
                 </div>
               </div>
+              <span v-if="!hasUpdatePermissions" class="emp-readonly-pill">
+                Approval Required for Changes
+              </span>
             </div>
             <div class="emp-view-grid">
               <div class="emp-view-item">
@@ -1016,5 +1023,15 @@ export default {
   font-size: 12.5px;
   color: #64748b;
   text-align: center;
+}
+
+.emp-readonly-pill {
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background-color: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fde68a;
 }
 </style>

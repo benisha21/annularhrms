@@ -140,6 +140,19 @@ class LeaveType
         $this->isLop = $isLop;
     }
 
+    public function isAllowedWithoutEntitlement(): bool
+    {
+        if ($this->isLop()) {
+            return true;
+        }
+        $normalized = strtolower(trim($this->name));
+        return str_contains($normalized, 'maternity')
+            || str_contains($normalized, 'paternity')
+            || str_contains($normalized, 'comp off')
+            || str_contains($normalized, 'compoff')
+            || str_contains($normalized, 'compensatory');
+    }
+
     /**
      * @param bool $situational
      */

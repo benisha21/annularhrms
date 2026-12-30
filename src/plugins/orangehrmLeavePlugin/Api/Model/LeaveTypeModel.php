@@ -31,7 +31,8 @@ use OrangeHRM\Entity\LeaveType;
  *     @OA\Property(property="name", type="string"),
  *     @OA\Property(property="deleted", type="boolean"),
  *     @OA\Property(property="situational", type="boolean"),
- *     @OA\Property(property="isLop", type="boolean")
+ *     @OA\Property(property="isLop", type="boolean"),
+ *     @OA\Property(property="allowWithoutEntitlement", type="boolean")
  * )
  */
 class LeaveTypeModel implements Normalizable
@@ -51,6 +52,7 @@ class LeaveTypeModel implements Normalizable
                 ['isDeleted'],
                 ['isSituational'],
                 ['isLop'],
+                ['isAllowedWithoutEntitlement'],
             ]
         );
         $this->setAttributeNames(
@@ -60,6 +62,7 @@ class LeaveTypeModel implements Normalizable
                 'deleted',
                 'situational',
                 'isLop',
+                'allowWithoutEntitlement',
             ]
         );
     }
