@@ -282,6 +282,12 @@
       </div>
     </template>
 
+    <!-- Employee Leave Count & Reporting Manager Summary -->
+    <employee-leave-overview-card
+      v-if="!isAdminMonitor && employeeOverview"
+      :overview="employeeOverview"
+    />
+
     <!-- Employee Dashboard Grid -->
     <div
       v-else-if="canAccessLeave || canAccessPunch || canAccessDocuments"
@@ -362,6 +368,7 @@ import AdminAttendanceMonitorWidget from '@/orangehrmDashboardPlugin/components/
 import PendingDocumentsWidget from '@/orangehrmDashboardPlugin/components/PendingDocumentsWidget.vue';
 import AdminAttendanceChartWidget from '@/orangehrmDashboardPlugin/components/AdminAttendanceChartWidget.vue';
 import DocumentOverviewChartWidget from '@/orangehrmDashboardPlugin/components/DocumentOverviewChartWidget.vue';
+import EmployeeLeaveOverviewCard from '@/orangehrmLeavePlugin/components/EmployeeLeaveOverviewCard.vue';
 
 export default {
   components: {
@@ -372,6 +379,7 @@ export default {
     'pending-documents-widget': PendingDocumentsWidget,
     'admin-attendance-chart-widget': AdminAttendanceChartWidget,
     'document-overview-chart-widget': DocumentOverviewChartWidget,
+    'employee-leave-overview-card': EmployeeLeaveOverviewCard,
   },
   props: {
     canAccessLeave: {
@@ -405,6 +413,10 @@ export default {
     adminDefaultPath: {
       type: String,
       default: '/admin/viewSystemUsers',
+    },
+    employeeOverview: {
+      type: Object,
+      default: null,
     },
     pimDefaultPath: {
       type: String,

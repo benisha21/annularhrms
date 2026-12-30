@@ -19,6 +19,10 @@
 
 <template>
   <div class="orangehrm-background-container">
+    <employee-leave-overview-card
+      v-if="employeeOverview"
+      :overview="employeeOverview"
+    />
     <leave-conflict
       v-if="showLeaveConflict"
       :workshift-exceeded="isWorkShiftExceeded"
@@ -198,6 +202,7 @@ import {APIService} from '@ohrm/core/util/services/api.service';
 import LeaveDurationInput from '@/orangehrmLeavePlugin/components/LeaveDurationInput';
 import LeaveBalance from '@/orangehrmLeavePlugin/components/LeaveBalance';
 import LeaveConflict from '@/orangehrmLeavePlugin/components/LeaveConflict';
+import EmployeeLeaveOverviewCard from '@/orangehrmLeavePlugin/components/EmployeeLeaveOverviewCard';
 import useLeaveValidators from '@/orangehrmLeavePlugin/util/composable/useLeaveValidators';
 import useForm from '@ohrm/core/util/composable/useForm';
 import useDateFormat from '@/core/util/composable/useDateFormat';
@@ -227,12 +232,17 @@ export default {
     'leave-duration-input': LeaveDurationInput,
     'leave-balance': LeaveBalance,
     'leave-conflict': LeaveConflict,
+    'employee-leave-overview-card': EmployeeLeaveOverviewCard,
   },
 
   props: {
     workShift: {
       type: Object,
       default: () => ({}),
+    },
+    employeeOverview: {
+      type: Object,
+      default: null,
     },
   },
 

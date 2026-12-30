@@ -27,12 +27,14 @@ use OrangeHRM\Core\Traits\UserRoleManagerTrait;
 use OrangeHRM\Core\Vue\Component;
 use OrangeHRM\Core\Vue\Prop;
 use OrangeHRM\Framework\Http\Request;
+use OrangeHRM\Leave\Traits\Service\LeaveEntitlementServiceTrait;
 
 class DashboardController extends AbstractVueController
 {
     use AuthUserTrait;
     use ServiceContainerTrait;
     use UserRoleManagerTrait;
+    use LeaveEntitlementServiceTrait;
 
     public function preRender(Request $request): void
     {
@@ -78,6 +80,17 @@ class DashboardController extends AbstractVueController
         $component->addProp(new Prop('can-access-pim', Prop::TYPE_BOOLEAN, $canAccessPim));
         $component->addProp(new Prop('admin-default-path', Prop::TYPE_STRING, '/' . ltrim($adminDefaultPath, '/')));
         $component->addProp(new Prop('pim-default-path', Prop::TYPE_STRING, '/' . ltrim($pimDefaultPath, '/')));
+
+        $empNumber = $this->getAuthUser()->getEmpNumber();
+        if (!is_null($empNumber)) {
+            $component->addProp(
+                new Prop(
+                    'employee-overview',
+                    Prop::TYPE_OBJECT,
+                    $this->getLeaveEntitlementService()->getEmployeeLeaveOverview($empNumber)
+                )
+            );
+        }
 
         $this->setComponent($component);
 

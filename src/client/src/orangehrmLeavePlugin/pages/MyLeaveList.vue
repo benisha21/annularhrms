@@ -20,6 +20,10 @@
 <template>
   <leave-list-table :leave-statuses="leaveStatuses" :my-leave-list="true">
     <template #default="{filters, filterItems, rules, onReset}">
+      <employee-leave-overview-card
+        v-if="employeeOverview"
+        :overview="employeeOverview"
+      />
       <oxd-table-filter :filter-title="$t('leave.my_leave_list')">
         <oxd-form @submit-valid="filterItems" @reset="onReset">
           <oxd-form-row>
@@ -84,16 +88,22 @@
 <script>
 import LeaveListTable from '@/orangehrmLeavePlugin/components/LeaveListTable';
 import LeaveTypeDropdown from '@/orangehrmLeavePlugin/components/LeaveTypeDropdown';
+import EmployeeLeaveOverviewCard from '@/orangehrmLeavePlugin/components/EmployeeLeaveOverviewCard';
 
 export default {
   components: {
     'leave-list-table': LeaveListTable,
     'leave-type-dropdown': LeaveTypeDropdown,
+    'employee-leave-overview-card': EmployeeLeaveOverviewCard,
   },
   props: {
     leaveStatuses: {
       type: Array,
       default: () => [],
+    },
+    employeeOverview: {
+      type: Object,
+      default: null,
     },
   },
 };

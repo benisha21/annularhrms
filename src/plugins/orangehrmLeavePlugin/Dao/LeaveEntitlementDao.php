@@ -28,6 +28,7 @@ use OrangeHRM\Entity\Leave;
 use OrangeHRM\Entity\LeaveEntitlement;
 use OrangeHRM\Entity\LeaveLeaveEntitlement;
 use OrangeHRM\Entity\LeaveType;
+use OrangeHRM\Entity\ReportTo;
 use OrangeHRM\Leave\Dto\EmployeeLeaveEntitlementUsageReportSearchFilterParams;
 use OrangeHRM\Leave\Dto\LeaveEntitlementSearchFilterParams;
 use OrangeHRM\Leave\Dto\LeaveEntitlementUsage;
@@ -946,5 +947,63 @@ class LeaveEntitlementDao extends BaseDao
         $balance->updateBalance();
 
         return $balance;
+    }
+
+    /**
+     * @return LeaveType[]
+     */
+    public function getActiveLeaveTypes(): array
+    {
+        $q = $this->createQueryBuilder(LeaveType::class, 'lt');
+        $q->andWhere('lt.deleted = :deleted')
+            ->setParameter('deleted', false)
+            ->addOrderBy('lt.name', 'ASC');
+        return $q->getQuery()->execute();
+    }
+
+    /**
+     * @param int $empNumber
+     * @return array
+     */
+    public function getEmployeeProfileAndManagers(int $empNumber): array
+    {
+        $employee = $this->getRepository(Employee::class)->find($empNumber);
+        $empData = null;
+        if ($employee instanceof Employee) {
+            $empData = [
+                'empNumber' => $employee->getEmpNumber(),
+                'employeeId' => $employee->getEmployeeId(),
+                'fullName' => trim($employee->getFirstName() . ' ' . $employee->getLastName()),
+                'jobTitle' => $employee->getJobTitle() ? $employee->getJobTitle()->getJobTitleName() : null,
+            ];
+        }
+
+        $q = $this->createQueryBuilder(ReportTo::class, 'rt');
+        $q->leftJoin('rt.supervisor', 'sup');
+        $q->leftJoin('sup.jobTitle', 'supJob');
+        $q->leftJoin('rt.reportingMethod', 'rm');
+        $q->andWhere('rt.subordinate = :empNumber')
+            ->setParameter('empNumber', $empNumber)
+            ->addOrderBy('rm.name', 'ASC')
+            ->addOrderBy('sup.firstName', 'ASC');
+
+        /** @var ReportTo[] $reportTos */
+        $reportTos = $q->getQuery()->execute();
+        $reportingManagers = [];
+        foreach ($reportTos as $reportTo) {
+            $supervisor = $reportTo->getSupervisor();
+            $reportingManagers[] = [
+                'empNumber' => $supervisor->getEmpNumber(),
+                'employeeId' => $supervisor->getEmployeeId(),
+                'name' => trim($supervisor->getFirstName() . ' ' . $supervisor->getLastName()),
+                'reportingMethod' => $reportTo->getReportingMethod()->getName(),
+                'jobTitle' => $supervisor->getJobTitle() ? $supervisor->getJobTitle()->getJobTitleName() : null,
+            ];
+        }
+
+        return [
+            'employee' => $empData,
+            'reportingManagers' => $reportingManagers,
+        ];
     }
 }

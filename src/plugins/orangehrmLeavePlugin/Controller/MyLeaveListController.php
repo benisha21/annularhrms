@@ -19,11 +19,17 @@
 
 namespace OrangeHRM\Leave\Controller;
 
+use OrangeHRM\Core\Traits\Auth\AuthUserTrait;
 use OrangeHRM\Core\Vue\Component;
+use OrangeHRM\Core\Vue\Prop;
 use OrangeHRM\Framework\Http\Request;
+use OrangeHRM\Leave\Traits\Service\LeaveEntitlementServiceTrait;
 
 class MyLeaveListController extends LeaveListController
 {
+    use AuthUserTrait;
+    use LeaveEntitlementServiceTrait;
+
     /**
      * @inheritDoc
      */
@@ -34,6 +40,17 @@ class MyLeaveListController extends LeaveListController
         $this->addLeaveTypeProp($request, $component);
         $this->addFromToDateProps($request, $component);
         $this->addLeaveStatusProp($request, $component);
+
+        $empNumber = $this->getAuthUser()->getEmpNumber();
+        if (!is_null($empNumber)) {
+            $component->addProp(
+                new Prop(
+                    'employee-overview',
+                    Prop::TYPE_OBJECT,
+                    $this->getLeaveEntitlementService()->getEmployeeLeaveOverview($empNumber)
+                )
+            );
+        }
 
         $this->setComponent($component);
     }
