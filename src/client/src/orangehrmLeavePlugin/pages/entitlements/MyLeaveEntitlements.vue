@@ -18,7 +18,7 @@
  -->
 
 <template>
-  <leave-entitlement-table>
+  <leave-entitlement-table :leave-type="leaveType" :leave-period="leavePeriod">
     <template #default="{filters, filterItems}">
       <oxd-table-filter :filter-title="$t('leave.my_leave_entitlements')">
         <oxd-form @submit-valid="filterItems">
@@ -62,6 +62,18 @@ export default {
     'leave-entitlement-table': LeaveEntitlementTable,
     'leave-type-dropdown': LeaveTypeDropdown,
     'leave-period-dropdown': LeavePeriodDropdown,
+  },
+  props: {
+    leaveType: {
+      type: Object,
+      required: false,
+      default: () => null,
+    },
+    leavePeriod: {
+      type: Object,
+      required: false,
+      default: () => null,
+    },
   },
 };
 </script>

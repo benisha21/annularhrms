@@ -37,17 +37,20 @@ class PunchInController extends AbstractVueController
      */
     public function preRender(Request $request): void
     {
-        // check if previous record is a punch in.
-        $attendanceRecord = $this->getAttendanceService()
-            ->getAttendanceDao()
-            ->getLastPunchRecordByEmployeeNumberAndActionableList(
-                $this->getAuthUser()->getEmpNumber(),
-                [AttendanceRecord::STATE_PUNCHED_IN]
-            );
-        //previous record is punched in, redirect to punch out
-        if ($attendanceRecord instanceof AttendanceRecord) {
-            $this->setResponse($this->redirect('/attendance/punchOut'));
-            return;
+        $empNumber = $this->getAuthUser()->getEmpNumber();
+        if (!is_null($empNumber)) {
+            // check if previous record is a punch in.
+            $attendanceRecord = $this->getAttendanceService()
+                ->getAttendanceDao()
+                ->getLastPunchRecordByEmployeeNumberAndActionableList(
+                    $empNumber,
+                    [AttendanceRecord::STATE_PUNCHED_IN]
+                );
+            //previous record is punched in, redirect to punch out
+            if ($attendanceRecord instanceof AttendanceRecord) {
+                $this->setResponse($this->redirect('/attendance/punchOut'));
+                return;
+            }
         }
 
         $component = new Component('attendance-punch-in');

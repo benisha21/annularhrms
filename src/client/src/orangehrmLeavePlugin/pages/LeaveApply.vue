@@ -186,6 +186,76 @@
         </oxd-form-actions>
       </oxd-form>
     </div>
+
+    <div
+      v-if="leaveStatuses && leaveStatuses.length > 0"
+      class="apply-history-section"
+    >
+      <leave-list-table
+        :key="`apply-history-${historyRefreshKey}`"
+        :leave-statuses="leaveStatuses"
+        :my-leave-list="true"
+      >
+        <template #default="{filters, filterItems, rules: histRules, onReset}">
+          <oxd-table-filter filter-title="My Leave Application History">
+            <oxd-form @submit-valid="filterItems" @reset="onReset">
+              <oxd-form-row>
+                <oxd-grid :cols="4" class="orangehrm-full-width-grid">
+                  <oxd-grid-item>
+                    <date-input
+                      v-model="filters.fromDate"
+                      :label="$t('general.from_date')"
+                      :rules="histRules.fromDate"
+                    />
+                  </oxd-grid-item>
+                  <oxd-grid-item>
+                    <date-input
+                      v-model="filters.toDate"
+                      :label="$t('general.to_date')"
+                      :rules="histRules.toDate"
+                    />
+                  </oxd-grid-item>
+                  <oxd-grid-item>
+                    <oxd-input-field
+                      v-model="filters.statuses"
+                      value="Select"
+                      type="multiselect"
+                      :label="$t('leave.show_leave_with_status')"
+                      :options="leaveStatuses"
+                      :rules="histRules.statuses"
+                      required
+                    />
+                  </oxd-grid-item>
+                  <oxd-grid-item>
+                    <leave-type-dropdown
+                      v-model="filters.leaveType"
+                      :eligible-only="true"
+                      :include-allocated="true"
+                    />
+                  </oxd-grid-item>
+                </oxd-grid>
+              </oxd-form-row>
+
+              <oxd-divider />
+
+              <oxd-form-actions>
+                <oxd-button
+                  display-type="ghost"
+                  :label="$t('general.reset')"
+                  type="reset"
+                />
+                <oxd-button
+                  class="orangehrm-left-space"
+                  display-type="secondary"
+                  :label="$t('general.search')"
+                  type="submit"
+                />
+              </oxd-form-actions>
+            </oxd-form>
+          </oxd-table-filter>
+        </template>
+      </leave-list-table>
+    </div>
   </div>
 </template>
 
@@ -202,12 +272,14 @@ import {APIService} from '@ohrm/core/util/services/api.service';
 import LeaveDurationInput from '@/orangehrmLeavePlugin/components/LeaveDurationInput';
 import LeaveBalance from '@/orangehrmLeavePlugin/components/LeaveBalance';
 import LeaveConflict from '@/orangehrmLeavePlugin/components/LeaveConflict';
+import LeaveListTable from '@/orangehrmLeavePlugin/components/LeaveListTable';
+import LeaveTypeDropdown from '@/orangehrmLeavePlugin/components/LeaveTypeDropdown';
 import EmployeeLeaveOverviewCard from '@/orangehrmLeavePlugin/components/EmployeeLeaveOverviewCard';
 import useLeaveValidators from '@/orangehrmLeavePlugin/util/composable/useLeaveValidators';
 import useForm from '@ohrm/core/util/composable/useForm';
 import useDateFormat from '@/core/util/composable/useDateFormat';
 
-const leaveModel = {
+const createLeaveModel = () => ({
   type: null,
   fromDate: null,
   toDate: null,
@@ -223,7 +295,7 @@ const leaveModel = {
     fromTime: null,
     toTime: null,
   },
-};
+});
 
 export default {
   name: 'LeaveApply',
@@ -232,6 +304,8 @@ export default {
     'leave-duration-input': LeaveDurationInput,
     'leave-balance': LeaveBalance,
     'leave-conflict': LeaveConflict,
+    'leave-list-table': LeaveListTable,
+    'leave-type-dropdown': LeaveTypeDropdown,
     'employee-leave-overview-card': EmployeeLeaveOverviewCard,
   },
 
@@ -243,6 +317,10 @@ export default {
     employeeOverview: {
       type: Object,
       default: null,
+    },
+    leaveStatuses: {
+      type: Array,
+      default: () => [],
     },
   },
 
@@ -268,7 +346,8 @@ export default {
   data() {
     return {
       isLoading: false,
-      leave: {...leaveModel},
+      historyRefreshKey: 0,
+      leave: createLeaveModel(),
       rules: {
         type: [required],
         fromDate: [required, validDateFormat(this.userDateFormat)],
@@ -439,7 +518,9 @@ export default {
         .then(() => {
           this.$toast.saveSuccess();
           const savedTypeId = this.leave.type?.id;
+          this.leave = createLeaveModel();
           this.reset();
+          this.historyRefreshKey += 1;
           if (savedTypeId) {
             this.loadAllocatedPeriods(savedTypeId);
           }
@@ -513,5 +594,13 @@ export default {
 .apply-quota-days {
   color: #0f172a;
   font-variant-numeric: tabular-nums;
+}
+
+.apply-history-section {
+  margin-top: 1.25rem;
+}
+
+::v-deep(.apply-history-section > .orangehrm-background-container) {
+  padding: 0;
 }
 </style>

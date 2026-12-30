@@ -124,7 +124,7 @@ class MyDocumentAPI extends Endpoint implements CrudEndpoint
         $status = $this->getRequestParams()->getString(
             RequestParams::PARAM_TYPE_BODY,
             self::PARAMETER_STATUS,
-            DocumentApproval::STATUS_APPROVED
+            DocumentApproval::STATUS_ACCEPTED
         );
         $comment = $this->getRequestParams()->getStringOrNull(RequestParams::PARAM_TYPE_BODY, self::PARAMETER_COMMENT);
         $empNumber = $this->getAuthUser()->getEmpNumber();
@@ -157,7 +157,7 @@ class MyDocumentAPI extends Endpoint implements CrudEndpoint
             $this->getValidationDecorator()->notRequiredParamRule(
                 new ParamRule(
                     self::PARAMETER_STATUS,
-                    new Rule(Rules::IN, [[DocumentApproval::STATUS_APPROVED, DocumentApproval::STATUS_REJECTED]])
+                    new Rule(Rules::IN, [[DocumentApproval::STATUS_ACCEPTED]])
                 )
             ),
             $this->getValidationDecorator()->notRequiredParamRule(

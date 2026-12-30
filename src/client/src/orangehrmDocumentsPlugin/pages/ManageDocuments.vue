@@ -405,9 +405,7 @@ export default {
         data.map((item) => ({
           ...item,
           categoryLabel: item.category || '-',
-          approvalSummary: `${item.approvedCount} Approved · ${
-            item.rejectedCount ?? 0
-          } Rejected / ${item.totalEmployees}`,
+          approvalSummary: `${item.approvedCount} Accepted / ${item.totalEmployees}`,
           statusLabel: item.isActive ? 'Active' : 'Hidden',
           uploadedDate: item.createdAt ? item.createdAt.slice(0, 10) : '',
         })),

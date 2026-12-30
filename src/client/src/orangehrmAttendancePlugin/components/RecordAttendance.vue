@@ -132,7 +132,6 @@ import {
   formatTime,
   formatDate,
   guessTimezone,
-  setClockInterval,
   getStandardTimezone,
 } from '@/core/util/helper/datefns';
 import {promiseDebounce} from '@ohrm/oxd';
@@ -197,6 +196,7 @@ export default {
   data() {
     return {
       isLoading: false,
+      clockTimerId: null,
       attendanceRecord: {...attendanceRecordModal},
       rules: {
         date: [
@@ -247,9 +247,12 @@ export default {
     this.setCurrentDateTime()
       .then(() => {
         // then set record date/time every minute
-        !this.date &&
-          !this.isEditable &&
-          setClockInterval(this.setCurrentDateTime, 60000);
+        if (!this.date && !this.isEditable) {
+          this.clockTimerId = window.setInterval(
+            this.setCurrentDateTime,
+            60000,
+          );
+        }
         let url = '/api/v2/attendance/records/latest';
         if (this.employeeId) {
           url = `/api/v2/attendance/records/latest?empNumber=${this.employeeId}`;
@@ -270,18 +273,29 @@ export default {
           this.attendanceRecord.previousRecord?.offset,
         );
       })
+      .catch(() => {
+        // Handled cleanly by API interceptor; keep form interactive
+      })
       .finally(() => {
         this.isLoading = false;
       });
   },
+  beforeUnmount() {
+    if (this.clockTimerId) {
+      clearInterval(this.clockTimerId);
+      this.clockTimerId = null;
+    }
+  },
   methods: {
-    onSave() {
+    async onSave() {
       this.isLoading = true;
-
       const timezone = guessTimezone();
 
-      this.http
-        .request({
+      try {
+        if (!this.isEditable && !this.employeeId) {
+          await this.setCurrentDateTime();
+        }
+        await this.http.request({
           method: this.attendanceRecordId ? 'PUT' : 'POST',
           data: {
             date: this.attendanceRecord.date,
@@ -291,18 +305,19 @@ export default {
               this.attendanceRecord.timezone?._offset ?? timezone.offset,
             timezoneName: this.attendanceRecord.timezone?.id ?? timezone.name,
           },
-        })
-        .then(() => {
-          return this.$toast.saveSuccess();
-        })
-        .then(() => {
-          this.employeeId
-            ? navigate('/attendance/viewAttendanceRecord', undefined, {
-                employeeId: this.employeeId,
-                date: this.date,
-              })
-            : reloadPage();
         });
+        await this.$toast.saveSuccess();
+        this.employeeId
+          ? navigate('/attendance/viewAttendanceRecord', undefined, {
+              employeeId: this.employeeId,
+              date: this.date,
+            })
+          : reloadPage();
+      } catch (_err) {
+        // Error toast handled by APIService interceptor
+      } finally {
+        this.isLoading = false;
+      }
     },
     setCurrentDateTime() {
       return new Promise((resolve, reject) => {

@@ -156,20 +156,31 @@ class MenuService
             if ($this->getUserRoleManager()->isCustomRoleSupervisor()) {
                 $leaveSideItem = $this->getMenuDao()->getMenuItemByModuleAndScreen('leave', 'viewLeaveModule');
                 $leaveListItem = $this->getMenuDao()->getMenuItemByModuleAndScreen('leave', 'viewLeaveList');
-                if (
-                    $leaveSideItem instanceof MenuItem &&
-                    $leaveSideItem->getId() === $sidePanelMenuItemId &&
-                    $leaveListItem instanceof MenuItem
-                ) {
-                    $hasLeaveList = false;
-                    foreach ($topMenuItems as $existingTop) {
-                        if ($existingTop->getScreen() === 'viewLeaveList' && $existingTop->getModule() === 'leave') {
-                            $hasLeaveList = true;
-                            break;
+                $leaveReportItem = $this->getMenuDao()->getMenuItemByModuleAndScreen('leave', 'viewLeaveBalanceReport');
+                if ($leaveSideItem instanceof MenuItem && $leaveSideItem->getId() === $sidePanelMenuItemId) {
+                    if ($leaveListItem instanceof MenuItem) {
+                        $hasLeaveList = false;
+                        foreach ($topMenuItems as $existingTop) {
+                            if ($existingTop->getScreen() === 'viewLeaveList' && $existingTop->getModule() === 'leave') {
+                                $hasLeaveList = true;
+                                break;
+                            }
+                        }
+                        if (!$hasLeaveList) {
+                            $topMenuItems[] = DetailedMenuItem::createFromMenuItem($leaveListItem);
                         }
                     }
-                    if (!$hasLeaveList) {
-                        $topMenuItems[] = DetailedMenuItem::createFromMenuItem($leaveListItem);
+                    if ($leaveReportItem instanceof MenuItem) {
+                        $hasLeaveReport = false;
+                        foreach ($topMenuItems as $existingTop) {
+                            if ($existingTop->getScreen() === 'viewLeaveBalanceReport' && $existingTop->getModule() === 'leave') {
+                                $hasLeaveReport = true;
+                                break;
+                            }
+                        }
+                        if (!$hasLeaveReport) {
+                            $topMenuItems[] = DetailedMenuItem::createFromMenuItem($leaveReportItem);
+                        }
                     }
                 }
             }
@@ -373,6 +384,12 @@ class MenuService
         if (
             $detailedMenuItem->getModule() === 'admin' &&
             $detailedMenuItem->getScreen() === 'viewPayGrades'
+        ) {
+            return null;
+        }
+        if (
+            $detailedMenuItem->getModule() === 'leave' &&
+            $detailedMenuItem->getScreen() === 'viewMyLeaveList'
         ) {
             return null;
         }

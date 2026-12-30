@@ -63,10 +63,15 @@ export default {
           const endDate = formatDate(parseDate(item.endDate), jsDateFormat, {
             locale,
           });
+          const isJanDec =
+            String(item.startDate || '').endsWith('-01-01') &&
+            String(item.endDate || '').endsWith('-12-31');
 
           return {
             id: `${item.startDate}_${item.endDate}`,
-            label: `${startDate} - ${endDate}`,
+            label: isJanDec
+              ? `${startDate} - ${endDate} (Jan – Dec)`
+              : `${startDate} - ${endDate}`,
             startDate: item.startDate,
             endDate: item.endDate,
           };

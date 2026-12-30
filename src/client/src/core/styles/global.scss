@@ -154,12 +154,21 @@ table {
   border: 1px solid #e2e8f0;
   border-top: 3px solid #0284c7;
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-  overflow: hidden;
+  overflow: visible;
 
   > .orangehrm-header-container {
     background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
     border-bottom: 1px solid #f1f5f9;
+    border-top-left-radius: 11px;
+    border-top-right-radius: 11px;
   }
+}
+
+.orangehrm-card-container .orangehrm-paper-container {
+  border: none;
+  border-top: none;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .orangehrm-horizontal-padding {

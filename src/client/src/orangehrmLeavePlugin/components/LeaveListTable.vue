@@ -403,9 +403,7 @@ export default {
   beforeMount() {
     this.isLoading = true;
     if (this.filters.statuses.length === 0) {
-      this.filters.statuses = this.myLeaveList
-        ? this.leaveStatuses
-        : this.leaveStatuses.filter((status) => status.id === 1);
+      this.filters.statuses = this.leaveStatuses;
     }
     this.http
       .request({method: 'GET', url: '/api/v2/leave/leave-periods'})

@@ -46,13 +46,7 @@
         <div class="chart-kpi-pill">
           <span class="kpi-num">{{ totals.approved }}</span>
           <span class="kpi-lbl">
-            <span class="kpi-dot --approved"></span>Approved
-          </span>
-        </div>
-        <div class="chart-kpi-pill">
-          <span class="kpi-num">{{ totals.rejected }}</span>
-          <span class="kpi-lbl">
-            <span class="kpi-dot --rejected"></span>Rejected
+            <span class="kpi-dot --approved"></span>Accepted
           </span>
         </div>
         <div class="chart-kpi-pill">
@@ -111,18 +105,13 @@ export default {
       const items = [
         {
           value: totals.value.approved,
-          label: 'Approved',
+          label: 'Accepted',
           color: '#10b981',
         },
         {
           value: totals.value.pending,
           label: 'Pending',
           color: '#f59e0b',
-        },
-        {
-          value: totals.value.rejected,
-          label: 'Rejected',
-          color: '#ef4444',
         },
       ];
       return items.filter((item) => item.value > 0);

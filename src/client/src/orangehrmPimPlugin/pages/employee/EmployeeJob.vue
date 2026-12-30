@@ -26,7 +26,15 @@
   >
     <div class="emp-tab-canvas">
       <div v-if="!isEditMode" class="emp-two-col-cards">
-        <div class="emp-view-card">
+        <div
+          v-if="
+            hasUpdatePermissions ||
+            contract.startDate ||
+            contract.endDate ||
+            contract.oldAttachment
+          "
+          class="emp-view-card"
+        >
           <div class="emp-card-head">
             <div class="emp-card-head-left">
               <span class="emp-card-icon --indigo">
@@ -104,7 +112,15 @@
           </div>
         </div>
 
-        <div class="emp-view-card">
+        <div
+          v-if="
+            hasUpdatePermissions ||
+            contract.startDate ||
+            contract.endDate ||
+            contract.oldAttachment
+          "
+          class="emp-view-card"
+        >
           <div class="emp-card-head">
             <div class="emp-card-head-left">
               <span class="emp-card-icon --emerald">
@@ -212,58 +228,63 @@
               </oxd-grid-item>
             </oxd-grid>
           </oxd-form-row>
-          <oxd-divider />
+          <template v-if="hasUpdatePermissions">
+            <oxd-divider />
 
-          <oxd-form-row class="user-form-header">
-            <oxd-text class="user-form-header-text" tag="p">
-              {{ $t('pim.include_employment_contract_details') }}
-            </oxd-text>
-            <oxd-switch-input v-model="showContractDetails" />
-          </oxd-form-row>
-
-          <template v-if="showContractDetails">
-            <oxd-form-row>
-              <oxd-grid :cols="3" class="orangehrm-full-width-grid">
-                <oxd-grid-item>
-                  <date-input
-                    v-model="contract.startDate"
-                    :label="$t('pim.contract_start_date')"
-                    :rules="rules.startDate"
-                    :disabled="!hasUpdatePermissions"
-                  />
-                </oxd-grid-item>
-
-                <oxd-grid-item>
-                  <date-input
-                    v-model="contract.endDate"
-                    :label="$t('pim.contract_end_date')"
-                    :rules="rules.endDate"
-                    :disabled="!hasUpdatePermissions"
-                  />
-                </oxd-grid-item>
-              </oxd-grid>
+            <oxd-form-row class="user-form-header">
+              <oxd-text class="user-form-header-text" tag="p">
+                {{ $t('pim.include_employment_contract_details') }}
+              </oxd-text>
+              <oxd-switch-input
+                v-model="showContractDetails"
+                :disabled="!hasUpdatePermissions"
+              />
             </oxd-form-row>
-            <oxd-form-row>
-              <oxd-grid :cols="2" class="orangehrm-full-width-grid">
-                <oxd-grid-item>
-                  <file-upload-input
-                    v-model:newFile="contract.newAttachment"
-                    v-model:method="contract.method"
-                    :label="$t('pim.contract_details')"
-                    :button-label="$t('general.browse')"
-                    :file="contract.oldAttachment"
-                    :rules="rules.contractAttachment"
-                    :url="`pim/viewAttachment/empNumber/${empNumber}/attachId`"
-                    :hint="
-                      $t('general.accepts_up_to_n_mb', {
-                        count: formattedFileSize,
-                      })
-                    "
-                    :disabled="!hasUpdatePermissions"
-                  />
-                </oxd-grid-item>
-              </oxd-grid>
-            </oxd-form-row>
+
+            <template v-if="showContractDetails">
+              <oxd-form-row>
+                <oxd-grid :cols="3" class="orangehrm-full-width-grid">
+                  <oxd-grid-item>
+                    <date-input
+                      v-model="contract.startDate"
+                      :label="$t('pim.contract_start_date')"
+                      :rules="rules.startDate"
+                      :disabled="!hasUpdatePermissions"
+                    />
+                  </oxd-grid-item>
+
+                  <oxd-grid-item>
+                    <date-input
+                      v-model="contract.endDate"
+                      :label="$t('pim.contract_end_date')"
+                      :rules="rules.endDate"
+                      :disabled="!hasUpdatePermissions"
+                    />
+                  </oxd-grid-item>
+                </oxd-grid>
+              </oxd-form-row>
+              <oxd-form-row>
+                <oxd-grid :cols="2" class="orangehrm-full-width-grid">
+                  <oxd-grid-item>
+                    <file-upload-input
+                      v-model:newFile="contract.newAttachment"
+                      v-model:method="contract.method"
+                      :label="$t('pim.contract_details')"
+                      :button-label="$t('general.browse')"
+                      :file="contract.oldAttachment"
+                      :rules="rules.contractAttachment"
+                      :url="`pim/viewAttachment/empNumber/${empNumber}/attachId`"
+                      :hint="
+                        $t('general.accepts_up_to_n_mb', {
+                          count: formattedFileSize,
+                        })
+                      "
+                      :disabled="!hasUpdatePermissions"
+                    />
+                  </oxd-grid-item>
+                </oxd-grid>
+              </oxd-form-row>
+            </template>
           </template>
 
           <template v-if="hasUpdatePermissions">

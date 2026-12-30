@@ -55,10 +55,7 @@
           </span>
           <div class="doc-legend-row">
             <span class="doc-legend-item">
-              <span class="doc-dot --green"></span>Approved
-            </span>
-            <span class="doc-legend-item">
-              <span class="doc-dot --red"></span>Rejected
+              <span class="doc-dot --green"></span>Accepted
             </span>
             <span class="doc-legend-item">
               <span class="doc-dot --amber"></span>Pending
@@ -76,10 +73,7 @@
             <div class="doc-widget-item-top">
               <span class="doc-widget-item-title">{{ doc.title }}</span>
               <span class="doc-bar-counts">
-                <span class="--complete">{{ doc.approvedCount }} Approved</span>
-                <span v-if="doc.rejectedCount > 0" class="--rejected">
-                  &middot; {{ doc.rejectedCount }} Rejected
-                </span>
+                <span class="--complete">{{ doc.approvedCount }} Accepted</span>
                 <span class="--waiting">
                   &middot; {{ doc.pendingCount }} Pending
                 </span>
@@ -90,12 +84,6 @@
                 class="doc-seg --green"
                 :style="{
                   width: segPercent(doc.approvedCount, doc.totalEmployees),
-                }"
-              ></div>
-              <div
-                class="doc-seg --red"
-                :style="{
-                  width: segPercent(doc.rejectedCount, doc.totalEmployees),
                 }"
               ></div>
               <div
@@ -110,18 +98,14 @@
       </div>
 
       <div v-else class="doc-emp-chart-body">
-        <div class="doc-stats-grid --four">
+        <div class="doc-stats-grid --three">
           <div class="doc-stat-pill --blue">
             <span class="doc-stat-num">{{ documents.length }}</span>
             <span class="doc-stat-lbl">Total</span>
           </div>
           <div class="doc-stat-pill --green">
             <span class="doc-stat-num">{{ employeeApprovedCount }}</span>
-            <span class="doc-stat-lbl">Approved</span>
-          </div>
-          <div class="doc-stat-pill --red">
-            <span class="doc-stat-num">{{ employeeRejectedCount }}</span>
-            <span class="doc-stat-lbl">Rejected</span>
+            <span class="doc-stat-lbl">Accepted</span>
           </div>
           <div class="doc-stat-pill --amber">
             <span class="doc-stat-num">{{ employeePendingCount }}</span>
@@ -193,18 +177,15 @@ export default {
     const adminApprovedTotal = computed(() =>
       documents.value.reduce((acc, d) => acc + (d.approvedCount || 0), 0),
     );
-    const adminRejectedTotal = computed(() =>
-      documents.value.reduce((acc, d) => acc + (d.rejectedCount || 0), 0),
-    );
     const adminPendingTotal = computed(() =>
       documents.value.reduce((acc, d) => acc + (d.pendingCount || 0), 0),
     );
 
     const employeeApprovedCount = computed(
-      () => documents.value.filter((d) => d.status === 'APPROVED').length,
-    );
-    const employeeRejectedCount = computed(
-      () => documents.value.filter((d) => d.status === 'REJECTED').length,
+      () =>
+        documents.value.filter(
+          (d) => d.status === 'ACCEPTED' || d.status === 'APPROVED',
+        ).length,
     );
     const employeePendingCount = computed(
       () => documents.value.filter((d) => d.status === 'PENDING').length,
@@ -214,18 +195,13 @@ export default {
       return [
         {
           value: employeeApprovedCount.value,
-          label: 'Approved',
+          label: 'Accepted',
           color: '#16a34a',
         },
         {
           value: employeePendingCount.value,
           label: 'Pending',
           color: '#b45309',
-        },
-        {
-          value: employeeRejectedCount.value,
-          label: 'Rejected',
-          color: '#ef4444',
         },
       ].filter((item) => item.value > 0);
     });
@@ -251,10 +227,8 @@ export default {
       isLoading,
       documents,
       adminApprovedTotal,
-      adminRejectedTotal,
       adminPendingTotal,
       employeeApprovedCount,
-      employeeRejectedCount,
       employeePendingCount,
       employeePieDataset,
       segPercent,
@@ -292,6 +266,12 @@ export default {
   gap: 0.45rem;
   margin-bottom: 0.6rem;
 
+  &.--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    @media (max-width: 480px) {
+      grid-template-columns: 1fr;
+    }
+  }
   &.--four {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     @media (max-width: 480px) {

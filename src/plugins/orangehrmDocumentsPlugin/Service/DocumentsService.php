@@ -98,14 +98,15 @@ class DocumentsService
         foreach ($employees as $employee) {
             $empNumber = $employee->getEmpNumber();
             $approval = $approvalsByEmp[$empNumber] ?? null;
-            $status = ($approval instanceof DocumentApproval)
+            $rawStatus = ($approval instanceof DocumentApproval)
                 ? $approval->getStatus()
                 : DocumentApproval::STATUS_PENDING;
+            $status = in_array($rawStatus, [DocumentApproval::STATUS_ACCEPTED, DocumentApproval::STATUS_APPROVED], true)
+                ? DocumentApproval::STATUS_ACCEPTED
+                : DocumentApproval::STATUS_PENDING;
 
-            if ($status === DocumentApproval::STATUS_APPROVED) {
+            if ($status === DocumentApproval::STATUS_ACCEPTED) {
                 $approvedCount++;
-            } elseif ($status === DocumentApproval::STATUS_REJECTED) {
-                $rejectedCount++;
             } else {
                 $pendingCount++;
             }
@@ -143,9 +144,8 @@ class DocumentsService
         }
 
         $order = [
-            DocumentApproval::STATUS_APPROVED => 0,
-            DocumentApproval::STATUS_REJECTED => 1,
-            DocumentApproval::STATUS_PENDING => 2,
+            DocumentApproval::STATUS_ACCEPTED => 0,
+            DocumentApproval::STATUS_PENDING => 1,
         ];
         usort($items, static function (array $a, array $b) use ($order): int {
             $oa = $order[$a['status']] ?? 9;
@@ -183,14 +183,15 @@ class DocumentsService
 
         foreach ($docs as $doc) {
             $approval = $approvalsByDoc[$doc->getId()] ?? null;
-            $status = ($approval instanceof DocumentApproval)
+            $rawStatus = ($approval instanceof DocumentApproval)
                 ? $approval->getStatus()
                 : DocumentApproval::STATUS_PENDING;
+            $status = in_array($rawStatus, [DocumentApproval::STATUS_ACCEPTED, DocumentApproval::STATUS_APPROVED], true)
+                ? DocumentApproval::STATUS_ACCEPTED
+                : DocumentApproval::STATUS_PENDING;
 
-            if ($status === DocumentApproval::STATUS_APPROVED) {
+            if ($status === DocumentApproval::STATUS_ACCEPTED) {
                 $approvedCount++;
-            } elseif ($status === DocumentApproval::STATUS_REJECTED) {
-                $rejectedCount++;
             } else {
                 $pendingCount++;
             }

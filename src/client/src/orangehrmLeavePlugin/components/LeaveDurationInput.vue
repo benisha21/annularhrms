@@ -115,11 +115,11 @@ export default {
           (value) => {
             if (value) {
               const workLength = diffInTime(
-                this.workShift.startTime,
-                this.workShift.endTime,
+                this.workShift?.startTime,
+                this.workShift?.endTime,
               );
               const selectedLength = diffInTime(this.fromTime, value);
-              if (selectedLength > workLength)
+              if (workLength > 0 && selectedLength > workLength)
                 return this.$t(
                   'leave.duration_should_be_less_than_work_shift_length',
                 );

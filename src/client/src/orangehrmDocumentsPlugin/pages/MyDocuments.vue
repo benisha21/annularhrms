@@ -29,8 +29,8 @@
           </p>
           <p class="my-doc-alert-sub">
             Click <b>Open Document to Review</b> to read the PDF first. The
-            <b>Approve</b> and <b>Reject</b> buttons appear at the bottom inside
-            the opened document.
+            <b>Accept</b> button appears at the bottom inside the opened
+            document.
           </p>
         </div>
       </div>
@@ -39,17 +39,14 @@
     <div class="orangehrm-paper-container">
       <div class="orangehrm-header-container">
         <oxd-text tag="h6" class="orangehrm-main-title">
-          My Documents & Policy Approvals
+          My Documents &amp; Policy Acceptance
         </oxd-text>
         <div class="my-doc-summary-pills">
           <span class="my-doc-sum-pill --pending">
             Pending: <b>{{ summary.pendingCount }}</b>
           </span>
           <span class="my-doc-sum-pill --approved">
-            Approved: <b>{{ summary.approvedCount }}</b>
-          </span>
-          <span class="my-doc-sum-pill --rejected">
-            Rejected: <b>{{ summary.rejectedCount }}</b>
+            Accepted: <b>{{ summary.approvedCount }}</b>
           </span>
         </div>
       </div>
@@ -88,11 +85,9 @@
             <oxd-text
               v-if="doc.status !== 'PENDING' && doc.approvedAt"
               tag="p"
-              class="my-doc-decision-note"
-              :class="doc.status === 'APPROVED' ? '--approved' : '--rejected'"
+              class="my-doc-decision-note --approved"
             >
-              {{ doc.status === 'APPROVED' ? 'Approved' : 'Rejected' }} on
-              {{ doc.approvedAt }}
+              Accepted on {{ doc.approvedAt }}
               <span v-if="doc.comment"> — "{{ doc.comment }}"</span>
             </oxd-text>
           </div>
@@ -179,10 +174,8 @@
       >
         <div class="my-doc-comment-box">
           <label class="my-doc-comment-label">
-            Comment / Rejection Reason
-            <span class="my-doc-comment-hint">
-              (Optional for Approve, Required for Reject)
-            </span>
+            Acknowledgement Comment
+            <span class="my-doc-comment-hint">(Optional)</span>
           </label>
           <textarea
             v-model="actionComment"
@@ -190,7 +183,7 @@
             maxlength="500"
             class="my-doc-textarea"
             :class="{'--error': commentError}"
-            placeholder="Enter optional acknowledgement comment or required rejection reason..."
+            placeholder="Enter optional acknowledgement comment..."
           ></textarea>
           <p v-if="commentError" class="my-doc-err-text">{{ commentError }}</p>
         </div>
@@ -203,31 +196,18 @@
             @click="closeViewer"
           />
           <oxd-button
-            display-type="danger"
-            icon-name="x-lg"
-            label="Reject"
-            :disabled="isSaving"
-            @click="submitDecision('REJECTED')"
-          />
-          <oxd-button
             display-type="secondary"
             icon-name="check-lg"
-            label="Approve"
+            label="Accept"
             :disabled="isSaving"
-            @click="submitDecision('APPROVED')"
+            @click="submitDecision('ACCEPTED')"
           />
         </div>
       </div>
 
       <div v-else class="my-doc-viewer-readonly-footer">
-        <span
-          class="my-doc-decision-note"
-          :class="
-            viewingDoc.status === 'APPROVED' ? '--approved' : '--rejected'
-          "
-        >
-          {{ viewingDoc.status === 'APPROVED' ? 'Approved' : 'Rejected' }} on
-          {{ viewingDoc.approvedAt || '' }}
+        <span class="my-doc-decision-note --approved">
+          Accepted on {{ viewingDoc.approvedAt || '' }}
           <span v-if="viewingDoc.comment"> — "{{ viewingDoc.comment }}"</span>
         </span>
         <oxd-button display-type="ghost" label="Close" @click="closeViewer" />
@@ -318,14 +298,12 @@ export default {
     };
 
     const badgeClass = (status) => {
-      if (status === 'APPROVED') return '--approved';
-      if (status === 'REJECTED') return '--rejected';
+      if (status === 'ACCEPTED' || status === 'APPROVED') return '--approved';
       return '--pending';
     };
 
     const statusLabel = (status) => {
-      if (status === 'APPROVED') return 'Approved';
-      if (status === 'REJECTED') return 'Rejected';
+      if (status === 'ACCEPTED' || status === 'APPROVED') return 'Accepted';
       return 'Pending Action';
     };
 
@@ -355,10 +333,6 @@ export default {
     submitDecision(status) {
       if (!this.viewingDoc) return;
       const trimmedComment = (this.actionComment || '').trim();
-      if (status === 'REJECTED' && !trimmedComment) {
-        this.commentError = 'Please enter a reason before rejecting.';
-        return;
-      }
       this.commentError = '';
       this.isSaving = true;
       this.http

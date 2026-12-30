@@ -95,8 +95,7 @@ class DocumentApprovalsAPI extends Endpoint implements CollectionEndpoint
                 new ParamRule(
                     self::PARAMETER_STATUS,
                     new Rule(Rules::IN, [[
-                        DocumentApproval::STATUS_APPROVED,
-                        DocumentApproval::STATUS_REJECTED,
+                        DocumentApproval::STATUS_ACCEPTED,
                         DocumentApproval::STATUS_PENDING,
                     ]])
                 )

@@ -347,6 +347,8 @@ UPDATE `ohrm_menu_item` SET `order_hint` = 10 WHERE `menu_title` = 'Dashboard' A
 UPDATE `ohrm_menu_item` SET `order_hint` = 20 WHERE `menu_title` = 'Admin' AND `level` = 1;
 UPDATE `ohrm_menu_item` SET `order_hint` = 30 WHERE `menu_title` = 'Employee Details' AND `level` = 1;
 UPDATE `ohrm_menu_item` SET `status` = 0 WHERE `menu_title` = 'Pay Grades' AND `level` = 3;
+UPDATE `ohrm_menu_item` SET `status` = 0 WHERE `menu_title` = 'My Leave' AND `level` = 2;
+UPDATE `ohrm_document_approval` SET `status` = 'ACCEPTED' WHERE `status` = 'APPROVED';
 
 -- Side panel: Punch Report
 SET @scr_punch_mod := (SELECT `id` FROM `ohrm_screen` WHERE `module_id` = @mod_punch AND `action_url` = 'viewPunchReportModule' LIMIT 1);

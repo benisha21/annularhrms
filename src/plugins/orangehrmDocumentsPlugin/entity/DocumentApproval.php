@@ -28,6 +28,7 @@ use Doctrine\ORM\Mapping as ORM;
  */
 class DocumentApproval
 {
+    public const STATUS_ACCEPTED = 'ACCEPTED';
     public const STATUS_APPROVED = 'APPROVED';
     public const STATUS_REJECTED = 'REJECTED';
     public const STATUS_PENDING = 'PENDING';

@@ -45,7 +45,7 @@ class LeaveListController extends AbstractVueController
         ['id' => Leave::LEAVE_STATUS_LEAVE_REJECTED, 'label' => 'Rejected'],
         ['id' => Leave::LEAVE_STATUS_LEAVE_CANCELLED, 'label' => 'Cancelled'],
         ['id' => Leave::LEAVE_STATUS_LEAVE_PENDING_APPROVAL, 'label' => 'Pending Approval'],
-        ['id' => Leave::LEAVE_STATUS_LEAVE_APPROVED, 'label' => 'Scheduled'],
+        ['id' => Leave::LEAVE_STATUS_LEAVE_APPROVED, 'label' => 'Approved'],
         ['id' => Leave::LEAVE_STATUS_LEAVE_TAKEN, 'label' => 'Taken'],
     ];
 
@@ -135,7 +135,7 @@ class LeaveListController extends AbstractVueController
         $leaveStatus = $request->query->get('status');
         if (!is_null($leaveStatus)) {
             $key = array_search($leaveStatus, array_column(self::LEAVE_STATUSES, 'id'));
-            if ($key) {
+            if ($key !== false) {
                 $component->addProp(new Prop('leave-status', Prop::TYPE_OBJECT, self::LEAVE_STATUSES[$key]));
             }
         }

@@ -438,7 +438,7 @@ class AdminAttendanceMonitorAPI extends Endpoint implements ResourceEndpoint
             ->andWhere('da.status IN (:statuses)')
             ->andWhere('e.employeeTerminationRecord IS NULL')
             ->setParameter('docIds', $docIds)
-            ->setParameter('statuses', [DocumentApproval::STATUS_APPROVED, DocumentApproval::STATUS_REJECTED])
+            ->setParameter('statuses', [DocumentApproval::STATUS_ACCEPTED, DocumentApproval::STATUS_APPROVED])
             ->groupBy('da.document');
 
         if (!empty($adminEmpNumbers)) {

@@ -47,7 +47,7 @@
 
       <oxd-divider />
 
-      <oxd-grid :cols="4" class="orangehrm-full-width-grid">
+      <oxd-grid :cols="3" class="orangehrm-full-width-grid">
         <oxd-grid-item>
           <div class="doc-stat-box">
             <oxd-text tag="p" class="doc-stat-label">Total Employees</oxd-text>
@@ -58,23 +58,17 @@
         </oxd-grid-item>
         <oxd-grid-item>
           <div class="doc-stat-box --approved">
-            <oxd-text tag="p" class="doc-stat-label">Approved</oxd-text>
+            <oxd-text tag="p" class="doc-stat-label">Accepted</oxd-text>
             <oxd-text tag="h5" class="doc-stat-value">
               {{ summary.approvedCount }}
             </oxd-text>
           </div>
         </oxd-grid-item>
         <oxd-grid-item>
-          <div class="doc-stat-box --rejected">
-            <oxd-text tag="p" class="doc-stat-label">Rejected</oxd-text>
-            <oxd-text tag="h5" class="doc-stat-value">
-              {{ summary.rejectedCount }}
-            </oxd-text>
-          </div>
-        </oxd-grid-item>
-        <oxd-grid-item>
           <div class="doc-stat-box --pending">
-            <oxd-text tag="p" class="doc-stat-label">Pending Approval</oxd-text>
+            <oxd-text tag="p" class="doc-stat-label">
+              Pending Acceptance
+            </oxd-text>
             <oxd-text tag="h5" class="doc-stat-value">
               {{ summary.pendingCount }}
             </oxd-text>
@@ -146,8 +140,7 @@ import {APIService} from '@/core/util/services/api.service';
 import {navigate} from '@ohrm/core/util/helper/navigation';
 
 const statusOptions = [
-  {id: 'APPROVED', label: 'Approved'},
-  {id: 'REJECTED', label: 'Rejected'},
+  {id: 'ACCEPTED', label: 'Accepted'},
   {id: 'PENDING', label: 'Pending'},
 ];
 
@@ -201,11 +194,9 @@ export default {
           items.value = rows.map((row) => ({
             ...row,
             statusLabel:
-              row.status === 'APPROVED'
-                ? 'Approved'
-                : row.status === 'REJECTED'
-                ? 'Rejected'
-                : 'Pending Approval',
+              row.status === 'ACCEPTED' || row.status === 'APPROVED'
+                ? 'Accepted'
+                : 'Pending Acceptance',
             approvedAtLabel: row.approvedAt || '-',
             commentLabel: row.comment || '-',
           }));
@@ -277,10 +268,8 @@ export default {
               props: {item: String},
               render() {
                 const statusClass =
-                  row?.status === 'APPROVED'
+                  row?.status === 'ACCEPTED' || row?.status === 'APPROVED'
                     ? '--approved'
-                    : row?.status === 'REJECTED'
-                    ? '--rejected'
                     : '--pending';
                 return h(
                   'span',

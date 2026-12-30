@@ -43,13 +43,24 @@
         <oxd-divider />
         <oxd-form-actions>
           <required-text />
-          <submit-button :label="$t('general.view')" />
+          <oxd-button
+            v-if="employee"
+            display-type="ghost"
+            :label="$t('general.reset')"
+            @click="employee = null"
+          />
+          <submit-button
+            class="orangehrm-left-space"
+            :label="$t('general.view')"
+          />
         </oxd-form-actions>
       </oxd-form>
     </div>
     <br />
 
-    <timesheet-pending-actions></timesheet-pending-actions>
+    <timesheet-pending-actions
+      :emp-number="employee?.id || null"
+    ></timesheet-pending-actions>
   </div>
 </template>
 

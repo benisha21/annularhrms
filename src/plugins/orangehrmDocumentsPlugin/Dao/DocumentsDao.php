@@ -179,7 +179,7 @@ class DocumentsDao extends BaseDao
             ->andWhere('da.status IN (:statuses)')
             ->andWhere('e.employeeTerminationRecord IS NULL')
             ->setParameter('docIds', $documentIds)
-            ->setParameter('statuses', [DocumentApproval::STATUS_APPROVED, DocumentApproval::STATUS_REJECTED])
+            ->setParameter('statuses', [DocumentApproval::STATUS_ACCEPTED, DocumentApproval::STATUS_APPROVED])
             ->groupBy('da.document, da.status');
 
         $adminEmpNumbers = $this->getAdminEmpNumbers();
@@ -194,10 +194,8 @@ class DocumentsDao extends BaseDao
             if (!isset($counts[$docId])) {
                 $counts[$docId] = ['approved' => 0, 'rejected' => 0];
             }
-            if ($row['status'] === DocumentApproval::STATUS_APPROVED) {
-                $counts[$docId]['approved'] = (int)$row['cnt'];
-            } elseif ($row['status'] === DocumentApproval::STATUS_REJECTED) {
-                $counts[$docId]['rejected'] = (int)$row['cnt'];
+            if (in_array($row['status'], [DocumentApproval::STATUS_ACCEPTED, DocumentApproval::STATUS_APPROVED], true)) {
+                $counts[$docId]['approved'] += (int)$row['cnt'];
             }
         }
         return $counts;

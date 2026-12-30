@@ -333,7 +333,7 @@ class EmployeeLeaveRequestAPI extends Endpoint implements CrudEndpoint
      */
     protected function getDefaultStatuses(): array
     {
-        return [Leave::LEAVE_STATUS_LEAVE_PENDING_APPROVAL];
+        return LeaveRequestSearchFilterParams::LEAVE_STATUSES;
     }
 
     /**
@@ -495,6 +495,23 @@ class EmployeeLeaveRequestAPI extends Endpoint implements CrudEndpoint
             RequestParams::PARAM_TYPE_BODY,
             CommonParams::PARAMETER_EMP_NUMBER
         );
+        $selfEmpNumber = $this->getAuthUser()->getEmpNumber();
+        if (
+            !is_null($selfEmpNumber) &&
+            (int)$empNumber === (int)$selfEmpNumber &&
+            !$this->getUserRoleManager()->hasCustomRoleCompanyLeaveAccess()
+        ) {
+            $isAdmin = false;
+            foreach ($this->getUserRoleManager()->getUserRolesForAuthUser() as $role) {
+                if ($role->getName() === 'Admin') {
+                    $isAdmin = true;
+                    break;
+                }
+            }
+            if (!$isAdmin) {
+                throw $this->getBadRequestException('Please use Apply Leave for your own leave requests.');
+            }
+        }
         $leaveRequestParams = $this->getLeaveRequestParams($empNumber);
         try {
             $leaveRequest = $this->getLeaveAssignmentService()->assignLeave($leaveRequestParams);

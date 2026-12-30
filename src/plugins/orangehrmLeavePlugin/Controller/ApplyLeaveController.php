@@ -25,6 +25,7 @@ use OrangeHRM\Core\Traits\Service\DateTimeHelperTrait;
 use OrangeHRM\Core\Vue\Component;
 use OrangeHRM\Core\Vue\Prop;
 use OrangeHRM\Framework\Http\Request;
+use OrangeHRM\I18N\Traits\Service\I18NHelperTrait;
 use OrangeHRM\Leave\Traits\Service\LeaveEntitlementServiceTrait;
 use OrangeHRM\Leave\Traits\Service\WorkScheduleServiceTrait;
 
@@ -34,6 +35,7 @@ class ApplyLeaveController extends AbstractVueController
     use DateTimeHelperTrait;
     use AuthUserTrait;
     use LeaveEntitlementServiceTrait;
+    use I18NHelperTrait;
 
     /**
      * @inheritDoc
@@ -53,6 +55,19 @@ class ApplyLeaveController extends AbstractVueController
                 ->formatDateTimeToTimeString($workShiftStartEndTime->getEndTime()),
         ];
         $component->addProp(new Prop('work-shift', Prop::TYPE_OBJECT, $workShift));
+        $component->addProp(
+            new Prop(
+                'leave-statuses',
+                Prop::TYPE_ARRAY,
+                array_map(
+                    fn (array $leaveStatus) => [
+                        'id' => $leaveStatus['id'],
+                        'label' => $this->getI18NHelper()->transBySource($leaveStatus['label']),
+                    ],
+                    LeaveListController::LEAVE_STATUSES
+                )
+            )
+        );
         if (!is_null($empNumber)) {
             $component->addProp(
                 new Prop(

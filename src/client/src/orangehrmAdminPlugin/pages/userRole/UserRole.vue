@@ -298,6 +298,44 @@
         </oxd-form-row>
 
         <oxd-form-row>
+          <div class="scope-box">
+            <div>
+              <p class="role-section-title">Employee Data Scope</p>
+              <span class="permissions-counter">
+                Choose whether this role sees only assigned Reporting Manager
+                team members or all company employees
+              </span>
+            </div>
+            <div class="scope-options">
+              <label
+                class="scope-pill"
+                :class="{'--active': form.employeeScope === 'team'}"
+              >
+                <input
+                  v-model="form.employeeScope"
+                  type="radio"
+                  value="team"
+                  class="scope-radio"
+                />
+                <span>Assigned Team Only (Reporting Manager)</span>
+              </label>
+              <label
+                class="scope-pill"
+                :class="{'--active': form.employeeScope === 'all'}"
+              >
+                <input
+                  v-model="form.employeeScope"
+                  type="radio"
+                  value="all"
+                  class="scope-radio"
+                />
+                <span>All Company Employees (HR / Admin)</span>
+              </label>
+            </div>
+          </div>
+        </oxd-form-row>
+
+        <oxd-form-row>
           <div class="permissions-toolbar">
             <div>
               <p class="role-section-title">Screen Access Permissions</p>
@@ -459,6 +497,7 @@ export default {
 
     const form = ref({
       displayName: '',
+      employeeScope: 'team',
       screensMap: buildScreensMap([], []),
     });
 
@@ -613,6 +652,7 @@ export default {
       editingId.value = null;
       form.value = {
         displayName: '',
+        employeeScope: 'team',
         screensMap: buildScreensMap([], []),
       };
       showModal.value = true;
@@ -629,6 +669,7 @@ export default {
       editingId.value = item.id;
       form.value = {
         displayName: item.displayName,
+        employeeScope: item.employeeScope === 'all' ? 'all' : 'team',
         screensMap: buildScreensMap(item.screens || [], item.modules || []),
       };
       showModal.value = true;
@@ -655,6 +696,7 @@ export default {
         displayName: form.value.displayName.trim(),
         modules,
         screens,
+        employeeScope: form.value.employeeScope || 'team',
       };
       const req = editingId.value
         ? http.update(editingId.value, payload)
@@ -1532,5 +1574,45 @@ export default {
   font-weight: 400;
   color: #64748b;
   line-height: 1.3;
+}
+
+.scope-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background-color: #f8fafc;
+}
+
+.scope-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.scope-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &.--active {
+    border-color: #0284c7;
+    background-color: #e0f2fe;
+    color: #0369a1;
+  }
+}
+
+.scope-radio {
+  accent-color: #0284c7;
 }
 </style>

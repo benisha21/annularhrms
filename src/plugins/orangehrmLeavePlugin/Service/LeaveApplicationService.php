@@ -114,6 +114,7 @@ class LeaveApplicationService extends AbstractLeaveAllocationService
             }
 
             if ($holidayCount != count($leaves)) {
+                $workFlowItem = $this->getWorkflowItemForApplyAction($leaveAssignmentData);
                 try {
                     $loggedInUserId = $this->getAuthUser()->getUserId();
                     $loggedInEmpNumber = $this->getAuthUser()->getEmpNumber();
@@ -132,18 +133,23 @@ class LeaveApplicationService extends AbstractLeaveAllocationService
                             ->getLeaveRequestDao()
                             ->saveLeaveRequestComment($leaveRequestComment);
                     }
-
-                    $workFlowItem = $this->getWorkflowItemForApplyAction($leaveAssignmentData);
-                    $this->getEventDispatcher()->dispatch(
-                        new LeaveApply($leaveRequest, $workFlowItem, $this->getUserRoleManager()->getUser()),
-                        LeaveEvent::APPLY
-                    );
-
-                    return $leaveRequest;
                 } catch (Exception $e) {
                     $this->getLogger()->error('Exception while saving leave:' . $e->getMessage());
                     throw LeaveAllocationServiceException::leaveQuotaWillExceed();
                 }
+
+                if ($workFlowItem instanceof WorkflowStateMachine) {
+                    try {
+                        $this->getEventDispatcher()->dispatch(
+                            new LeaveApply($leaveRequest, $workFlowItem, $this->getUserRoleManager()->getUser()),
+                            LeaveEvent::APPLY
+                        );
+                    } catch (Exception $e) {
+                        $this->getLogger()->error('Exception while dispatching leave apply event:' . $e->getMessage());
+                    }
+                }
+
+                return $leaveRequest;
             } else {
                 throw LeaveAllocationServiceException::noWorkingDaysSelected();
             }

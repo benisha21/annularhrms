@@ -410,6 +410,12 @@ class UserRoleService
                 'OrangeHRM\\Attendance\\Api\\AttendanceRecordAPI',
                 'OrangeHRM\\Attendance\\Api\\EmployeeAttendanceListAPI',
                 'OrangeHRM\\Attendance\\Api\\AttendanceConfigAPI',
+                'OrangeHRM\\Attendance\\Api\\AttendanceConfigurationAPI',
+                'OrangeHRM\\Attendance\\Api\\MyAttendanceRecordAPI',
+                'OrangeHRM\\Attendance\\Api\\AttendancePunchInRecordOverlapAPI',
+                'OrangeHRM\\Attendance\\Api\\AttendancePunchOutRecordOverlapAPI',
+                'OrangeHRM\\Attendance\\Api\\CurrentDateTimeAPI',
+                'OrangeHRM\\Attendance\\Api\\TimezonesAPI',
             ],
             'uiDataGroups' => ['attendance_configuration', 'attendance_records', 'attendance_summary'],
             'defaultAction' => 'attendance/viewAttendanceRecord',
@@ -605,8 +611,8 @@ class UserRoleService
                 'leave_entitlements_usage_report',
                 'leave_report_my_leave_entitlements_and_usage',
             ],
-            'defaultAction' => 'leave/viewMyLeaveList',
-            'moduleDefault' => ['leave', 'leave/viewMyLeaveList'],
+            'defaultAction' => 'leave/applyLeave',
+            'moduleDefault' => ['leave', 'leave/applyLeave'],
             'needsEmployeeLookup' => false,
         ],
         'self:time' => [
@@ -789,8 +795,12 @@ class UserRoleService
      * @param string[] $modules
      * @param string[] $screens
      */
-    public function createCustomRole(string $displayName, array $modules, array $screens = []): array
-    {
+    public function createCustomRole(
+        string $displayName,
+        array $modules,
+        array $screens = [],
+        string $employeeScope = 'team'
+    ): array {
         $displayName = trim($displayName);
         $internalName = $this->generateUniqueInternalName($displayName);
         $resolvedScreens = $this->resolveScreenKeys($modules, $screens);
@@ -805,6 +815,7 @@ class UserRoleService
             $this->persist($role);
 
             $this->syncRolePermissions($role->getId(), $resolvedScreens);
+            $this->saveRoleEmployeeScope($role->getId(), $employeeScope);
             $this->commitTransaction();
             $this->getMenuService()->invalidateCachedMenuItems();
 
@@ -819,8 +830,13 @@ class UserRoleService
      * @param string[] $modules
      * @param string[] $screens
      */
-    public function updateCustomRole(int $roleId, string $displayName, array $modules, array $screens = []): ?array
-    {
+    public function updateCustomRole(
+        int $roleId,
+        string $displayName,
+        array $modules,
+        array $screens = [],
+        string $employeeScope = 'team'
+    ): ?array {
         $role = $this->getEntityManager()->getRepository(UserRole::class)->find($roleId);
         if (!$role instanceof UserRole || $role->isPredefined()) {
             return null;
@@ -837,6 +853,7 @@ class UserRoleService
             $this->persist($role);
 
             $this->syncRolePermissions($roleId, $resolvedScreens);
+            $this->saveRoleEmployeeScope($roleId, $employeeScope);
             $this->commitTransaction();
             $this->getMenuService()->invalidateCachedMenuItems();
 
@@ -984,6 +1001,16 @@ class UserRoleService
             }
         }
 
+        $scopeMap = $this->getRoleEmployeeScopeMap();
+        $scope = 'team';
+        if ($isPredefined && $row['name'] === 'Admin') {
+            $scope = 'all';
+        } elseif (isset($scopeMap[(string)$roleId])) {
+            $scope = $scopeMap[(string)$roleId] === 'all' ? 'all' : 'team';
+        } elseif (in_array('admin:users', $screens, true) || in_array('admin:user_roles', $screens, true)) {
+            $scope = 'all';
+        }
+
         return [
             'id' => $roleId,
             'name' => $row['name'],
@@ -993,7 +1020,48 @@ class UserRoleService
             'userCount' => (int)$row['user_count'],
             'modules' => $modules,
             'screens' => $screens,
+            'employeeScope' => $scope,
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function getRoleEmployeeScopeMap(): array
+    {
+        $conn = $this->getEntityManager()->getConnection();
+        $raw = $conn->fetchOne(
+            "SELECT `value` FROM `hs_hr_config` WHERE `name` = 'admin.role_employee_scope' LIMIT 1"
+        );
+        if (is_string($raw) && $raw !== '') {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+        }
+        return [];
+    }
+
+    private function saveRoleEmployeeScope(int $roleId, string $employeeScope): void
+    {
+        $conn = $this->getEntityManager()->getConnection();
+        $map = $this->getRoleEmployeeScopeMap();
+        $map[(string)$roleId] = $employeeScope === 'all' ? 'all' : 'team';
+        $json = json_encode($map);
+        $exists = (int)$conn->fetchOne(
+            "SELECT COUNT(*) FROM `hs_hr_config` WHERE `name` = 'admin.role_employee_scope'"
+        );
+        if ($exists > 0) {
+            $conn->executeStatement(
+                "UPDATE `hs_hr_config` SET `value` = ? WHERE `name` = 'admin.role_employee_scope'",
+                [$json]
+            );
+        } else {
+            $conn->executeStatement(
+                "INSERT INTO `hs_hr_config` (`name`, `value`) VALUES ('admin.role_employee_scope', ?)",
+                [$json]
+            );
+        }
     }
 
     /**

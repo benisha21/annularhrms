@@ -36,6 +36,7 @@ use OrangeHRM\Core\Api\V2\Validator\ParamRuleCollection;
 use OrangeHRM\Core\Api\V2\Validator\Rule;
 use OrangeHRM\Core\Api\V2\Validator\Rules;
 use OrangeHRM\Core\Traits\ORM\EntityManagerHelperTrait;
+use OrangeHRM\Core\Traits\UserRoleManagerTrait;
 use OrangeHRM\Entity\AttendanceRecord;
 use OrangeHRM\Entity\Employee;
 use OrangeHRM\Entity\Holiday;
@@ -46,6 +47,7 @@ use OrangeHRM\Entity\WorkWeek;
 class DailyPunchReportAPI extends Endpoint implements CollectionEndpoint
 {
     use EntityManagerHelperTrait;
+    use UserRoleManagerTrait;
 
     public const PARAMETER_FROM_DATE = 'fromDate';
     public const PARAMETER_TO_DATE = 'toDate';
@@ -306,7 +308,11 @@ class DailyPunchReportAPI extends Endpoint implements CollectionEndpoint
                 new ParamRule(self::PARAMETER_TO_DATE, new Rule(Rules::API_DATE))
             ),
             $this->getValidationDecorator()->notRequiredParamRule(
-                new ParamRule(self::PARAMETER_EMP_NUMBER, new Rule(Rules::POSITIVE))
+                new ParamRule(
+                    self::PARAMETER_EMP_NUMBER,
+                    new Rule(Rules::POSITIVE),
+                    new Rule(Rules::IN_ACCESSIBLE_EMP_NUMBERS)
+                )
             ),
             $this->getValidationDecorator()->notRequiredParamRule(
                 new ParamRule(self::PARAMETER_STATUS, new Rule(Rules::IN, [self::ALLOWED_STATUSES]))
@@ -355,6 +361,8 @@ class DailyPunchReportAPI extends Endpoint implements CollectionEndpoint
             ->getQuery()
             ->getSingleColumnResult();
 
+        $accessibleEmpNumbers = $this->getUserRoleManager()->getAccessibleEntityIds(Employee::class);
+
         $q = $this->getEntityManager()->createQueryBuilder()
             ->select('e')
             ->from(Employee::class, 'e')
@@ -366,9 +374,16 @@ class DailyPunchReportAPI extends Endpoint implements CollectionEndpoint
         if ($empNumber !== null) {
             $q->andWhere('e.empNumber = :empNumber')
                 ->setParameter('empNumber', $empNumber);
-        } elseif (!empty($adminEmpNumbers)) {
-            $q->andWhere($q->expr()->notIn('e.empNumber', ':adminEmpNumbers'))
-                ->setParameter('adminEmpNumbers', array_map('intval', $adminEmpNumbers));
+        } else {
+            if (empty($accessibleEmpNumbers)) {
+                return [];
+            }
+            $q->andWhere($q->expr()->in('e.empNumber', ':accessibleEmpNumbers'))
+                ->setParameter('accessibleEmpNumbers', array_map('intval', $accessibleEmpNumbers));
+            if (!empty($adminEmpNumbers)) {
+                $q->andWhere($q->expr()->notIn('e.empNumber', ':adminEmpNumbers'))
+                    ->setParameter('adminEmpNumbers', array_map('intval', $adminEmpNumbers));
+            }
         }
 
         return $q->getQuery()->execute();

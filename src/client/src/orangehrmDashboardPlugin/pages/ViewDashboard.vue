@@ -221,13 +221,15 @@
         "
       >
         <div class="dash-kpi-top">
-          <span class="dash-kpi-label">Document Approvals</span>
+          <span class="dash-kpi-label">Document Acceptance</span>
           <span
             class="dash-kpi-badge"
             :class="docAlertCount > 0 ? '--info' : '--ok'"
           >
             <span class="dash-kpi-dot"></span>
-            {{ docAlertCount > 0 ? `${docAlertCount} Pending` : 'All Signed' }}
+            {{
+              docAlertCount > 0 ? `${docAlertCount} Pending` : 'All Accepted'
+            }}
           </span>
         </div>
         <p class="dash-kpi-value">
@@ -434,7 +436,7 @@ export default {
       leavePendingCount: 0,
       latestPendingLeaveText: 'No pending leave approvals',
       docsPendingCount: 0,
-      latestPendingDocText: 'All company documents approved',
+      latestPendingDocText: 'All company documents accepted',
     });
 
     const empSummary = ref({
@@ -486,7 +488,7 @@ export default {
             latestPendingDocText:
               pendingDocs.length > 0
                 ? `${pendingDocs[0].title} (${pendingDocs[0].pendingCount} employees pending)`
-                : 'All company documents approved',
+                : 'All company documents accepted',
           };
         })
         .finally(() => {

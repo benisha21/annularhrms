@@ -50,6 +50,7 @@
 </template>
 
 <script>
+import {computed, watch} from 'vue';
 import usePaginate from '@ohrm/core/util/composable/usePaginate';
 import {APIService} from '@/core/util/services/api.service';
 import {navigate} from '@ohrm/core/util/helper/navigation';
@@ -61,7 +62,15 @@ import useLocale from '@/core/util/composable/useLocale';
 export default {
   name: 'TimesheetPendingActions',
 
-  setup() {
+  props: {
+    empNumber: {
+      type: Number,
+      required: false,
+      default: null,
+    },
+  },
+
+  setup(props) {
     const http = new APIService(
       window.appGlobal.baseUrl,
       '/api/v2/time/employees/timesheets/list',
@@ -69,6 +78,9 @@ export default {
     const {$t} = usei18n();
     const {jsDateFormat} = useDateFormat();
     const {locale} = useLocale();
+    const serializedFilters = computed(() => ({
+      empNumber: props.empNumber || undefined,
+    }));
 
     const actionsNormalizer = (data) => {
       return data.map((item) => {
@@ -78,9 +90,15 @@ export default {
         const endDate = formatDate(parseDate(item.endDate), jsDateFormat, {
           locale,
         });
-        const empName = `${item.employee?.firstName} ${item.employee?.middleName} ${item.employee?.lastName}`;
+        let empName = [
+          item.employee?.firstName,
+          item.employee?.middleName,
+          item.employee?.lastName,
+        ]
+          .filter(Boolean)
+          .join(' ');
         if (item.employee?.terminationId) {
-          empName + ` (${$t('general.past_employee')})`;
+          empName += ` (${$t('general.past_employee')})`;
         }
         return {
           id: item.id,
@@ -102,8 +120,17 @@ export default {
       isLoading,
       execQuery,
     } = usePaginate(http, {
+      query: serializedFilters,
       normalizer: actionsNormalizer,
     });
+
+    watch(
+      () => props.empNumber,
+      () => {
+        currentPage.value = 1;
+        execQuery();
+      },
+    );
 
     return {
       http,
