@@ -601,6 +601,55 @@ WHERE r.is_predefined = 0
       WHERE ex.user_role_id = r.id AND ex.data_group_id = src.data_group_id AND ex.self = src.self
   );
 
+-- 9g. Give existing custom roles the detail screens opened from the list screens they already have
+-- (Admin only had these two through ESS, so there was nothing for custom roles to copy)
+INSERT INTO `ohrm_user_role_screen` (`user_role_id`, `screen_id`, `can_read`, `can_create`, `can_update`, `can_delete`)
+SELECT 1, s.id, 1, 0, 0, 0
+FROM `ohrm_screen` s
+JOIN `ohrm_module` m ON m.id = s.module_id AND m.name = 'time'
+WHERE s.action_url IN ('viewTimesheet', 'editTimesheet')
+  AND NOT EXISTS (
+      SELECT 1 FROM `ohrm_user_role_screen` ex WHERE ex.user_role_id = 1 AND ex.screen_id = s.id
+  );
+INSERT INTO `ohrm_user_role_screen` (`user_role_id`, `screen_id`, `can_read`, `can_create`, `can_update`, `can_delete`)
+SELECT DISTINCT r.id, src.screen_id, src.can_read, src.can_create, src.can_update, src.can_delete
+FROM `ohrm_user_role` r
+JOIN `ohrm_user_role_screen` urs ON urs.user_role_id = r.id AND urs.can_read = 1
+JOIN `ohrm_screen` s ON s.id = urs.screen_id
+JOIN `ohrm_module` m ON m.id = s.module_id AND m.name = 'time'
+JOIN `ohrm_screen` t ON t.module_id = m.id AND (
+       (s.action_url = 'viewEmployeeTimesheet' AND t.action_url IN ('viewTimesheet', 'editTimesheet'))
+    OR (s.action_url = 'viewCustomers' AND t.action_url = 'addCustomer')
+)
+JOIN `ohrm_user_role_screen` src ON src.screen_id = t.id AND src.user_role_id = 1
+WHERE r.is_predefined = 0
+  AND NOT EXISTS (
+      SELECT 1 FROM `ohrm_user_role_screen` ex WHERE ex.user_role_id = r.id AND ex.screen_id = t.id
+  );
+
+-- 9h. Give existing custom roles with the Daily Punch Report the data for its Punch Records and Hours Summary tabs
+INSERT INTO `ohrm_user_role_data_group` (`user_role_id`, `data_group_id`, `can_read`, `can_create`, `can_update`, `can_delete`, `self`)
+SELECT DISTINCT r.id, src.data_group_id, src.can_read, src.can_create, src.can_update, src.can_delete, src.self
+FROM `ohrm_user_role` r
+JOIN `ohrm_user_role_screen` urs ON urs.user_role_id = r.id AND urs.can_read = 1
+JOIN `ohrm_screen` s ON s.id = urs.screen_id AND s.action_url = 'viewDailyPunchReport'
+JOIN `ohrm_data_group` dg
+LEFT JOIN `ohrm_api_permission` ap ON ap.data_group_id = dg.id
+JOIN `ohrm_user_role_data_group` src ON src.data_group_id = dg.id AND src.user_role_id = 1
+WHERE r.is_predefined = 0
+  AND (
+      dg.name = 'attendance_summary'
+      OR ap.api_name IN (
+          'OrangeHRM\\Attendance\\Api\\EmployeeAttendanceSummaryAPI',
+          'OrangeHRM\\Time\\Api\\TimeReportAPI',
+          'OrangeHRM\\Time\\Api\\TimeReportDataAPI'
+      )
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM `ohrm_user_role_data_group` ex
+      WHERE ex.user_role_id = r.id AND ex.data_group_id = src.data_group_id AND ex.self = src.self
+  );
+
 -- 10. Annular Blue Corporate Branding Theme
 UPDATE `ohrm_theme`
 SET `variables` = '{"primaryColor":"#0ea5e9","primaryFontColor":"#FFFFFF","secondaryColor":"#0284c7","secondaryFontColor":"#FFFFFF","primaryGradientStartColor":"#0ea5e9","primaryGradientEndColor":"#0284c7"}',

@@ -31,12 +31,15 @@
       @close="onEditModalClose"
     ></edit-work-experience>
     <div class="orangehrm-horizontal-padding orangehrm-vertical-padding">
-      <profile-action-header @click="onClickAdd">
+      <profile-action-header
+        :action-button-shown="isEditMode"
+        @click="onClickAdd"
+      >
         {{ $t('pim.work_experience') }}
       </profile-action-header>
     </div>
     <table-header
-      :selected="checkedItems.length"
+      :selected="isEditMode ? checkedItems.length : 0"
       :total="total"
       :loading="isLoading"
       @delete="onClickDeleteSelected"
@@ -44,9 +47,9 @@
     <div class="orangehrm-container">
       <oxd-card-table
         v-model:selected="checkedItems"
-        :headers="headers"
+        :headers="visibleHeaders"
         :items="items?.data"
-        :selectable="true"
+        :selectable="isEditMode"
         :clickable="false"
         :loading="isLoading"
         :disabled="isDisabled"
@@ -67,6 +70,7 @@ import ProfileActionHeader from '@/orangehrmPimPlugin/components/ProfileActionHe
 import SaveWorkExperience from '@/orangehrmPimPlugin/components/SaveWorkExperience';
 import EditWorkExperience from '@/orangehrmPimPlugin/components/EditWorkExperience';
 import DeleteConfirmationDialog from '@ohrm/components/dialogs/DeleteConfirmationDialog';
+import useEmployeeEditMode from '@/orangehrmPimPlugin/util/composable/useEmployeeEditMode';
 import useDateFormat from '@/core/util/composable/useDateFormat';
 import {formatDate, parseDate} from '@/core/util/helper/datefns';
 import useLocale from '@/core/util/composable/useLocale';
@@ -121,8 +125,10 @@ export default {
       toastNoRecords: false,
       normalizer: workExperienceNormalizer,
     });
+    const {isEditMode} = useEmployeeEditMode();
     return {
       http,
+      isEditMode,
       showPaginator,
       currentPage,
       isLoading,
@@ -182,6 +188,11 @@ export default {
   },
 
   computed: {
+    visibleHeaders() {
+      return this.isEditMode
+        ? this.headers
+        : this.headers.filter(({name}) => name !== 'actions');
+    },
     isDisabled() {
       return this.showSaveModal || this.showEditModal;
     },

@@ -30,6 +30,18 @@ export const navigate = function (
   window.location.href = urlFor(path, params, query);
 };
 
+/**
+ * Same as `navigate`, without keeping the current page in the browser history.
+ * Use it to leave an edit page so that Back does not return to it.
+ */
+export const navigateReplace = function (
+  path: string,
+  params: {[key: string]: string | number} = {},
+  query: {[key: string]: string | number | boolean | string[]} = {},
+): void {
+  window.location.replace(urlFor(path, params, query));
+};
+
 export const reloadPage = function (): void {
   window.location.reload();
 };

@@ -91,6 +91,7 @@ import {
   required,
   shouldNotExceedCharLength,
   validDateFormat,
+  validSelection,
 } from '@/core/util/validation/rules';
 import {navigate} from '@/core/util/helper/navigation';
 import {APIService} from '@/core/util/services/api.service';
@@ -111,7 +112,14 @@ export default {
       type: String,
       default: null,
     },
+    // When shown inside another page, results stay on that page
+    embedded: {
+      type: Boolean,
+      default: false,
+    },
   },
+
+  emits: ['view'],
 
   setup(props) {
     const {$tEmpName} = useEmployeeNameTranslate();
@@ -119,7 +127,7 @@ export default {
 
     const rules = {
       date: [required, validDateFormat(userDateFormat)],
-      employee: [shouldNotExceedCharLength(100)],
+      employee: [shouldNotExceedCharLength(100), validSelection],
     };
 
     const filters = ref({
@@ -220,7 +228,7 @@ export default {
       await this.execQuery();
     },
     async filterItems() {
-      if (this.filters.employee && this.filters.date) {
+      if (!this.embedded && this.filters.employee && this.filters.date) {
         return navigate('/attendance/viewAttendanceRecord', undefined, {
           employeeId: this.filters.employee.id,
           date: this.filters.date,
@@ -229,6 +237,13 @@ export default {
       await this.execQuery();
     },
     onClickView(item) {
+      if (this.embedded) {
+        this.$emit('view', {
+          employee: {id: item.id, label: item.empName},
+          date: this.filters.date,
+        });
+        return;
+      }
       navigate('/attendance/viewAttendanceRecord', undefined, {
         employeeId: item.id,
         date: this.filters.date,

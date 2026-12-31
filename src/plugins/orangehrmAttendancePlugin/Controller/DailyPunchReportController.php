@@ -19,8 +19,10 @@
 
 namespace OrangeHRM\Attendance\Controller;
 
+use OrangeHRM\Admin\Service\CompanyStructureService;
 use OrangeHRM\Core\Controller\AbstractVueController;
 use OrangeHRM\Core\Vue\Component;
+use OrangeHRM\Core\Vue\Prop;
 use OrangeHRM\Framework\Http\Request;
 
 class DailyPunchReportController extends AbstractVueController
@@ -28,6 +30,8 @@ class DailyPunchReportController extends AbstractVueController
     public function preRender(Request $request): void
     {
         $component = new Component('daily-punch-report');
+        $subunits = (new CompanyStructureService())->getSubunitArray();
+        $component->addProp(new Prop('subunits', Prop::TYPE_ARRAY, $subunits));
         $this->setComponent($component);
     }
 }

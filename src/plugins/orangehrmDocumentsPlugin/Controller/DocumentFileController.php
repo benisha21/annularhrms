@@ -22,6 +22,7 @@ namespace OrangeHRM\Documents\Controller;
 use OrangeHRM\Authentication\Exception\ForbiddenException;
 use OrangeHRM\Core\Controller\AbstractFileController;
 use OrangeHRM\Core\Traits\UserRoleManagerTrait;
+use OrangeHRM\Documents\Service\DocxPreviewService;
 use OrangeHRM\Documents\Traits\Service\DocumentsServiceTrait;
 use OrangeHRM\Entity\CompanyDocument;
 use OrangeHRM\Framework\Http\Request;
@@ -51,6 +52,17 @@ class DocumentFileController extends AbstractFileController
         }
 
         $isDownload = $request->query->getBoolean('download', false);
+        if (!$isDownload && $this->isDocx($doc)) {
+            $html = (new DocxPreviewService())->getHtml($doc->getFileContentString(), $doc->getTitle());
+            if ($html !== null) {
+                $response->headers->set('Content-Type', 'text/html; charset=UTF-8');
+                $response->headers->set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'");
+                $response->headers->set('Cache-Control', 'must-revalidate, post-check=0, pre-check=0');
+                $response->setContent($html);
+                return $response;
+            }
+        }
+
         $disposition = $isDownload ? 'attachment' : 'inline';
 
         $response->headers->set('Content-Type', $doc->getFileType());
@@ -64,5 +76,10 @@ class DocumentFileController extends AbstractFileController
         $response->setContent($doc->getFileContentString());
 
         return $response;
+    }
+
+    private function isDocx(CompanyDocument $doc): bool
+    {
+        return strtolower(pathinfo($doc->getFileName(), PATHINFO_EXTENSION)) === 'docx';
     }
 }

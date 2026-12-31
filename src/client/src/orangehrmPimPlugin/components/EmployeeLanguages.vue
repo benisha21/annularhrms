@@ -36,12 +36,15 @@
       @close="onEditModalClose"
     ></edit-language>
     <div class="orangehrm-horizontal-padding orangehrm-vertical-padding">
-      <profile-action-header @click="onClickAdd">
+      <profile-action-header
+        :action-button-shown="isEditMode"
+        @click="onClickAdd"
+      >
         {{ $t('general.languages') }}
       </profile-action-header>
     </div>
     <table-header
-      :selected="checkedItems.length"
+      :selected="isEditMode ? checkedItems.length : 0"
       :total="total"
       :loading="isLoading"
       @delete="onClickDeleteSelected"
@@ -49,9 +52,9 @@
     <div class="orangehrm-container">
       <oxd-card-table
         v-model:selected="checkedItems"
-        :headers="headers"
+        :headers="visibleHeaders"
         :items="items?.data"
-        :selectable="true"
+        :selectable="isEditMode"
         :clickable="false"
         :disabled="isDisabled"
         :loading="isLoading"
@@ -72,6 +75,7 @@ import ProfileActionHeader from '@/orangehrmPimPlugin/components/ProfileActionHe
 import SaveLanguage from '@/orangehrmPimPlugin/components/SaveLanguage';
 import EditLanguage from '@/orangehrmPimPlugin/components/EditLanguage';
 import DeleteConfirmationDialog from '@ohrm/components/dialogs/DeleteConfirmationDialog';
+import useEmployeeEditMode from '@/orangehrmPimPlugin/util/composable/useEmployeeEditMode';
 
 const languageNormalizer = (data) => {
   return data.map((item) => {
@@ -132,8 +136,10 @@ export default {
       normalizer: languageNormalizer,
       toastNoRecords: false,
     });
+    const {isEditMode} = useEmployeeEditMode();
     return {
       http,
+      isEditMode,
       showPaginator,
       currentPage,
       isLoading,
@@ -197,6 +203,11 @@ export default {
   },
 
   computed: {
+    visibleHeaders() {
+      return this.isEditMode
+        ? this.headers
+        : this.headers.filter(({name}) => name !== 'actions');
+    },
     isDisabled() {
       return this.showSaveModal || this.showEditModal;
     },

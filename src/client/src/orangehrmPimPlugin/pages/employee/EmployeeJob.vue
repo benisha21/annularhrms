@@ -26,7 +26,10 @@
   >
     <div class="emp-tab-canvas">
       <div class="emp-profile-split" :class="{'--single': !canManageUserRoles}">
-        <div v-if="!isEditMode" class="emp-view-sections">
+        <div
+          v-if="!isEditMode || !hasUpdatePermissions"
+          class="emp-view-sections"
+        >
           <div class="emp-two-col-cards">
             <div class="emp-view-card">
               <div class="emp-card-head">

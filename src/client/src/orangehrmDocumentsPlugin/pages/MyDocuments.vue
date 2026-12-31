@@ -125,14 +125,25 @@
             {{ viewingDoc.fileName }}
           </p>
         </div>
-        <a
-          :href="downloadUrl(viewingDoc.id)"
-          target="_blank"
-          rel="noopener"
-          class="my-doc-dl-link"
-        >
-          Download Copy
-        </a>
+        <div class="my-doc-viewer-links">
+          <a
+            v-if="isImageFile(viewingDoc) || isInlinePreviewable(viewingDoc)"
+            :href="inlineUrl(viewingDoc.id)"
+            target="_blank"
+            rel="noopener"
+            class="my-doc-dl-link"
+          >
+            Open in Browser Tab
+          </a>
+          <a
+            :href="downloadUrl(viewingDoc.id)"
+            target="_blank"
+            rel="noopener"
+            class="my-doc-dl-link"
+          >
+            Download Copy
+          </a>
+        </div>
       </div>
 
       <oxd-divider />
@@ -152,17 +163,9 @@
         ></iframe>
         <div v-else class="my-doc-viewer-fallback">
           <p>
-            Inline preview is not supported for <b>{{ viewingDoc.fileName }}</b
-            >.
+            Browsers cannot display <b>{{ viewingDoc.fileName }}</b
+            >. Use <b>Download Copy</b> to open it on your computer.
           </p>
-          <a
-            :href="inlineUrl(viewingDoc.id)"
-            target="_blank"
-            rel="noopener"
-            class="my-doc-open-tab-link"
-          >
-            Open File in Browser Tab &rarr;
-          </a>
         </div>
       </div>
 
@@ -280,7 +283,8 @@ export default {
         ft.includes('pdf') ||
         ft.startsWith('text/') ||
         name.endsWith('.pdf') ||
-        name.endsWith('.txt')
+        name.endsWith('.txt') ||
+        name.endsWith('.docx')
       );
     };
 
@@ -542,12 +546,10 @@ export default {
   font-size: 0.85rem;
   color: #475569;
 }
-.my-doc-open-tab-link {
-  display: inline-block;
-  margin-top: 0.5rem;
-  font-weight: 700;
-  color: var(--oxd-primary-one-color, #0ea5e9);
-  text-decoration: none;
+.my-doc-viewer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
 }
 .my-doc-viewer-action-panel {
   margin-top: 0.75rem;

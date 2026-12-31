@@ -73,7 +73,7 @@ import {
 } from '@ohrm/core/util/helper/datefns';
 import {onBeforeMount, toRefs} from 'vue';
 import useToast from '@/core/util/composable/useToast';
-import {navigate} from '@ohrm/core/util/helper/navigation';
+import {navigateReplace} from '@ohrm/core/util/helper/navigation';
 import {APIService} from '@/core/util/services/api.service';
 import Timesheet from '@/orangehrmTimePlugin/components/Timesheet.vue';
 import useTimesheetAPIs from '@/orangehrmTimePlugin/util/composable/useTimesheetAPIs';
@@ -152,7 +152,7 @@ export default {
 
     const onClickCancel = () => {
       if (props.myTimesheet) {
-        navigate(
+        navigateReplace(
           '/time/viewMyTimesheet',
           {},
           {
@@ -160,7 +160,7 @@ export default {
           },
         );
       } else {
-        navigate(
+        navigateReplace(
           '/time/viewTimesheet/employeeId/{id}',
           {
             id: state.employee?.empNumber,

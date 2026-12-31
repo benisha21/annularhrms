@@ -89,14 +89,7 @@
           </div>
         </div>
 
-        <div
-          v-if="
-            screen !== 'personal' ||
-            $can.update('personal_information') ||
-            isSelfProfile
-          "
-          class="emp-hero-actions"
-        >
+        <div v-if="canEditScreen" class="emp-hero-actions">
           <div class="emp-mode-switch">
             <button
               type="button"
@@ -298,6 +291,24 @@ export default {
       onClickProfilePic,
       onBackToList,
     };
+  },
+  computed: {
+    canEditScreen() {
+      const canChange = (group) =>
+        this.$can.create(group) ||
+        this.$can.update(group) ||
+        this.$can.delete(group);
+      switch (this.screen) {
+        case 'personal':
+          return this.$can.update('personal_information') || this.isSelfProfile;
+        case 'job':
+          return this.$can.update('job_details');
+        case 'report-to':
+          return canChange('supervisor') || canChange('subordinates');
+        default:
+          return true;
+      }
+    },
   },
 };
 </script>

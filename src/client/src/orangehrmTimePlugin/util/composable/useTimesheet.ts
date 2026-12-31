@@ -18,7 +18,7 @@
 import {computed, watchEffect} from 'vue';
 import useTimesheetAPIs from './useTimesheetAPIs';
 import useToast from '@/core/util/composable/useToast';
-import {navigate} from '@ohrm/core/util/helper/navigation';
+import {navigateReplace} from '@ohrm/core/util/helper/navigation';
 import {APIService} from '@/core/util/services/api.service';
 import {freshDate, formatDate, parseDate} from '@ohrm/core/util/helper/datefns';
 import usei18n from '@/core/util/composable/usei18n';
@@ -90,7 +90,7 @@ export default function useTimesheet(
 
   const onClickEdit = (): void => {
     state.timesheetId &&
-      navigate('/time/editTimesheet/{id}', {id: state.timesheetId});
+      navigateReplace('/time/editTimesheet/{id}', {id: state.timesheetId});
   };
 
   const onClickSubmit = (): void => {

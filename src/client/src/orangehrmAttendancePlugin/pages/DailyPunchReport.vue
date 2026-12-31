@@ -19,7 +19,33 @@
 
 <template>
   <div class="orangehrm-background-container punch-page">
-    <oxd-table-filter filter-title="Daily Punch Report">
+    <div class="punch-view-tabs" role="tablist">
+      <button
+        v-for="tab in viewTabs"
+        :key="tab.id"
+        type="button"
+        role="tab"
+        class="punch-view-tab"
+        :class="{'--active': activeView === tab.id}"
+        :aria-selected="activeView === tab.id"
+        @click="setView(tab.id)"
+      >
+        {{ tab.label }}
+      </button>
+    </div>
+
+    <div v-if="activeView === 'records'">
+      <employee-punch-records embedded @view="onViewEmployeeRecords" />
+    </div>
+
+    <div v-else-if="activeView === 'summary'" class="punch-summary-view">
+      <hours-summary-report :subunits="subunits" />
+    </div>
+
+    <oxd-table-filter
+      v-if="activeView === 'daily'"
+      filter-title="Daily Punch Report"
+    >
       <oxd-form
         ref="formRef"
         :loading="isLoading"
@@ -48,7 +74,10 @@
               />
             </oxd-grid-item>
             <oxd-grid-item>
-              <employee-autocomplete v-model="filters.employee" />
+              <employee-autocomplete
+                v-model="filters.employee"
+                :rules="rules.employee"
+              />
             </oxd-grid-item>
             <oxd-grid-item>
               <oxd-input-field
@@ -85,7 +114,10 @@
       </oxd-form>
     </oxd-table-filter>
 
-    <div class="orangehrm-paper-container punch-report-card">
+    <div
+      v-if="activeView === 'daily'"
+      class="orangehrm-paper-container punch-report-card"
+    >
       <div class="punch-toolbar">
         <div class="punch-toolbar-left">
           <oxd-button
@@ -99,25 +131,6 @@
             ({{ displayRows.length }})
             {{ displayRows.length === 1 ? 'Record' : 'Records' }} Found
           </oxd-text>
-        </div>
-        <div class="punch-toolbar-links">
-          <span class="punch-view-tab --active">Daily Punch Report</span>
-          <a
-            href="/web/index.php/attendance/viewAttendanceRecord"
-            class="punch-view-tab"
-            @click.prevent="goTo('/attendance/viewAttendanceRecord')"
-          >
-            Employee Punch Records
-          </a>
-          <a
-            href="/web/index.php/time/displayAttendanceSummaryReportCriteria"
-            class="punch-view-tab"
-            @click.prevent="
-              goTo('/time/displayAttendanceSummaryReportCriteria')
-            "
-          >
-            Hours Summary Report &nearr;
-          </a>
         </div>
       </div>
 
@@ -224,14 +237,27 @@
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import {OxdSpinner} from '@ohrm/oxd';
 import {APIService} from '@/core/util/services/api.service';
-import {navigate} from '@ohrm/core/util/helper/navigation';
 import useForm from '@/core/util/composable/useForm';
 import EmployeeAutocomplete from '@/core/components/inputs/EmployeeAutocomplete.vue';
+import ViewEmployeeAttendanceSummary from '@/orangehrmAttendancePlugin/pages/ViewEmployeeAttendanceSummary.vue';
+import AttendanceSummaryReport from '@/orangehrmAttendancePlugin/pages/AttendanceSummaryReport.vue';
 import {
   endDateShouldBeAfterStartDate,
   required,
   validDateFormat,
+  validSelection,
 } from '@ohrm/core/util/validation/rules';
+
+const viewTabs = [
+  {id: 'daily', label: 'Daily Punch Report'},
+  {id: 'records', label: 'Employee Punch Records'},
+  {id: 'summary', label: 'Hours Summary Report'},
+];
+
+const getInitialView = () => {
+  const view = new URLSearchParams(window.location.search).get('view');
+  return viewTabs.some((tab) => tab.id === view) ? view : 'daily';
+};
 
 const statusOptions = [
   {id: 'ALL', label: 'All'},
@@ -254,6 +280,14 @@ export default {
   components: {
     'oxd-loading-spinner': OxdSpinner,
     'employee-autocomplete': EmployeeAutocomplete,
+    'employee-punch-records': ViewEmployeeAttendanceSummary,
+    'hours-summary-report': AttendanceSummaryReport,
+  },
+  props: {
+    subunits: {
+      type: Array,
+      default: () => [],
+    },
   },
   setup() {
     const {formRef} = useForm();
@@ -262,6 +296,7 @@ export default {
       '/api/v2/attendance/daily-punch-report',
     );
     const today = getTodayYmd();
+    const activeView = ref(getInitialView());
     const isLoading = ref(false);
     const rows = ref([]);
     const tickOffset = ref(0);
@@ -284,6 +319,7 @@ export default {
     });
 
     const rules = {
+      employee: [validSelection],
       fromDate: [required, validDateFormat('yyyy-MM-dd')],
       toDate: [
         required,
@@ -291,6 +327,7 @@ export default {
         endDateShouldBeAfterStartDate(
           () => filters.value.fromDate,
           'To Date should be after or equal to From Date',
+          {allowSameDate: true},
         ),
       ],
     };
@@ -392,8 +429,26 @@ export default {
       fetchReport();
     };
 
-    const goTo = (path) => {
-      navigate(path);
+    const setView = (view) => {
+      activeView.value = view;
+      const url = new URL(window.location.href);
+      if (view === 'daily') {
+        url.searchParams.delete('view');
+      } else {
+        url.searchParams.set('view', view);
+      }
+      window.history.replaceState({}, '', url.toString());
+    };
+
+    const onViewEmployeeRecords = ({employee, date}) => {
+      filters.value = {
+        fromDate: date,
+        toDate: date,
+        employee,
+        status: statusOptions[0],
+      };
+      setView('daily');
+      fetchReport();
     };
 
     const escapeCsv = (val) => {
@@ -481,7 +536,10 @@ export default {
       fetchReport,
       onClickToday,
       onClickReset,
-      goTo,
+      viewTabs,
+      activeView,
+      setView,
+      onViewEmployeeRecords,
       exportCsv,
     };
   },
@@ -521,8 +579,9 @@ export default {
   color: #64748b;
 }
 
-.punch-toolbar-links {
+.punch-view-tabs {
   display: inline-flex;
+  margin-bottom: 1rem;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.35rem;
@@ -532,6 +591,10 @@ export default {
 }
 
 .punch-view-tab {
+  border: 0;
+  background-color: transparent;
+  font-family: inherit;
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   padding: 0.42rem 0.9rem;
@@ -807,5 +870,9 @@ export default {
     grid-column: 1 / -1;
     white-space: normal;
   }
+}
+
+.punch-summary-view ::v-deep(.orangehrm-background-container) {
+  padding: 0;
 }
 </style>

@@ -380,6 +380,8 @@ class UserRoleService
             'description' => 'View and approve employee timesheets',
             'screens' => [
                 ['time', 'viewEmployeeTimesheet'],
+                ['time', 'viewTimesheet'],
+                ['time', 'editTimesheet'],
                 ['time', 'defineTimesheetPeriod'],
             ],
             'apis' => [
@@ -428,6 +430,7 @@ class UserRoleService
             'description' => 'Manage customers, projects, and activities',
             'screens' => [
                 ['time', 'viewCustomers'],
+                ['time', 'addCustomer'],
                 ['time', 'viewProjects'],
                 ['time', 'saveProject'],
                 ['admin', 'addProjectActivity'],
@@ -478,8 +481,11 @@ class UserRoleService
             ],
             'apis' => [
                 'OrangeHRM\\Attendance\\Api\\DailyPunchReportAPI',
+                'OrangeHRM\\Attendance\\Api\\EmployeeAttendanceSummaryAPI',
+                'OrangeHRM\\Time\\Api\\TimeReportAPI',
+                'OrangeHRM\\Time\\Api\\TimeReportDataAPI',
             ],
-            'uiDataGroups' => [],
+            'uiDataGroups' => ['attendance_summary'],
             'defaultAction' => 'punchReport/viewDailyPunchReport',
             'needsEmployeeLookup' => true,
         ],

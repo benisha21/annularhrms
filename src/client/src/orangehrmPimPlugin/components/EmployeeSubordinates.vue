@@ -39,14 +39,14 @@
     ></edit-employee-report-to>
     <div class="orangehrm-horizontal-padding orangehrm-vertical-padding">
       <profile-action-header
-        :action-button-shown="$can.create(`subordinates`)"
+        :action-button-shown="isEditMode && $can.create(`subordinates`)"
         @click="onClickAdd"
       >
         {{ $t('pim.assigned_subordinates') }}
       </profile-action-header>
     </div>
     <table-header
-      :selected="checkedItems.length"
+      :selected="isEditMode ? checkedItems.length : 0"
       :total="total"
       :loading="isLoading"
       @delete="onClickDeleteSelected"
@@ -56,7 +56,7 @@
         v-model:selected="checkedItems"
         :headers="tableHeaders"
         :items="items?.data"
-        :selectable="$can.delete(`subordinates`)"
+        :selectable="isEditMode && $can.delete(`subordinates`)"
         :disabled="isDisabled"
         :clickable="false"
         :loading="isLoading"
@@ -73,6 +73,7 @@
 <script>
 import ProfileActionHeader from '@/orangehrmPimPlugin/components/ProfileActionHeader';
 import DeleteConfirmationDialog from '@ohrm/components/dialogs/DeleteConfirmationDialog';
+import useEmployeeEditMode from '@/orangehrmPimPlugin/util/composable/useEmployeeEditMode';
 import {APIService} from '@/core/util/services/api.service';
 import usePaginate from '@/core/util/composable/usePaginate';
 import SaveEmployeeReportTo from '@/orangehrmPimPlugin/components/SaveEmployeeReportTo';
@@ -137,8 +138,10 @@ export default {
       normalizer: subordinateNormalizer,
       toastNoRecords: false,
     });
+    const {isEditMode} = useEmployeeEditMode();
     return {
       http,
+      isEditMode,
       showPaginator,
       currentPage,
       isLoading,
@@ -203,7 +206,7 @@ export default {
           },
         };
       }
-      return Object.keys(headerActions.cellConfig).length > 0
+      return this.isEditMode && Object.keys(headerActions.cellConfig).length > 0
         ? this.headers.concat([headerActions])
         : this.headers;
     },
