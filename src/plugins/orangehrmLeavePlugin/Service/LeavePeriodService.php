@@ -164,6 +164,8 @@ class LeavePeriodService
             if (is_null($toDate)) {
                 $endDate->add(new DateInterval('P1Y'));
             }
+            // Leave periods hold dates only, ignore the time
+            $endDate->setTime(0, 0);
 
             $firstCreatedDate = $leavePeriodHistoryList[0]->getCreatedAt();
             $startDate = new DateTime(
@@ -176,7 +178,8 @@ class LeavePeriodService
             }
             $tempDate = $startDate;
             $i = 0;
-            while ($tempDate <= $endDate) {
+            // After the first iteration, $tempDate is the end date of the last generated leave period
+            while ($i == 0 ? $tempDate <= $endDate : $tempDate < $endDate) {
                 $projectedStartDate = ($i == 0) ? $tempDate : new DateTime(
                     date('Y-m-d', strtotime($tempDate->format('Y-m-d') . '+1 day'))
                 );
@@ -185,9 +188,9 @@ class LeavePeriodService
                 );
 
                 foreach ($leavePeriodHistoryList as $leavePeriodHistory) {
-                    $createdDate = $leavePeriodHistory->getCreatedAt();
+                    $createdDate = (clone $leavePeriodHistory->getCreatedAt())->setTime(0, 0);
 
-                    if (($projectedStartDate < $createdDate) && ($createdDate < $projectedEndDate)) {
+                    if (($projectedStartDate < $createdDate) && ($createdDate <= $projectedEndDate)) {
                         $newStartDate = new DateTime(
                             $createdDate->format('Y') . '-' .
                             $leavePeriodHistory->getStartMonth() . '-' . $leavePeriodHistory->getStartDay()
@@ -217,6 +220,8 @@ class LeavePeriodService
     public function getCurrentLeavePeriodByDate(DateTime $currentDate, bool $forceReload = false): ?LeavePeriod
     {
         $matchLeavePeriod = null;
+        // Leave periods hold dates only, ignore the time so that the last day of the period is also included
+        $currentDate = (clone $currentDate)->setTime(0, 0);
         $this->leavePeriodList = $this->getGeneratedLeavePeriodList(null, $forceReload);
         foreach ($this->leavePeriodList as $leavePeriod) {
             if (($leavePeriod->getStartDate() <= $currentDate) && ($currentDate <= $leavePeriod->getEndDate())) {
@@ -251,6 +256,22 @@ class LeavePeriodService
                 LeavePeriodModel::class,
                 $currentLeavePeriod
             ) : null;
+    }
+
+    /**
+     * Current leave period in the format which is used by the leave period dropdowns
+     *
+     * @return array{id: string, label: string, startDate: string, endDate: string}|null
+     */
+    public function getCurrentLeavePeriodAsOption(): ?array
+    {
+        $leavePeriod = $this->getNormalizedCurrentLeavePeriod();
+        return $leavePeriod ? [
+            'id' => $leavePeriod['startDate'] . '_' . $leavePeriod['endDate'],
+            'label' => $leavePeriod['startDate'] . ' - ' . $leavePeriod['endDate'],
+            'startDate' => $leavePeriod['startDate'],
+            'endDate' => $leavePeriod['endDate'],
+        ] : null;
     }
 
     /**

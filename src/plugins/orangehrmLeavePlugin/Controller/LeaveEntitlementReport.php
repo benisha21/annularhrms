@@ -69,15 +69,10 @@ class LeaveEntitlementReport extends AbstractVueController
         $locations = $this->getLocationService()->getAccessibleLocationsArray();
         $component->addProp(new Prop('locations', Prop::TYPE_ARRAY, $locations));
 
-        $leavePeriod = $this->getLeavePeriodService()->getNormalizedCurrentLeavePeriod();
-        $leavePeriod = [
-            "id" => $leavePeriod['startDate'] . "_" . $leavePeriod['endDate'],
-            "label" => $leavePeriod['startDate'] . " - " . $leavePeriod['endDate'],
-            "startDate" => $leavePeriod['startDate'],
-            "endDate" => $leavePeriod['endDate'],
-        ];
-
-        $component->addProp(new Prop('leave-period', Prop::TYPE_OBJECT, $leavePeriod));
+        $leavePeriod = $this->getLeavePeriodService()->getCurrentLeavePeriodAsOption();
+        if (!is_null($leavePeriod)) {
+            $component->addProp(new Prop('leave-period', Prop::TYPE_OBJECT, $leavePeriod));
+        }
 
         $this->setComponent($component);
     }

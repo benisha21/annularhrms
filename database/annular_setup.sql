@@ -352,6 +352,7 @@ UPDATE `ohrm_menu_item` SET `status` = 0 WHERE `menu_title` = 'Qualifications' A
 UPDATE `ohrm_menu_item` SET `status` = 0 WHERE `menu_title` IN ('My Leave', 'Leave List') AND `level` = 2;
 UPDATE `ohrm_menu_item` SET `order_hint` = 800 WHERE `menu_title` = 'Configure' AND `level` = 2 AND `parent_id` = (SELECT `id` FROM (SELECT `id` FROM `ohrm_menu_item` WHERE `menu_title` = 'Leave' AND `level` = 1 LIMIT 1) AS `l`);
 UPDATE `ohrm_menu_item` SET `menu_title` = 'Leave Dashboard' WHERE `menu_title` IN ('Leave Entitlements and Usage Report', 'Leave Dashboard') AND `level` = 3;
+UPDATE `ohrm_menu_item` SET `menu_title` = 'Leave Dashboard' WHERE `menu_title` = 'Reports' AND `level` = 2 AND `parent_id` = (SELECT `id` FROM (SELECT `id` FROM `ohrm_menu_item` WHERE `menu_title` = 'Leave' AND `level` = 1 LIMIT 1) AS `l`);
 UPDATE `ohrm_module_default_page` SET `action` = 'admin/viewUserRoles' WHERE `user_role_id` = 1 AND `action` = 'admin/viewSystemUsers';
 UPDATE `ohrm_module_default_page` SET `action` = 'leave/viewLeaveBalanceReport' WHERE `user_role_id` = 1 AND `action` = 'leave/viewLeaveList';
 UPDATE `ohrm_document_approval` SET `status` = 'ACCEPTED' WHERE `status` = 'APPROVED';

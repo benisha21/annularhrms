@@ -101,7 +101,7 @@ export default {
       'leave.leave_list': {
         order: 2,
         icon: 'leavelist',
-        label: this.$t('leave.leave_list'),
+        label: 'Leave Dashboard',
         path: '/leave/viewLeaveList',
       },
       'time.employee_timesheet': {

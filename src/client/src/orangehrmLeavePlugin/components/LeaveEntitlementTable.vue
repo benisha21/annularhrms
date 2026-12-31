@@ -74,6 +74,7 @@ import DeleteConfirmationDialog from '@ohrm/components/dialogs/DeleteConfirmatio
 import usei18n from '@/core/util/composable/usei18n';
 import useDateFormat from '@/core/util/composable/useDateFormat';
 import {formatDate, parseDate} from '@/core/util/helper/datefns';
+import useEmployeeNameTranslate from '@/core/util/composable/useEmployeeNameTranslate';
 import useLocale from '@/core/util/composable/useLocale';
 
 export default {
@@ -84,6 +85,10 @@ export default {
   },
 
   props: {
+    showEmployee: {
+      type: Boolean,
+      default: false,
+    },
     prefetch: {
       type: Boolean,
       default: true,
@@ -134,11 +139,17 @@ export default {
     const {$t} = usei18n();
     const {jsDateFormat} = useDateFormat();
     const {locale} = useLocale();
+    const {$tEmpName} = useEmployeeNameTranslate();
 
     const entitlementNormalizer = (data) => {
       return data.map((item) => {
         return {
           id: item.id,
+          employeeName: $tEmpName(item.employee, {
+            includeMiddle: true,
+            excludePastEmpTag: false,
+          }),
+          employeeId: item.employee.employeeId,
           leaveType:
             item.leaveType.name +
             `${item.leaveType.deleted ? $t('general.deleted') : ''}`,
@@ -223,6 +234,20 @@ export default {
         },
         {name: 'days', title: this.$t('leave.days'), style: {flex: 1}},
       ];
+      if (this.showEmployee) {
+        headers.unshift(
+          {
+            name: 'employeeName',
+            title: this.$t('general.employee_name'),
+            style: {flex: 1},
+          },
+          {
+            name: 'employeeId',
+            title: this.$t('general.employee_id'),
+            style: {flex: 1},
+          },
+        );
+      }
       const headerActions = {
         name: 'actions',
         slot: 'action',

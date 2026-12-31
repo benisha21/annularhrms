@@ -159,6 +159,7 @@ export default {
         ],
       },
       leavePeriods: [],
+      basePeriod: null,
     };
   },
 
@@ -198,9 +199,31 @@ export default {
           id: data.leaveType.id,
           label: data.leaveType.name,
         };
-        this.leaveEntitlement.leavePeriod = this.leavePeriods.find((item) => {
-          return item.id === `${data.fromDate}_${data.toDate}`;
-        });
+        // Period shown in the entitlement list after editing
+        this.basePeriod =
+          this.leavePeriods.find(
+            (item) =>
+              item.startDate <= data.fromDate && data.toDate <= item.endDate,
+          ) || null;
+        const periodId = `${data.fromDate}_${data.toDate}`;
+        if (!this.leavePeriods.some((item) => item.id === periodId)) {
+          // Entitlement is not for a full leave period (e.g. half-yearly)
+          this.leavePeriods.unshift({
+            id: periodId,
+            label: [data.fromDate, data.toDate]
+              .map((date) =>
+                formatDate(parseDate(date), this.jsDateFormat, {
+                  locale: this.locale,
+                }),
+              )
+              .join(' - '),
+            startDate: data.fromDate,
+            endDate: data.toDate,
+          });
+        }
+        this.leaveEntitlement.leavePeriod = this.leavePeriods.find(
+          (item) => item.id === periodId,
+        );
         this.leaveEntitlement.entitlement = data.entitlement;
       })
       .finally(() => {
@@ -213,8 +236,10 @@ export default {
       navigate('/leave/viewLeaveEntitlements', undefined, {
         empNumber: this.leaveEntitlement.employee?.id,
         leaveTypeId: this.leaveEntitlement.leaveType?.id,
-        startDate: this.leaveEntitlement.leavePeriod?.startDate,
-        endDate: this.leaveEntitlement.leavePeriod?.endDate,
+        startDate: (this.basePeriod || this.leaveEntitlement.leavePeriod)
+          ?.startDate,
+        endDate: (this.basePeriod || this.leaveEntitlement.leavePeriod)
+          ?.endDate,
       });
     },
     onSave() {

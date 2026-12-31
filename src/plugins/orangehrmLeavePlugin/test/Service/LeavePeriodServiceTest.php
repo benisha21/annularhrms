@@ -312,4 +312,63 @@ class LeavePeriodServiceTest extends KernelTestCase
         yield ['2022-11-01', '2000-02-15', '2024-02-27', 2, 28];
         yield ['2100-11-01', '2022-01-02', '2101-12-30', 12, 31];
     }
+
+    /**
+     * @dataProvider getCurrentLeavePeriodByDateDataProvider
+     */
+    public function testGetCurrentLeavePeriodByDate(
+        string $now,
+        array $history,
+        string $expectedStartDate,
+        string $expectedEndDate
+    ): void {
+        $this->leavePeriodService = $this->getMockBuilder(LeavePeriodService::class)
+            ->onlyMethods(['_getLeavePeriodHistoryList'])
+            ->getMock();
+        $this->leavePeriodService->method('_getLeavePeriodHistoryList')
+            ->willReturn(
+                array_map(function (array $item) {
+                    $leavePeriodHistory = new LeavePeriodHistory();
+                    $leavePeriodHistory->setStartMonth($item[0]);
+                    $leavePeriodHistory->setStartDay($item[1]);
+                    $leavePeriodHistory->setCreatedAt(new DateTime($item[2]));
+                    return $leavePeriodHistory;
+                }, $history)
+            );
+        $dateTimeHelperService = $this->getMockBuilder(DateTimeHelperService::class)
+            ->onlyMethods(['getNow'])
+            ->getMock();
+        $dateTimeHelperService->method('getNow')
+            ->willReturnCallback(fn () => new DateTime($now));
+        $this->createKernelWithMockServices([Services::DATETIME_HELPER_SERVICE => $dateTimeHelperService]);
+
+        $currentDate = new DateTime($now);
+        $leavePeriod = $this->leavePeriodService->getCurrentLeavePeriodByDate($currentDate);
+        $this->assertEquals($expectedStartDate, $leavePeriod->getYmdStartDate());
+        $this->assertEquals($expectedEndDate, $leavePeriod->getYmdEndDate());
+        $this->assertEquals(new DateTime($now), $currentDate);
+    }
+
+    /**
+     * @return Generator
+     */
+    public function getCurrentLeavePeriodByDateDataProvider(): Generator
+    {
+        $januaryPeriod = [1, 1, '2026-02-15'];
+        yield 'first day' => ['2026-01-01 00:00:00', [$januaryPeriod], '2026-01-01', '2026-12-31'];
+        yield 'last day' => ['2026-12-31 13:45:00', [$januaryPeriod], '2026-01-01', '2026-12-31'];
+        yield 'day after the last day' => ['2027-01-01 00:00:01', [$januaryPeriod], '2027-01-01', '2027-12-31'];
+        yield 'changed on the last day' => [
+            '2026-12-31 13:45:00',
+            [$januaryPeriod, [4, 1, '2026-12-31 13:44:00']],
+            '2026-01-01',
+            '2027-03-31',
+        ];
+        yield 'changed twice on the last day' => [
+            '2026-12-31 13:45:00',
+            [[4, 1, '2026-12-30'], [1, 1, '2026-12-31'], [4, 1, '2026-12-31 13:44:00']],
+            '2026-04-01',
+            '2027-03-31',
+        ];
+    }
 }

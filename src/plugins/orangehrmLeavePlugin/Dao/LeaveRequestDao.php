@@ -858,4 +858,39 @@ class LeaveRequestDao extends BaseDao
 
         return $q->getQuery()->getSingleColumnResult();
     }
+
+    /**
+     * @param int[] $empNumbers
+     * @param int $status
+     * @param DateTime $fromDate
+     * @param DateTime $toDate
+     * @return array<int, array<int, float>> Leave days indexed by employee number and leave type id
+     */
+    public function getLeaveDaysByStatus(array $empNumbers, int $status, DateTime $fromDate, DateTime $toDate): array
+    {
+        if (empty($empNumbers)) {
+            return [];
+        }
+        $q = $this->createQueryBuilder(Leave::class, 'l')
+            ->select(
+                'IDENTITY(l.employee) AS empNumber',
+                'IDENTITY(l.leaveType) AS leaveTypeId',
+                'SUM(l.lengthDays) AS days'
+            );
+        $q->andWhere($q->expr()->in('l.employee', ':empNumbers'))
+            ->setParameter('empNumbers', $empNumbers)
+            ->andWhere('l.status = :status')
+            ->setParameter('status', $status)
+            ->andWhere($q->expr()->between('l.date', ':fromDate', ':toDate'))
+            ->setParameter('fromDate', $this->getDateTimeHelper()->formatDateTimeToYmd($fromDate))
+            ->setParameter('toDate', $this->getDateTimeHelper()->formatDateTimeToYmd($toDate))
+            ->addGroupBy('l.employee')
+            ->addGroupBy('l.leaveType');
+
+        $leaveDays = [];
+        foreach ($q->getQuery()->getArrayResult() as $row) {
+            $leaveDays[(int)$row['empNumber']][(int)$row['leaveTypeId']] = (float)$row['days'];
+        }
+        return $leaveDays;
+    }
 }

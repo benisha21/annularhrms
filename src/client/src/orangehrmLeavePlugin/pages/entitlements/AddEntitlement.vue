@@ -26,7 +26,7 @@
             {{ $t('leave.add_leave_entitlement') }}
           </oxd-text>
           <p class="alloc-subtitle">
-            Allocate leave days per month (e.g. January limit) or for a full
+            Allocate leave days for half of the leave period or for the full
             annual leave period.
           </p>
         </div>
@@ -64,10 +64,10 @@
                 <button
                   type="button"
                   class="alloc-seg-btn"
-                  :class="{'--active': allocationMode === 'monthly'}"
-                  @click="allocationMode = 'monthly'"
+                  :class="{'--active': allocationMode === 'half-yearly'}"
+                  @click="allocationMode = 'half-yearly'"
                 >
-                  Monthly Quota
+                  Half-Yearly
                 </button>
                 <button
                   type="button"
@@ -277,7 +277,7 @@
             </div>
           </div>
 
-          <!-- Leave Type + Period / Month -->
+          <!-- Leave Type + Period / Half -->
           <oxd-form-row>
             <oxd-grid :cols="3" class="orangehrm-full-width-grid">
               <oxd-grid-item>
@@ -290,33 +290,21 @@
                 />
               </oxd-grid-item>
 
-              <template v-if="allocationMode === 'monthly'">
-                <oxd-grid-item>
-                  <oxd-input-field
-                    v-model="selectedMonth"
-                    type="select"
-                    label="Allocation Month"
-                    :options="monthOptions"
-                    :rules="rules.month"
-                    required
-                  />
-                </oxd-grid-item>
-                <oxd-grid-item>
-                  <oxd-input-field
-                    v-model="selectedYear"
-                    type="select"
-                    label="Year"
-                    :options="yearOptions"
-                    :rules="rules.year"
-                    required
-                  />
-                </oxd-grid-item>
-              </template>
-
-              <oxd-grid-item v-else>
+              <oxd-grid-item>
                 <leave-period-dropdown
-                  v-model="leaveEntitlement.leavePeriod"
+                  v-model="basePeriod"
                   :rules="rules.leavePeriod"
+                  required
+                />
+              </oxd-grid-item>
+              <oxd-grid-item v-if="allocationMode === 'half-yearly'">
+                <oxd-input-field
+                  v-model="selectedHalf"
+                  type="select"
+                  label="Half-Year"
+                  :options="halfOptions"
+                  :rules="rules.half"
+                  :show-empty-selector="false"
                   required
                 />
               </oxd-grid-item>
@@ -337,11 +325,12 @@
               </oxd-grid-item>
               <oxd-grid-item
                 v-if="
-                  allocationMode === 'monthly' && leaveEntitlement.leavePeriod
+                  allocationMode === 'half-yearly' &&
+                  leaveEntitlement.leavePeriod
                 "
                 class="alloc-window-cell"
               >
-                <oxd-input-group label="Effective Month Window">
+                <oxd-input-group label="Effective Half-Year Window">
                   <div class="alloc-window-pill">
                     <span>
                       {{ leaveEntitlement.leavePeriod.startDate }} to
@@ -387,24 +376,11 @@ import {APIService} from '@ohrm/core/util/services/api.service';
 import {required, max} from '@/core/util/validation/rules';
 import LeaveTypeDropdown from '@/orangehrmLeavePlugin/components/LeaveTypeDropdown';
 import LeavePeriodDropdown from '@/orangehrmLeavePlugin/components/LeavePeriodDropdown';
+import {getLeavePeriodHalves} from '@/orangehrmLeavePlugin/util/helper/leave-period';
+import {formatDate, freshDate} from '@/core/util/helper/datefns';
 import EntitlementUpdateModal from '@/orangehrmLeavePlugin/components/EntitlementUpdateModal';
 import EntitlementBulkUpdateModal from '@/orangehrmLeavePlugin/components/EntitlementBulkUpdateModal';
 import EntitlementNoMatchModal from '@/orangehrmLeavePlugin/components/EntitlementNoMatchModal';
-
-const MONTH_NAMES = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
 
 const leaveEntitlementModel = {
   bulkAssign: 0,
@@ -457,26 +433,11 @@ export default {
   },
 
   data() {
-    const now = new Date();
-    const curYear = now.getFullYear();
-    const curMonth = now.getMonth() + 1;
-    const monthOptions = MONTH_NAMES.map((label, idx) => ({
-      id: idx + 1,
-      label,
-    }));
-    const yearOptions = [-1, 0, 1, 2].map((offset) => ({
-      id: curYear + offset,
-      label: String(curYear + offset),
-    }));
-
     return {
       isLoading: false,
-      allocationMode: 'monthly',
-      monthOptions,
-      yearOptions,
-      selectedMonth:
-        monthOptions.find((m) => m.id === curMonth) || monthOptions[0],
-      selectedYear: yearOptions.find((y) => y.id === curYear) || yearOptions[1],
+      allocationMode: 'half-yearly',
+      basePeriod: this.leavePeriod || null,
+      selectedHalf: null,
       leaveEntitlement: {...leaveEntitlementModel},
       employeeSearch: '',
       filterJobTitle: null,
@@ -488,8 +449,7 @@ export default {
         employee: [required],
         leaveType: [required],
         leavePeriod: [required],
-        month: [required],
-        year: [required],
+        half: [required],
         entitlement: [
           required,
           (v) => {
@@ -506,6 +466,9 @@ export default {
   },
 
   computed: {
+    halfOptions() {
+      return getLeavePeriodHalves(this.basePeriod);
+    },
     employeeOptions() {
       return this.employees.map((emp) => ({
         id: emp.empNumber,
@@ -567,19 +530,9 @@ export default {
 
   watch: {
     'leaveEntitlement.location': 'syncSelectedEmployees',
-    allocationMode() {
-      this.syncPeriodFromMode();
-    },
-    selectedMonth() {
-      if (this.allocationMode === 'monthly') {
-        this.syncPeriodFromMode();
-      }
-    },
-    selectedYear() {
-      if (this.allocationMode === 'monthly') {
-        this.syncPeriodFromMode();
-      }
-    },
+    allocationMode: 'syncEntitlementPeriod',
+    basePeriod: 'selectHalf',
+    selectedHalf: 'syncEntitlementPeriod',
     selectedEmpNumbers: {
       handler(val) {
         this.leaveEntitlement.empNumbers = val;
@@ -591,28 +544,26 @@ export default {
 
   beforeMount() {
     this.syncSelectedEmployees();
-    this.syncPeriodFromMode();
+    this.selectHalf();
   },
 
   methods: {
-    syncPeriodFromMode() {
-      if (this.allocationMode === 'monthly') {
-        const month = Number(this.selectedMonth?.id || 1);
-        const year = Number(this.selectedYear?.id || new Date().getFullYear());
-        const lastDay = new Date(year, month, 0).getDate();
-        const mm = String(month).padStart(2, '0');
-        const dd = String(lastDay).padStart(2, '0');
-        const startDate = `${year}-${mm}-01`;
-        const endDate = `${year}-${mm}-${dd}`;
-        this.leaveEntitlement.leavePeriod = {
-          id: `${startDate}_${endDate}`,
-          label: `${this.selectedMonth?.label || ''} ${year}`,
-          startDate,
-          endDate,
-        };
-      } else {
-        this.leaveEntitlement.leavePeriod = this.leavePeriod || null;
-      }
+    selectHalf() {
+      // Default to the half which includes today
+      const today = formatDate(freshDate(), 'yyyy-MM-dd');
+      this.selectedHalf =
+        this.halfOptions.find(
+          (half) => half.startDate <= today && today <= half.endDate,
+        ) ||
+        this.halfOptions[0] ||
+        null;
+      this.syncEntitlementPeriod();
+    },
+    syncEntitlementPeriod() {
+      this.leaveEntitlement.leavePeriod =
+        this.allocationMode === 'half-yearly'
+          ? this.selectedHalf
+          : this.basePeriod;
     },
     syncSelectedEmployees() {
       this.selectedEmpNumbers = this.filteredByLocationEmployees.map(
@@ -770,12 +721,11 @@ export default {
               }),
             });
           } else {
-            const yr = String(data.fromDate || '').slice(0, 4);
             params = {
               empNumber: data.employee.empNumber,
               leaveTypeId: data.leaveType.id,
-              startDate: yr ? `${yr}-01-01` : data.fromDate,
-              endDate: yr ? `${yr}-12-31` : data.toDate,
+              startDate: this.basePeriod?.startDate,
+              endDate: this.basePeriod?.endDate,
             };
             toast = this.$toast.saveSuccess();
           }

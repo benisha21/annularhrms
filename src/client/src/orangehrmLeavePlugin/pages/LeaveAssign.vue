@@ -252,7 +252,13 @@ export default {
   data() {
     return {
       isLoading: false,
-      leave: {...leaveModel, fromDate: getTodayYmd(), toDate: getTodayYmd()},
+      leave: {
+        ...leaveModel,
+        duration: {...leaveModel.duration},
+        endDuration: {...leaveModel.endDuration},
+        fromDate: getTodayYmd(),
+        toDate: getTodayYmd(),
+      },
       rules: {
         type: [required],
         fromDate: [required, validDateFormat(this.userDateFormat)],
@@ -316,12 +322,20 @@ export default {
         this.workShift = {...defaultWorkshift};
       }
     },
-    appliedLeaveDuration: function (duration) {
-      if (duration === 1) {
-        this.leave.duration.type = {id: 1, label: 'Full Day', key: 'full_day'};
-      } else {
-        this.leave.duration.type = null;
-      }
+    appliedLeaveDuration: {
+      // From and to dates are defaulted to today, hence duration also should be set initially
+      immediate: true,
+      handler(duration) {
+        if (duration === 1) {
+          this.leave.duration.type = {
+            id: 1,
+            label: 'Full Day',
+            key: 'full_day',
+          };
+        } else {
+          this.leave.duration.type = null;
+        }
+      },
     },
     'leave.fromDate': function (fromDate) {
       if (!fromDate || this.leave.toDate) return;

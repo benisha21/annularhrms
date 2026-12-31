@@ -507,6 +507,14 @@ class MenuService
         ) {
             return null;
         }
+        if (
+            $module === 'leave' &&
+            $screen === 'viewLeaveList' &&
+            $this->getUserRoleManager()->getScreenPermissions('leave', 'viewLeaveBalanceReport')->canRead()
+        ) {
+            // Leave List is replaced by the Leave Dashboard
+            return null;
+        }
         if ($this->isAdminUser()) {
             if (
                 $module === 'admin' &&

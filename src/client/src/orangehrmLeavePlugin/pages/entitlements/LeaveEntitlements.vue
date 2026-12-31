@@ -18,7 +18,7 @@
  -->
 
 <template>
-  <leave-entitlement-table :prefetch="false">
+  <leave-entitlement-table :prefetch="false" show-employee>
     <template #default="{filters, filterItems}">
       <oxd-table-filter :filter-title="$t('leave.leave_entitlements')">
         <oxd-form @submit-valid="filterItems">

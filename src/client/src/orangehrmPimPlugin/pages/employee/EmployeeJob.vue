@@ -28,15 +28,7 @@
       <div class="emp-profile-split" :class="{'--single': !canManageUserRoles}">
         <div v-if="!isEditMode" class="emp-view-sections">
           <div class="emp-two-col-cards">
-            <div
-              v-if="
-                hasUpdatePermissions ||
-                contract.startDate ||
-                contract.endDate ||
-                contract.oldAttachment
-              "
-              class="emp-view-card"
-            >
+            <div class="emp-view-card">
               <div class="emp-card-head">
                 <div class="emp-card-head-left">
                   <span class="emp-card-icon --indigo">

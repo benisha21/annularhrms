@@ -33,8 +33,10 @@ use OrangeHRM\Core\Api\V2\Validator\Rule;
 use OrangeHRM\Core\Api\V2\Validator\Rules;
 use OrangeHRM\Core\Traits\UserRoleManagerTrait;
 use OrangeHRM\Entity\Employee;
+use OrangeHRM\Entity\Leave;
 use OrangeHRM\Leave\Traits\Service\LeaveEntitlementServiceTrait;
 use OrangeHRM\Leave\Traits\Service\LeavePeriodServiceTrait;
+use OrangeHRM\Leave\Traits\Service\LeaveRequestServiceTrait;
 use OrangeHRM\Pim\Dto\EmployeeSearchFilterParams;
 use OrangeHRM\Pim\Traits\Service\EmployeeServiceTrait;
 
@@ -42,6 +44,7 @@ class LeaveDashboardAPI extends Endpoint implements CollectionEndpoint
 {
     use LeaveEntitlementServiceTrait;
     use LeavePeriodServiceTrait;
+    use LeaveRequestServiceTrait;
     use EmployeeServiceTrait;
     use UserRoleManagerTrait;
 
@@ -113,6 +116,13 @@ class LeaveDashboardAPI extends Endpoint implements CollectionEndpoint
             }
         }
 
+        $rejectedLeaveDays = $this->getLeaveRequestService()->getLeaveRequestDao()->getLeaveDaysByStatus(
+            array_map(fn (Employee $employee) => $employee->getEmpNumber(), $employees),
+            Leave::LEAVE_STATUS_LEAVE_REJECTED,
+            $fromDate,
+            $toDate
+        );
+
         $rows = [];
         $summary = [
             'employeesCount' => 0,
@@ -120,6 +130,7 @@ class LeaveDashboardAPI extends Endpoint implements CollectionEndpoint
             'pendingTotal' => 0.0,
             'approvedTotal' => 0.0,
             'takenTotal' => 0.0,
+            'notApprovedTotal' => 0.0,
             'balanceTotal' => 0.0,
             'lopTotal' => 0.0,
         ];
@@ -143,6 +154,7 @@ class LeaveDashboardAPI extends Endpoint implements CollectionEndpoint
             $approved = 0.0;
             $taken = 0.0;
             $balance = 0.0;
+            $notApproved = 0.0;
             $lopDays = 0.0;
             $byType = [];
 
@@ -158,16 +170,22 @@ class LeaveDashboardAPI extends Endpoint implements CollectionEndpoint
                 $ltPend = round($b->getPending(), 2);
                 $ltSched = round($b->getScheduled(), 2);
                 $ltTaken = round($b->getTaken(), 2);
-                $ltBal = $isLop ? 0.0 : round($b->getBalance(), 2);
+                $ltRejected = round($rejectedLeaveDays[$empNum][$lt->getId()] ?? 0.0, 2);
+                // LOP, Maternity, Paternity, etc. can be taken without an entitlement, hence there is no balance
+                $noEntitlementLimit = $isLop || ($lt->isAllowedWithoutEntitlement() && $ltAlloc == 0.0);
+                $ltBal = $noEntitlementLimit ? 0.0 : round($b->getBalance(), 2);
 
                 $byType[] = [
                     'leaveTypeId' => $lt->getId(),
                     'leaveTypeName' => $lt->getName(),
                     'isLop' => $isLop,
+                    'noEntitlementLimit' => $noEntitlementLimit,
                     'allocated' => $ltAlloc,
                     'pending' => $ltPend,
                     'approved' => $ltSched,
                     'taken' => $ltTaken,
+                    'notApproved' => $ltRejected,
+                    'used' => round($ltPend + $ltSched + $ltTaken, 2),
                     'balance' => $ltBal,
                 ];
 
@@ -176,10 +194,13 @@ class LeaveDashboardAPI extends Endpoint implements CollectionEndpoint
                 } else {
                     $allocated = round($allocated + $ltAlloc, 2);
                     $balance = round($balance + $ltBal, 2);
+                    // Leave taken beyond the entitlement is loss of pay
+                    $lopDays = round($lopDays + max(0.0, -$ltBal), 2);
                 }
                 $pending = round($pending + $ltPend, 2);
                 $approved = round($approved + $ltSched, 2);
                 $taken = round($taken + $ltTaken, 2);
+                $notApproved = round($notApproved + $ltRejected, 2);
             }
 
             $fullName = trim(
@@ -195,12 +216,16 @@ class LeaveDashboardAPI extends Endpoint implements CollectionEndpoint
                 'employeeId' => $employee->getEmployeeId() ?? '',
                 'name' => $fullName,
                 'jobTitle' => $employee->getJobTitle() ? $employee->getJobTitle()->getJobTitleName() : '',
+                'employmentStatus' => $employee->getEmpStatus() ? $employee->getEmpStatus()->getName() : '',
+                'isPastEmployee' => !is_null($employee->getEmployeeTerminationRecord()),
                 'location' => implode(', ', $locationNames),
                 'reportingManagers' => implode(', ', $managers),
                 'allocated' => $allocated,
                 'pending' => $pending,
                 'approved' => $approved,
                 'taken' => $taken,
+                'notApproved' => $notApproved,
+                'totalLeaves' => round($pending + $approved + $taken + $notApproved, 2),
                 'balance' => $balance,
                 'lopDays' => $lopDays,
                 'byType' => $byType,
@@ -211,6 +236,7 @@ class LeaveDashboardAPI extends Endpoint implements CollectionEndpoint
             $summary['pendingTotal'] = round($summary['pendingTotal'] + $pending, 2);
             $summary['approvedTotal'] = round($summary['approvedTotal'] + $approved, 2);
             $summary['takenTotal'] = round($summary['takenTotal'] + $taken, 2);
+            $summary['notApprovedTotal'] = round($summary['notApprovedTotal'] + $notApproved, 2);
             $summary['balanceTotal'] = round($summary['balanceTotal'] + $balance, 2);
             $summary['lopTotal'] = round($summary['lopTotal'] + $lopDays, 2);
         }

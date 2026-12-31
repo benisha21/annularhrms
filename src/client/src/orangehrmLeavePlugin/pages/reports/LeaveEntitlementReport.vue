@@ -38,27 +38,6 @@
             </p>
           </div>
         </div>
-
-        <div class="ld-hero-actions">
-          <button
-            type="button"
-            class="ld-btn --outline"
-            :disabled="filteredRows.length === 0"
-            @click="downloadBalancesCsv"
-          >
-            <oxd-icon name="download" />
-            <span>Download Balance CSV</span>
-          </button>
-          <button
-            type="button"
-            class="ld-btn --primary"
-            :disabled="recentLeaves.length === 0"
-            @click="downloadRecentLeavesCsv"
-          >
-            <oxd-icon name="file-earmark-spreadsheet" />
-            <span>Download Leave History CSV</span>
-          </button>
-        </div>
       </div>
 
       <!-- KPI Cards Strip -->
@@ -115,7 +94,7 @@
         <div class="ld-field">
           <leave-period-dropdown
             v-model="filters.leavePeriod"
-            @update:model-value="loadDashboardData"
+            @update:model-value="reload"
           />
         </div>
         <div class="ld-field">
@@ -123,7 +102,7 @@
             v-model="filters.leaveType"
             :eligible-only="false"
             :empty-text="'All Leave Types'"
-            @update:model-value="loadDashboardData"
+            @update:model-value="reload"
           />
         </div>
         <div class="ld-field">
@@ -132,13 +111,13 @@
             type="select"
             :label="$t('general.location')"
             :options="locations"
-            @update:model-value="loadDashboardData"
+            @update:model-value="reload"
           />
         </div>
         <div class="ld-field">
           <jobtitle-dropdown
             v-model="filters.jobTitle"
-            @update:model-value="loadDashboardData"
+            @update:model-value="reload"
           />
         </div>
         <div class="ld-field ld-switch-cell">
@@ -146,9 +125,32 @@
           <div class="ld-switch-wrap">
             <oxd-switch-input
               v-model="filters.includePastEmps"
-              @update:model-value="loadDashboardData"
+              @update:model-value="reload"
             />
           </div>
+        </div>
+        <div class="ld-filter-actions">
+          <button type="button" class="ld-btn --ghost" @click="resetFilters">
+            Reset Filters
+          </button>
+          <button
+            type="button"
+            class="ld-btn --outline"
+            :disabled="filteredRows.length === 0"
+            @click="downloadBalancesCsv"
+          >
+            <oxd-icon name="download" />
+            <span>Download Balance CSV</span>
+          </button>
+          <button
+            type="button"
+            class="ld-btn --primary"
+            :disabled="filteredRecentLeaves.length === 0"
+            @click="downloadRecentLeavesCsv"
+          >
+            <oxd-icon name="file-earmark-spreadsheet" />
+            <span>Download Leave History CSV</span>
+          </button>
         </div>
       </oxd-form>
 
@@ -170,18 +172,20 @@
             :class="{'--active': activeSection === 'requests'}"
             @click="activeSection = 'requests'"
           >
-            Recent &amp; Pending Leave Applications ({{ recentLeaves.length }})
+            Recent &amp; Pending Leave Applications ({{
+              filteredRecentLeaves.length
+            }})
           </button>
         </div>
-
-        <button type="button" class="ld-btn --ghost" @click="resetFilters">
-          Reset Filters
-        </button>
       </div>
     </div>
 
     <!-- Individual Employee Report Card (when employee row is selected) -->
-    <div v-if="selectedEmployee" class="ld-card ld-ind-card">
+    <div
+      v-if="selectedEmployee"
+      ref="individualReport"
+      class="ld-card ld-ind-card"
+    >
       <div class="ld-ind-head">
         <div>
           <span class="ld-ind-kicker">Individual Employee Leave Report</span>
@@ -201,6 +205,9 @@
             <span>
               Reporting Manager:
               {{ selectedEmployee.reportingManagers || 'Not Assigned' }}
+            </span>
+            <span v-if="getEmployeeStatus(selectedEmployee)">
+              &middot; Status: {{ getEmployeeStatus(selectedEmployee) }}
             </span>
           </p>
         </div>
@@ -241,6 +248,10 @@
           <span>Taken</span>
           <strong>{{ formatNum(selectedEmployee.taken) }} Days</strong>
         </div>
+        <div class="ld-ind-stat">
+          <span>Not Approved</span>
+          <strong>{{ formatNum(selectedEmployee.notApproved) }} Days</strong>
+        </div>
         <div class="ld-ind-stat --highlight">
           <span>Available Balance</span>
           <strong>{{ formatNum(selectedEmployee.balance) }} Days</strong>
@@ -260,6 +271,7 @@
               <th>Pending</th>
               <th>Approved</th>
               <th>Taken</th>
+              <th>Not Approved</th>
               <th>Remaining / Mode</th>
             </tr>
           </thead>
@@ -273,9 +285,13 @@
               <td>{{ formatNum(lt.pending) }}</td>
               <td>{{ formatNum(lt.approved) }}</td>
               <td>{{ formatNum(lt.taken) }}</td>
+              <td>{{ formatNum(lt.notApproved) }}</td>
               <td>
                 <span v-if="lt.isLop" class="ld-lop-note">
                   Loss of Pay (No Limit)
+                </span>
+                <span v-else-if="lt.noEntitlementLimit">
+                  No entitlement limit
                 </span>
                 <strong v-else>{{ formatNum(lt.balance) }} Days</strong>
               </td>
@@ -291,7 +307,16 @@
         <div>
           <h4 class="ld-section-title">Master Employee Leave Summary</h4>
           <p class="ld-section-sub">
-            Click any employee row to inspect their individual leave breakdown
+            Click any employee row to inspect their individual leave breakdown.
+            Used includes approved, taken, and pending days.
+            <template v-if="leaveColumns.length > 0">
+              <br />
+              {{
+                leaveColumns
+                  .map((col) => `${col.code} = ${col.name}`)
+                  .join(', ')
+              }}
+            </template>
           </p>
         </div>
       </div>
@@ -301,18 +326,40 @@
         No employee leave records found for the selected filters.
       </div>
       <div v-else class="ld-table-wrap">
-        <table class="ld-table --clickable">
+        <table class="ld-table --clickable --compact">
           <thead>
             <tr>
-              <th>Employee</th>
-              <th>Reporting Manager</th>
-              <th>Allocated</th>
-              <th>Pending</th>
-              <th>Approved</th>
-              <th>Taken</th>
-              <th>Balance</th>
-              <th>LOP</th>
-              <th>Report</th>
+              <th rowspan="2">Employee</th>
+              <th rowspan="2">Emp ID</th>
+              <th rowspan="2">Employee Status</th>
+              <th rowspan="2">Reporting Manager</th>
+              <template v-if="leaveColumns.length > 0">
+                <th class="ld-group-head" :colspan="leaveColumns.length">
+                  Available
+                </th>
+                <th class="ld-group-head" :colspan="leaveColumns.length">
+                  Used
+                </th>
+              </template>
+              <th rowspan="2" class="ld-num">LOP</th>
+              <th rowspan="2" class="ld-num">Approved</th>
+              <th rowspan="2" class="ld-num">Not Approved</th>
+              <th rowspan="2" class="ld-num">Pending Approval</th>
+              <th rowspan="2" class="ld-num">Total Leaves</th>
+              <th rowspan="2">Report</th>
+            </tr>
+            <tr>
+              <template v-for="group in ['available', 'used']" :key="group">
+                <th
+                  v-for="(col, index) in leaveColumns"
+                  :key="`${group}-${col.id}`"
+                  class="ld-num"
+                  :class="{'ld-group-start': index === 0}"
+                  :title="col.name"
+                >
+                  {{ col.code }}
+                </th>
+              </template>
             </tr>
           </thead>
           <tbody>
@@ -322,45 +369,65 @@
               :class="{
                 '--selected': selectedEmployee?.empNumber === row.empNumber,
               }"
-              @click="selectedEmployee = row"
+              @click="selectEmployee(row)"
             >
               <td>
                 <div class="ld-emp-cell">
                   <strong>{{ row.name }}</strong>
-                  <span class="ld-emp-meta">
-                    {{ row.employeeId || '—' }}
-                    <template v-if="row.jobTitle">
-                      &middot; {{ row.jobTitle }}
-                    </template>
+                  <span v-if="row.jobTitle" class="ld-emp-meta">
+                    {{ row.jobTitle }}
                   </span>
                 </div>
               </td>
+              <td class="ld-nowrap">{{ row.employeeId || '—' }}</td>
+              <td>{{ getEmployeeStatus(row) || '—' }}</td>
               <td>{{ row.reportingManagers || '—' }}</td>
-              <td>{{ formatNum(row.allocated) }}</td>
-              <td>
-                <span v-if="row.pending > 0" class="ld-status-pill --amber">
-                  {{ formatNum(row.pending) }}
-                </span>
-                <span v-else>0.00</span>
+              <td
+                v-for="(col, index) in leaveColumns"
+                :key="`available-${col.id}`"
+                class="ld-num"
+                :class="{
+                  'ld-group-start': index === 0,
+                  '--negative': getTypeDays(row, col.id, 'balance') < 0,
+                }"
+              >
+                {{ formatDays(getTypeDays(row, col.id, 'balance')) }}
               </td>
-              <td>{{ formatNum(row.approved) }}</td>
-              <td>{{ formatNum(row.taken) }}</td>
-              <td>
-                <strong>{{ formatNum(row.balance) }}</strong>
+              <td
+                v-for="(col, index) in leaveColumns"
+                :key="`used-${col.id}`"
+                class="ld-num"
+                :class="{'ld-group-start': index === 0}"
+              >
+                {{ formatDays(getTypeDays(row, col.id, 'used')) }}
               </td>
-              <td>
+              <td class="ld-num ld-group-start">
                 <span v-if="row.lopDays > 0" class="ld-status-pill --rose">
-                  {{ formatNum(row.lopDays) }}
+                  {{ formatDays(row.lopDays) }}
                 </span>
-                <span v-else>0.00</span>
+                <span v-else>0</span>
+              </td>
+              <td class="ld-num">
+                {{ formatDays(row.approved + row.taken) }}
+              </td>
+              <td class="ld-num">{{ formatDays(row.notApproved) }}</td>
+              <td class="ld-num">
+                <span v-if="row.pending > 0" class="ld-status-pill --amber">
+                  {{ formatDays(row.pending) }}
+                </span>
+                <span v-else>0</span>
+              </td>
+              <td class="ld-num">
+                <strong>{{ formatDays(row.totalLeaves) }}</strong>
               </td>
               <td @click.stop>
                 <button
                   type="button"
                   class="ld-view-link"
-                  @click="selectedEmployee = row"
+                  title="Individual Report"
+                  @click="selectEmployee(row)"
                 >
-                  Individual Report
+                  View Report
                 </button>
               </td>
             </tr>
@@ -429,7 +496,9 @@
               </td>
               <td>{{ req.leaveTypeName }}</td>
               <td>{{ req.noOfDays }}</td>
-              <td>{{ req.leaveBalance }}</td>
+              <td>
+                {{ isLopType(req.leaveTypeId) ? '—' : req.leaveBalance }}
+              </td>
               <td>
                 <span class="ld-status-pill" :class="getLeaveTone(req.status)">
                   {{ req.status }}
@@ -438,6 +507,13 @@
               <td class="ld-comment-cell">{{ req.comment || '—' }}</td>
               <td>
                 <div class="ld-action-row">
+                  <button
+                    type="button"
+                    class="ld-act-btn --view"
+                    @click="viewLeaveRequest(req)"
+                  >
+                    Details
+                  </button>
                   <button
                     v-if="hasLeaveAction(req, 'APPROVE')"
                     type="button"
@@ -473,9 +549,10 @@
 </template>
 
 <script>
-import {computed, onBeforeMount, ref} from 'vue';
+import {computed, nextTick, onBeforeMount, ref} from 'vue';
 import {OxdIcon, OxdSwitchInput} from '@ohrm/oxd';
 import {APIService} from '@/core/util/services/api.service';
+import {navigate} from '@/core/util/helper/navigation';
 import useToast from '@/core/util/composable/useToast';
 import JobtitleDropdown from '@/orangehrmPimPlugin/components/JobtitleDropdown';
 import LeaveTypeDropdown from '@/orangehrmLeavePlugin/components/LeaveTypeDropdown';
@@ -519,7 +596,13 @@ export default {
     const isLoading = ref(false);
     const isLeavesLoading = ref(false);
     const searchQuery = ref('');
-    const activeSection = ref('balances');
+    // 'Leave List' links are redirected here with ?view=requests
+    const activeSection = ref(
+      new URLSearchParams(window.location.search).get('view') === 'requests'
+        ? 'requests'
+        : 'balances',
+    );
+    const individualReport = ref(null);
     const selectedEmployee = ref(null);
     const dashboardRows = ref([]);
     const recentLeaves = ref([]);
@@ -551,6 +634,75 @@ export default {
     ];
 
     const formatNum = (val) => Number(val || 0).toFixed(2);
+
+    // 2.00 => 2, 0.50 => 0.5
+    const formatDays = (val) => String(Number(formatNum(val)));
+
+    const getTypeDays = (row, leaveTypeId, field) =>
+      (row.byType || []).find((lt) => lt.leaveTypeId === leaveTypeId)?.[
+        field
+      ] || 0;
+
+    const getEmployeeStatus = (row) =>
+      [row.employmentStatus, row.isPastEmployee ? 'Past Employee' : '']
+        .filter(Boolean)
+        .join(' - ');
+
+    const selectEmployee = (row) => {
+      selectedEmployee.value = row;
+      nextTick(() => {
+        individualReport.value?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'nearest',
+        });
+      });
+    };
+
+    const viewLeaveRequest = (req) => {
+      navigate('/leave/viewLeaveRequest/{id}', {id: req.id});
+    };
+
+    // Leave types shown under 'Available' and 'Used'. LOP has its own column
+    const leaveColumns = computed(() => {
+      const types = new Map();
+      dashboardRows.value.forEach((row) => {
+        (row.byType || []).forEach((lt) => {
+          if (lt.isLop) return;
+          const inUse = lt.allocated > 0 || lt.used > 0 || lt.balance !== 0;
+          const type = types.get(lt.leaveTypeId);
+          types.set(lt.leaveTypeId, {
+            id: lt.leaveTypeId,
+            name: lt.leaveTypeName,
+            inUse: inUse || Boolean(type?.inUse),
+          });
+        });
+      });
+      const all = Array.from(types.values());
+      const used = all.filter((type) => type.inUse);
+      const getCode = (name) =>
+        name
+          .split(/[^A-Za-z0-9]+/)
+          .filter(Boolean)
+          .map((word) => word[0].toUpperCase())
+          .join('');
+      const priority = ['EL', 'SL'];
+      const getOrder = (code) =>
+        priority.includes(code) ? priority.indexOf(code) : priority.length;
+      const columns = (used.length > 0 ? used : all).map((type) => ({
+        ...type,
+        code: getCode(type.name) || type.name,
+      }));
+      return columns
+        .map((col) => ({
+          ...col,
+          // Use the full name if the short code is ambiguous
+          code:
+            columns.filter((other) => other.code === col.code).length > 1
+              ? col.name
+              : col.code,
+        }))
+        .sort((a, b) => getOrder(a.code) - getOrder(b.code));
+    });
 
     const loadDashboardData = () => {
       isLoading.value = true;
@@ -585,12 +737,18 @@ export default {
         });
     };
 
+    const isLopType = (leaveTypeId) =>
+      dashboardRows.value.some((row) =>
+        (row.byType || []).some(
+          (lt) => lt.leaveTypeId === leaveTypeId && lt.isLop,
+        ),
+      );
+
     const loadRecentLeaves = () => {
       isLeavesLoading.value = true;
       leavesHttp
         .getAll({
-          limit: 100,
-          offset: 0,
+          limit: 0,
           fromDate: filters.value.leavePeriod?.startDate,
           toDate: filters.value.leavePeriod?.endDate,
           leaveTypeId: filters.value.leaveType?.id,
@@ -624,6 +782,7 @@ export default {
               leaveTypeName: item.leaveType?.name || '—',
               dates: item.dates || {},
               noOfDays: Number(item.noOfDays || 0).toFixed(2),
+              leaveTypeId: item.leaveType?.id,
               leaveBalance: bal || '0.00',
               status: breakdown || rawStatus,
               comment: item.lastComment?.comment || '',
@@ -661,8 +820,13 @@ export default {
 
     const filteredRecentLeaves = computed(() => {
       const q = searchQuery.value.trim().toLowerCase();
-      if (!q) return recentLeaves.value;
-      return recentLeaves.value.filter(
+      let leaves = recentLeaves.value;
+      if (filters.value.location || filters.value.jobTitle) {
+        const empNumbers = dashboardRows.value.map((row) => row.empNumber);
+        leaves = leaves.filter((r) => empNumbers.includes(r.empNumber));
+      }
+      if (!q) return leaves;
+      return leaves.filter(
         (r) =>
           String(r.employeeName || '')
             .toLowerCase()
@@ -730,30 +894,38 @@ export default {
       triggerCsvDownload(
         'leave-dashboard-balances.csv',
         [
-          'Employee ID',
-          'Employee Name',
+          'Employee',
+          'Emp ID',
+          'Employee Status',
           'Reporting Manager',
           'Job Title',
           'Location',
-          'Allocated Days',
-          'Pending Days',
-          'Approved Days',
-          'Taken Days',
-          'Remaining Balance',
-          'LOP Days',
+          ...leaveColumns.value.map((col) => `Available ${col.code}`),
+          ...leaveColumns.value.map((col) => `Used ${col.code}`),
+          'LOP',
+          'Approved',
+          'Not Approved',
+          'Pending Approval',
+          'Total Leaves',
         ],
         filteredRows.value.map((r) => [
-          r.employeeId,
           r.name,
+          r.employeeId,
+          getEmployeeStatus(r),
           r.reportingManagers,
           r.jobTitle,
           r.location,
-          formatNum(r.allocated),
-          formatNum(r.pending),
-          formatNum(r.approved),
-          formatNum(r.taken),
-          formatNum(r.balance),
-          formatNum(r.lopDays),
+          ...leaveColumns.value.map((col) =>
+            formatDays(getTypeDays(r, col.id, 'balance')),
+          ),
+          ...leaveColumns.value.map((col) =>
+            formatDays(getTypeDays(r, col.id, 'used')),
+          ),
+          formatDays(r.lopDays),
+          formatDays(r.approved + r.taken),
+          formatDays(r.notApproved),
+          formatDays(r.pending),
+          formatDays(r.totalLeaves),
         ]),
       );
     };
@@ -769,6 +941,7 @@ export default {
           'Pending',
           'Approved',
           'Taken',
+          'Not Approved',
           'Remaining Balance',
         ],
         (emp.byType || []).map((lt) => [
@@ -779,7 +952,12 @@ export default {
           formatNum(lt.pending),
           formatNum(lt.approved),
           formatNum(lt.taken),
-          lt.isLop ? 'Unlimited (LOP)' : formatNum(lt.balance),
+          formatNum(lt.notApproved),
+          lt.isLop
+            ? 'Unlimited (LOP)'
+            : lt.noEntitlementLimit
+            ? 'No limit'
+            : formatNum(lt.balance),
         ]),
       );
     };
@@ -801,11 +979,16 @@ export default {
           r.employeeName,
           r.leaveTypeName,
           r.noOfDays,
-          r.leaveBalance,
+          isLopType(r.leaveTypeId) ? 'N/A' : r.leaveBalance,
           r.status,
           r.comment,
         ]),
       );
+    };
+
+    const reload = () => {
+      loadDashboardData();
+      loadRecentLeaves();
     };
 
     const resetFilters = () => {
@@ -842,7 +1025,15 @@ export default {
       filteredRows,
       filteredRecentLeaves,
       formatNum,
-      loadDashboardData,
+      isLopType,
+      formatDays,
+      getTypeDays,
+      getEmployeeStatus,
+      leaveColumns,
+      individualReport,
+      selectEmployee,
+      viewLeaveRequest,
+      reload,
       loadRecentLeaves,
       formatLeaveDates,
       getLeaveTone,
@@ -938,7 +1129,10 @@ export default {
   color: #64748b;
 }
 
-.ld-hero-actions {
+.ld-filter-actions {
+  grid-column: 2 / -1;
+  align-self: end;
+  justify-content: flex-end;
   display: flex;
   gap: 0.65rem;
   flex-wrap: wrap;
@@ -1267,6 +1461,37 @@ export default {
     vertical-align: middle;
   }
 
+  .ld-num {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+
+    &.--negative {
+      color: #dc2626;
+      font-weight: 600;
+    }
+  }
+
+  .ld-nowrap {
+    white-space: nowrap;
+  }
+
+  .ld-group-head {
+    text-align: center;
+    border-left: 1px solid #e2e8f0;
+  }
+
+  .ld-group-start {
+    border-left: 1px solid #e2e8f0;
+  }
+
+  &.--compact {
+    th,
+    td {
+      padding: 0.6rem 0.55rem;
+    }
+  }
+
   &.--clickable tbody tr {
     cursor: pointer;
 
@@ -1292,6 +1517,7 @@ export default {
 }
 
 .ld-view-link {
+  white-space: nowrap;
   border: none;
   background: transparent;
   color: #0284c7;
@@ -1359,6 +1585,10 @@ export default {
   border: none;
   cursor: pointer;
 
+  &.--view {
+    background: #e0f2fe;
+    color: #0369a1;
+  }
   &.--approve {
     background: #dcfce7;
     color: #15803d;
@@ -1379,5 +1609,12 @@ export default {
   text-align: center;
   color: #64748b;
   font-size: 13px;
+}
+
+@media (max-width: 720px) {
+  .ld-filter-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
 }
 </style>

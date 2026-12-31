@@ -2204,4 +2204,40 @@ class LeaveRequestDaoTest extends KernelTestCase
         $this->assertEmpty($leaveTypeIds);
         $this->assertIsArray($leaveTypeIds);
     }
+
+    public function testGetLeaveDaysByStatus(): void
+    {
+        $fromDate = new DateTime('2000-01-01');
+        $toDate = new DateTime('2099-12-31');
+        foreach (
+            [Leave::LEAVE_STATUS_LEAVE_REJECTED, Leave::LEAVE_STATUS_LEAVE_PENDING_APPROVAL] as $status
+        ) {
+            $expected = [];
+            foreach ($this->getEntityManager()->getRepository(Leave::class)->findBy(['status' => $status]) as $leave) {
+                $empNumber = $leave->getEmployee()->getEmpNumber();
+                $leaveTypeId = $leave->getLeaveType()->getId();
+                $expected[$empNumber][$leaveTypeId] = ($expected[$empNumber][$leaveTypeId] ?? 0)
+                    + $leave->getLengthDays();
+            }
+            $this->assertNotEmpty($expected);
+            $this->assertEquals(
+                $expected,
+                $this->leaveRequestDao->getLeaveDaysByStatus(range(1, 100), $status, $fromDate, $toDate)
+            );
+        }
+
+        $this->assertSame(
+            [],
+            $this->leaveRequestDao->getLeaveDaysByStatus([], Leave::LEAVE_STATUS_LEAVE_REJECTED, $fromDate, $toDate)
+        );
+        $this->assertSame(
+            [],
+            $this->leaveRequestDao->getLeaveDaysByStatus(
+                range(1, 100),
+                Leave::LEAVE_STATUS_LEAVE_REJECTED,
+                new DateTime('1990-01-01'),
+                new DateTime('1990-12-31')
+            )
+        );
+    }
 }

@@ -25,15 +25,17 @@ use OrangeHRM\Admin\Service\JobCategoryService;
 use OrangeHRM\Admin\Service\JobTitleService;
 use OrangeHRM\Admin\Service\LocationService;
 use OrangeHRM\Admin\Service\UserRoleService;
-use OrangeHRM\Authentication\Traits\Service\SocialMediaAuthenticationServiceTrait;
+use OrangeHRM\Core\Traits\Auth\AuthUserTrait;
 use OrangeHRM\Core\Traits\Service\ConfigServiceTrait;
 use OrangeHRM\Core\Vue\Component;
 use OrangeHRM\Core\Vue\Prop;
 use OrangeHRM\Framework\Http\Request;
+use OrangeHRM\OpenidAuthentication\Traits\Service\SocialMediaAuthenticationServiceTrait;
 use OrangeHRM\Pim\Traits\Service\EmployeeServiceTrait;
 
 class EmployeeJobController extends BaseViewEmployeeController
 {
+    use AuthUserTrait;
     use ConfigServiceTrait;
     use EmployeeServiceTrait;
     use SocialMediaAuthenticationServiceTrait;

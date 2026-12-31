@@ -22,6 +22,7 @@ namespace OrangeHRM\Leave\Menu;
 use OrangeHRM\Core\Menu\MenuConfigurator;
 use OrangeHRM\Core\Traits\ControllerTrait;
 use OrangeHRM\Core\Traits\ModuleScreenHelperTrait;
+use OrangeHRM\Core\Traits\UserRoleManagerTrait;
 use OrangeHRM\Entity\MenuItem;
 use OrangeHRM\Entity\Screen;
 use OrangeHRM\Framework\Http\Request;
@@ -30,13 +31,16 @@ class DetailedLeaveRequestMenuConfigurator implements MenuConfigurator
 {
     use ModuleScreenHelperTrait;
     use ControllerTrait;
+    use UserRoleManagerTrait;
 
     /**
      * @inheritDoc
      */
     public function configure(Screen $screen): ?MenuItem
     {
-        $screen = 'viewLeaveList';
+        $screen = $this->getUserRoleManager()->getScreenPermissions('leave', 'viewLeaveBalanceReport')->canRead()
+            ? 'viewLeaveBalanceReport'
+            : 'viewLeaveList';
         $request = $this->getCurrentRequest();
         if ($request instanceof Request) {
             $mode = $request->query->get('mode');

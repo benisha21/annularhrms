@@ -126,7 +126,7 @@
               ? '/leave/viewLeaveBalanceReport'
               : empSummary.teamLeavesPending > 0
               ? '/leave/viewLeaveList'
-              : '/leave/myLeaveList',
+              : '/leave/viewMyLeaveList',
           )
         "
       >

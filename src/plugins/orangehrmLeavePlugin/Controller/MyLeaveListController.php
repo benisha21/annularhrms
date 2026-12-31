@@ -33,6 +33,14 @@ class MyLeaveListController extends LeaveListController
     /**
      * @inheritDoc
      */
+    protected function isReplacedByLeaveDashboard(): bool
+    {
+        return false;
+    }
+
+    /**
+     * @inheritDoc
+     */
     public function preRender(Request $request): void
     {
         $component = new Component('my-leave-list');

@@ -25,12 +25,14 @@ use OrangeHRM\Core\Vue\Prop;
 use OrangeHRM\Framework\Http\Request;
 use OrangeHRM\I18N\Traits\Service\I18NHelperTrait;
 use OrangeHRM\Leave\Controller\Traits\PermissionTrait;
+use OrangeHRM\Leave\Traits\Service\LeaveEntitlementServiceTrait;
 
 class ViewMyLeaveEntitlementController extends ViewLeaveEntitlementController
 {
     use PermissionTrait;
     use AuthUserTrait;
     use I18NHelperTrait;
+    use LeaveEntitlementServiceTrait;
 
     /**
      * @inheritDoc

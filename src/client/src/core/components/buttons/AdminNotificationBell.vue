@@ -274,9 +274,9 @@
         <button
           type="button"
           class="admin-bell-foot-btn"
-          @click="goTo('/leave/viewLeaveList')"
+          @click="goTo('/leave/viewLeaveBalanceReport')"
         >
-          Leave List
+          Leave Dashboard
         </button>
         <button
           type="button"

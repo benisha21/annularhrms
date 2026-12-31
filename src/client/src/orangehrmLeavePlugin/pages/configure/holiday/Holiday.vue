@@ -127,8 +127,8 @@ export default {
 
   setup(props) {
     const filters = ref({
-      fromDate: props.leavePeriod.startDate,
-      toDate: props.leavePeriod.endDate,
+      fromDate: props.leavePeriod?.startDate,
+      toDate: props.leavePeriod?.endDate,
     });
 
     const serializedFilters = computed(() => {

@@ -52,6 +52,28 @@ class LeaveListController extends AbstractVueController
     protected ?CompanyStructureService $companyStructureService = null;
 
     /**
+     * @inheritDoc
+     */
+    public function handle(Request $request)
+    {
+        if ($this->isReplacedByLeaveDashboard()) {
+            return $this->redirect('leave/viewLeaveBalanceReport?view=requests');
+        }
+        return parent::handle($request);
+    }
+
+    /**
+     * Leave applications are handled in the Leave Dashboard. Leave List is kept only for the users who can approve
+     * leave but not allowed to access the Leave Dashboard.
+     *
+     * @return bool
+     */
+    protected function isReplacedByLeaveDashboard(): bool
+    {
+        return $this->getUserRoleManager()->getScreenPermissions('leave', 'viewLeaveBalanceReport')->canRead();
+    }
+
+    /**
      * @return CompanyStructureService
      */
     protected function getCompanyStructureService(): CompanyStructureService
